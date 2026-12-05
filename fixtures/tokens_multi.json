@@ -1,0 +1,633 @@
+{
+ "data": [
+  {
+   "id": "solana_SYNTHETICAxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICAxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token A",
+    "symbol": "SAMA",
+    "decimals": 6,
+    "price_usd": "1.5",
+    "fdv_usd": "500000000.0",
+    "market_cap_usd": "480000000.0",
+    "total_reserve_in_usd": "40000000.0",
+    "volume_usd": {
+     "h24": "80000000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLAyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICBxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICBxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token B (thin)",
+    "symbol": "SAMB",
+    "decimals": 6,
+    "price_usd": "0.02",
+    "fdv_usd": "20000000.0",
+    "market_cap_usd": null,
+    "total_reserve_in_usd": "150000.0",
+    "volume_usd": {
+     "h24": "3000000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLByyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICCxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICCxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token C (concentrated)",
+    "symbol": "SAMC",
+    "decimals": 6,
+    "price_usd": "0.8",
+    "fdv_usd": "80000000.0",
+    "market_cap_usd": null,
+    "total_reserve_in_usd": "3000000.0",
+    "volume_usd": {
+     "h24": "9000000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLCyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICDxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICDxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token D (bonding curve)",
+    "symbol": "SAMD",
+    "decimals": 6,
+    "price_usd": "5e-06",
+    "fdv_usd": "5000.0",
+    "market_cap_usd": null,
+    "total_reserve_in_usd": "5000.0",
+    "volume_usd": {
+     "h24": "100000.0"
+    },
+    "launchpad_details": {
+     "graduation_percentage": 2.16,
+     "completed": false,
+     "completed_at": null,
+     "migrated_destination_pool_address": null
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLDyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICExxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICExxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token E (no valuation)",
+    "symbol": "SAME",
+    "decimals": 6,
+    "price_usd": "0.1",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "total_reserve_in_usd": "1000000.0",
+    "volume_usd": {
+     "h24": "1500000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLEyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICFxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICFxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token F (quote side)",
+    "symbol": "SAMF",
+    "decimals": 6,
+    "price_usd": "3.0",
+    "fdv_usd": "60000000.0",
+    "market_cap_usd": "55000000.0",
+    "total_reserve_in_usd": "800000.0",
+    "volume_usd": {
+     "h24": "700000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLFyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICGxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICGxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "Sample Token G (no composition)",
+    "symbol": "SAMG",
+    "decimals": 6,
+    "price_usd": "0.004",
+    "fdv_usd": "4000000.0",
+    "market_cap_usd": null,
+    "total_reserve_in_usd": "90000.0",
+    "volume_usd": {
+     "h24": "400000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLGyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHETICHxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "type": "token",
+   "attributes": {
+    "address": "SYNTHETICHxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "name": "<img src=x onerror=alert(1)>",
+    "symbol": "=SAMH",
+    "decimals": 6,
+    "price_usd": "0.001",
+    "fdv_usd": "1000000.0",
+    "market_cap_usd": null,
+    "total_reserve_in_usd": "40000.0",
+    "volume_usd": {
+     "h24": "250000.0"
+    }
+   },
+   "relationships": {
+    "top_pools": {
+     "data": [
+      {
+       "id": "solana_SYNTHPOOLHyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+       "type": "pool"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "included": [
+  {
+   "id": "solana_SYNTHPOOLSyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLSyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-06-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "reserve_in_usd": "90000000.0",
+    "base_token_liquidity_usd": "45000000.0",
+    "quote_token_liquidity_usd": "45000000.0",
+    "volume_usd": {
+     "h24": "900000000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 50000,
+      "sells": 50000,
+      "buyers": 25000,
+      "sellers": 25000
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLAyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLAyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-06-01T00:00:00Z",
+    "fdv_usd": "500000000.0",
+    "market_cap_usd": "480000000.0",
+    "reserve_in_usd": "30000000.0",
+    "base_token_liquidity_usd": "15000000.0",
+    "quote_token_liquidity_usd": "15000000.0",
+    "volume_usd": {
+     "h24": "80000000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 20000,
+      "sells": 21000,
+      "buyers": 10000,
+      "sellers": 10500
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICAxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLByyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLByyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-11-28T00:00:00Z",
+    "fdv_usd": "20000000.0",
+    "market_cap_usd": null,
+    "reserve_in_usd": "200000.0",
+    "base_token_liquidity_usd": "100000.0",
+    "quote_token_liquidity_usd": "100000.0",
+    "volume_usd": {
+     "h24": "3000000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 9000,
+      "sells": 12000,
+      "buyers": 4500,
+      "sellers": 6000
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICBxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pumpswap",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLCyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLCyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-06-01T00:00:00Z",
+    "fdv_usd": "80000000.0",
+    "market_cap_usd": null,
+    "reserve_in_usd": "4000000.0",
+    "base_token_liquidity_usd": "2000000.0",
+    "quote_token_liquidity_usd": "2000000.0",
+    "volume_usd": {
+     "h24": "9000000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 3000,
+      "sells": 2800,
+      "buyers": 1500,
+      "sellers": 1400
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICCxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "orca",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLDyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLDyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-12-04T00:00:00Z",
+    "fdv_usd": "5000.0",
+    "market_cap_usd": null,
+    "reserve_in_usd": "5000.0",
+    "base_token_liquidity_usd": "2500.0",
+    "quote_token_liquidity_usd": "2500.0",
+    "volume_usd": {
+     "h24": "100000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 300,
+      "sells": 200,
+      "buyers": 150,
+      "sellers": 100
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICDxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "pump-fun",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLEyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLEyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-06-01T00:00:00Z",
+    "fdv_usd": null,
+    "market_cap_usd": null,
+    "reserve_in_usd": "1200000.0",
+    "base_token_liquidity_usd": "600000.0",
+    "quote_token_liquidity_usd": "600000.0",
+    "volume_usd": {
+     "h24": "1500000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 900,
+      "sells": 950,
+      "buyers": 450,
+      "sellers": 475
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICExxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLFyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLFyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-06-01T00:00:00Z",
+    "fdv_usd": "60000000.0",
+    "market_cap_usd": "55000000.0",
+    "reserve_in_usd": "600000.0",
+    "base_token_liquidity_usd": "300000.0",
+    "quote_token_liquidity_usd": "300000.0",
+    "volume_usd": {
+     "h24": "700000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 400,
+      "sells": 380,
+      "buyers": 200,
+      "sellers": 190
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_SYNTHETICFxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLGyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLGyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-12-01T00:00:00Z",
+    "fdv_usd": "4000000.0",
+    "market_cap_usd": null,
+    "reserve_in_usd": "25000.0",
+    "base_token_liquidity_usd": null,
+    "quote_token_liquidity_usd": null,
+    "volume_usd": {
+     "h24": "400000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 1500,
+      "sells": 1700,
+      "buyers": 750,
+      "sellers": 850
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICGxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "meteora-dlmm",
+      "type": "dex"
+     }
+    }
+   }
+  },
+  {
+   "id": "solana_SYNTHPOOLHyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+   "type": "pool",
+   "attributes": {
+    "address": "SYNTHPOOLHyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "name": "SYNTHETIC POOL",
+    "pool_created_at": "2026-06-01T00:00:00Z",
+    "fdv_usd": "1000000.0",
+    "market_cap_usd": null,
+    "reserve_in_usd": "60000.0",
+    "base_token_liquidity_usd": "30000.0",
+    "quote_token_liquidity_usd": "30000.0",
+    "volume_usd": {
+     "h24": "250000.0"
+    },
+    "transactions": {
+     "h24": {
+      "buys": 800,
+      "sells": 900,
+      "buyers": 400,
+      "sellers": 450
+     }
+    }
+   },
+   "relationships": {
+    "base_token": {
+     "data": {
+      "id": "solana_SYNTHETICHxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "token"
+     }
+    },
+    "quote_token": {
+     "data": {
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+     }
+    },
+    "dex": {
+     "data": {
+      "id": "raydium",
+      "type": "dex"
+     }
+    }
+   }
+  }
+ ]
+}

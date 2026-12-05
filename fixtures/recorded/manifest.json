@@ -1,0 +1,12 @@
+{
+ "snapshot": "2026-12-05 11:57",
+ "pages": 10,
+ "top": 60,
+ "include_trending": true,
+ "wallets": [
+  "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY=toly.sol (public)",
+  "HGcdPaWSJ7ZiaqtqiKRiYNbbgXS1pvt7K7pGy8m5CsuJ=Small wallet (builder's)"
+ ],
+ "previous": {},
+ "note": "Real CoinGecko API and Solana RPC responses recorded on 5 Dec 2026 (UTC). No API key is stored here: the key is sent only as a request header and never written to disk."
+}

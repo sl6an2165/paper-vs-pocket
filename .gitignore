@@ -1,0 +1,16 @@
+# Secrets: never commit
+.env
+secrets/
+*.key
+
+# Local cache and generated output (rebuild with make demo / make live)
+cache_data/
+report/
+report-test/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Research notes (copies of third-party docs, not ours to redistribute)
+notes/

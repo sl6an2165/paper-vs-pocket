@@ -1,0 +1,1078 @@
+#!/usr/bin/env python3
+"""
+Paper vs Pocket - Solana exit-liquidity screener.
+
+For each Solana token it compares the headline valuation (FDV / market cap)
+with the liquidity actually sitting in DEX pools, and ESTIMATES what you would
+lose selling USD 1,000 and USD 10,000 using constant-product (x*y=k) maths.
+
+Standard library only (no installs). Educational tool, not investment advice.
+Data: CoinGecko API (https://www.coingecko.com/en/api) - GeckoTerminal onchain endpoints.
+
+Usage:
+  python3 pvp.py --test              # runs on the saved synthetic sample, no key needed
+  python3 pvp.py --live              # needs env var COINGECKO_DEMO_API_KEY
+See README.md for the step-by-step guide.
+"""
+import argparse
+import csv
+import hashlib
+import html
+import json
+import os
+import statistics
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+
+import lookalike
+import page
+import wallet
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BASE_URL = "https://api.coingecko.com/api/v3"
+NETWORK = "solana"
+KEY_ENV = "COINGECKO_DEMO_API_KEY"
+KEY_HEADER = "x-cg-demo-api-key"
+
+# ---- Assumptions (all adjustable; documented in the report's Methodology section) ----
+SELL_SIZES_USD = (1000, 10000)
+GAP_FLAG = 100.0          # flag when valuation / token-side liquidity is above this multiple
+LOSS10K_FLAG = 10.0       # flag when estimated loss on a USD 10k sale is above this percent
+THIN_POOL_USD = 50000.0   # flag when the main pool holds less than this in total (both sides)
+LIQ_DROP_FLAG = -20.0     # flag when liquidity fell by more than this percent vs previous snapshot
+CONCENTRATED_HINTS = ("clmm", "dlmm", "orca", "whirlpool", "concentrated")
+# Still recognised as common quote assets, but liquid quote-quote pools
+# (e.g. SOL/USDC) are included so majors can be sanity-checked.
+QUOTE_MINTS = {
+    "So11111111111111111111111111111111111111112",   # wrapped SOL
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",  # USDC
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",  # USDT
+}
+# Dust below this (USD) is treated as "no usable liquidity" — live CoinGecko
+# rows can have total_reserve_in_usd of 1e-7, which produced trillion-x gaps.
+MIN_USABLE_LIQUIDITY_USD = 1.0
+# Pools below this TVL are skipped at discovery (fake-volume / empty books).
+DEFAULT_MIN_POOL_TVL = 1000.0
+# A launchpad tag with completed=False is only treated as a bonding curve if
+# the main pool is missing or thinner than this (PUMP is tagged ungraduated
+# but already has a large pumpswap pool).
+BONDING_TVL_MAX = 10000.0
+# Call budgeting (Demo plan: 10,000 credits per month, 100 calls per minute)
+DEFAULT_CACHE_TTL_S = 6 * 3600
+DEFAULT_MAX_CALLS_PER_RUN = 40
+DEFAULT_MONTHLY_CAP = 3000      # our own safety cap, far below the 10,000 plan limit
+THROTTLE_S = 2.5                # about 24 calls a minute, far below the 100/minute limit
+
+DISCLAIMER = ("Educational use only. Not investment advice. Nothing here is a recommendation "
+              "to buy, sell or hold any token. Figures are estimates from public data and may be wrong.")
+ATTRIBUTION_URL = "https://www.coingecko.com/en/api"
+
+
+class PvpError(Exception):
+    pass
+
+
+# ----------------------------------------------------------------------------------
+# Small helpers
+# ----------------------------------------------------------------------------------
+def fnum(x):
+    """Parse a number the API may send as a string or null. Returns float or None."""
+    if x is None or x == "":
+        return None
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    if v != v or v in (float("inf"), float("-inf")):
+        return None
+    return v
+
+
+def mint_of(token_id):
+    """'solana_<mint>' -> '<mint>'"""
+    if not token_id:
+        return None
+    return token_id.split("_", 1)[1] if token_id.startswith(NETWORK + "_") else token_id
+
+
+def redact(text, key):
+    if key and text:
+        return str(text).replace(key, "***")
+    return str(text)
+
+
+# ----------------------------------------------------------------------------------
+# Constant-product maths
+# ----------------------------------------------------------------------------------
+def usable(x, floor=MIN_USABLE_LIQUIDITY_USD):
+    """True when a USD reserve is large enough to use in ratios and sale estimates."""
+    return x is not None and x >= floor
+
+
+def sell_loss(trade_usd, token_side_usd, quote_side_usd=None):
+    """
+    Consistent-price constant-product estimate.
+
+    You sell `trade_usd` (T) worth of the token, at the current mid price, into a
+    pool whose token side is worth `token_side_usd` (R). In a constant-product
+    pool priced consistently in USD, the two sides are worth the same, so we set
+    Q = R and you receive T * R / (R + T). Loss percent is T / (R + T).
+
+    `quote_side_usd` is accepted for compatibility and ignored. Live CoinGecko
+    composition values can disagree with the pool's implied price (especially on
+    concentrated-liquidity and stable pools) and would produce negative "losses".
+
+    Ignores pool fees, network fees, MEV and later price moves, so real losses
+    are usually higher. Returns (loss_usd, loss_pct, proceeds_usd) or None.
+    """
+    if trade_usd <= 0 or token_side_usd is None or token_side_usd <= 0:
+        return None
+    proceeds = token_side_usd * trade_usd / (token_side_usd + trade_usd)
+    loss = trade_usd - proceeds
+    return loss, 100.0 * loss / trade_usd, proceeds
+
+
+# ----------------------------------------------------------------------------------
+# API access: cache + call budget + throttle. The key never touches disk or the screen.
+# ----------------------------------------------------------------------------------
+class LiveApi:
+    def __init__(self, key, cache_dir, ttl=DEFAULT_CACHE_TTL_S, max_calls=DEFAULT_MAX_CALLS_PER_RUN,
+                 monthly_cap=DEFAULT_MONTHLY_CAP, refresh=False, opener=None, sleep=time.sleep,
+                 throttle=THROTTLE_S, offline=False):
+        self.key = key
+        self.offline = offline   # demo mode: answer only from recorded responses, never touch the network
+        self.cache_dir = cache_dir
+        self.ttl = ttl
+        self.max_calls = max_calls
+        self.monthly_cap = monthly_cap
+        self.refresh = refresh
+        self.opener = opener or urllib.request.urlopen
+        self.sleep = sleep
+        self.throttle = throttle
+        self.calls_this_run = 0
+        self.cache_hits = 0
+        os.makedirs(cache_dir, exist_ok=True)
+
+    # -- usage log (counts every real request, per calendar month, UTC) --
+    def _usage_path(self):
+        return os.path.join(self.cache_dir, "usage.json")
+
+    def _usage(self):
+        try:
+            with open(self._usage_path()) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return {}
+
+    def _bump_usage(self):
+        if self.offline:
+            return
+        u = self._usage()
+        m = datetime.now(timezone.utc).strftime("%Y-%m")
+        u[m] = u.get(m, 0) + 1
+        with open(self._usage_path(), "w") as f:
+            json.dump(u, f)
+
+    def month_calls(self):
+        return self._usage().get(datetime.now(timezone.utc).strftime("%Y-%m"), 0)
+
+    def _cache_file(self, url):
+        return os.path.join(self.cache_dir, hashlib.sha256(url.encode()).hexdigest()[:40] + ".json")
+
+    def get(self, path, params=None, ttl=None):
+        url = BASE_URL + path
+        if params:
+            url += "?" + urllib.parse.urlencode(sorted(params.items()))
+        cf = self._cache_file(url)
+        if (self.offline or not self.refresh) and os.path.exists(cf):
+            try:
+                with open(cf) as f:
+                    rec = json.load(f)
+                if self.offline or time.time() - rec["fetched_at"] < (self.ttl if ttl is None else ttl):
+                    self.cache_hits += 1
+                    return rec["body"]
+            except (OSError, ValueError, KeyError):
+                pass
+        if self.offline:
+            raise PvpError("Demo mode has no recorded answer for %s" % path)
+        if self.calls_this_run >= self.max_calls:
+            raise PvpError("Stopped: this run reached its call limit (%d). Raise --max-calls if you really want more."
+                           % self.max_calls)
+        if self.month_calls() >= self.monthly_cap:
+            raise PvpError("Stopped: monthly safety cap of %d calls reached (plan allows 10,000). "
+                           "Raise --monthly-cap only if you are sure." % self.monthly_cap)
+        body = self._fetch(url)
+        with open(cf, "w") as f:
+            json.dump({"fetched_at": time.time(), "path": path, "body": body}, f)
+        return body
+
+    def _fetch(self, url):
+        last_err = None
+        for attempt in range(3):
+            if self.calls_this_run:
+                self.sleep(self.throttle)
+            req = urllib.request.Request(url, headers={KEY_HEADER: self.key, "accept": "application/json",
+                                                       "user-agent": "paper-vs-pocket/1.0"})
+            self.calls_this_run += 1
+            self._bump_usage()
+            try:
+                with self.opener(req, timeout=30) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as e:
+                try:
+                    detail = e.read().decode("utf-8", "replace")[:300]
+                except Exception:
+                    detail = ""
+                last_err = "HTTP %s %s" % (e.code, redact(detail, self.key))
+                if e.code in (401, 403):
+                    raise PvpError("CoinGecko rejected the key (%s). Check COINGECKO_DEMO_API_KEY and that this "
+                                   "endpoint is allowed on the Demo plan. Detail: %s" % (e.code, last_err))
+                if e.code == 429:
+                    wait = 10 * (attempt + 1)
+                    try:
+                        wait = max(wait, int(e.headers.get("Retry-After", 0)))
+                    except Exception:
+                        pass
+                    print("Rate limited (429). Waiting %ss..." % wait)
+                    self.sleep(wait)
+                    continue
+                if e.code >= 500:
+                    self.sleep(3)
+                    continue
+                raise PvpError("Request failed: " + last_err)
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
+                last_err = redact(repr(e), self.key)
+                self.sleep(3)
+        raise PvpError("Request failed after retries: %s" % last_err)
+
+
+class FixtureApi:
+    """Test mode: answers the same requests from saved sample files. No network, no key."""
+
+    def __init__(self, fixture_dir):
+        with open(os.path.join(fixture_dir, "pools_top.json")) as f:
+            self.pools = json.load(f)
+        with open(os.path.join(fixture_dir, "tokens_multi.json")) as f:
+            self.tokens = json.load(f)
+        self.calls_this_run = 0
+        self.cache_hits = 0
+
+    def month_calls(self):
+        return 0
+
+    def get(self, path, params=None, ttl=None):
+        self.calls_this_run += 1
+        if path.endswith("/pools") and "/tokens/" not in path:
+            page = int((params or {}).get("page", 1))
+            return self.pools if page == 1 else {"data": [], "included": []}
+        if "/trending_pools" in path or "/new_pools" in path or "/search/pools" in path:
+            return {"data": [], "included": []}
+        if path == "/coins/list":
+            return []
+        if "/tokens/multi/" in path:
+            wanted = set(path.rsplit("/", 1)[1].split(","))
+            data = [t for t in self.tokens["data"] if t["attributes"]["address"] in wanted]
+            ids = set()
+            for t in data:
+                for p in t.get("relationships", {}).get("top_pools", {}).get("data", []):
+                    ids.add(p["id"])
+            inc = [p for p in self.tokens.get("included", []) if p["id"] in ids]
+            return {"data": data, "included": inc}
+        raise PvpError("Fixture has no answer for " + path)
+
+
+# ----------------------------------------------------------------------------------
+# Pipeline
+# ----------------------------------------------------------------------------------
+def mints_from_pool(pool):
+    """Return the mint addresses to record from a pool.
+
+    Prefer the non-quote token. If both sides are quote assets (SOL/USDC,
+    USDT/USDC), include both so majors can be sanity-checked. Skip a pool
+    whose two sides are the same mint (spoof / self-pair).
+    """
+    rel = pool.get("relationships", {})
+    base = mint_of(rel.get("base_token", {}).get("data", {}).get("id"))
+    quote = mint_of(rel.get("quote_token", {}).get("data", {}).get("id"))
+    if base and quote and base == quote:
+        return []
+    unusual = []
+    if base and base not in QUOTE_MINTS:
+        unusual.append(base)
+    if quote and quote not in QUOTE_MINTS and quote not in unusual:
+        unusual.append(quote)
+    if unusual:
+        return unusual
+    return [m for m in (base, quote) if m]
+
+
+def discover_tokens(api, pages, include_trending, include_new, top_n,
+                    min_tvl=DEFAULT_MIN_POOL_TVL):
+    """Walk pool lists and return the top_n token addresses by summed 24h volume.
+
+    Pools with TVL below min_tvl are skipped. On the first live run, more than
+    half of the top-volume Solana pools had TVL under $1 and huge 24h volume
+    (wash-trading). Including them produced trillion-x paper-vs-pocket gaps.
+    """
+    volume = {}
+
+    def absorb(resp):
+        for p in resp.get("data", []):
+            tvl = fnum((p.get("attributes") or {}).get("reserve_in_usd")) or 0.0
+            if tvl < min_tvl:
+                continue
+            v = fnum((p.get("attributes") or {}).get("volume_usd", {}).get("h24")) or 0.0
+            for mint in mints_from_pool(p):
+                volume[mint] = volume.get(mint, 0.0) + v
+
+    for page in range(1, pages + 1):
+        resp = api.get("/onchain/networks/%s/pools" % NETWORK,
+                       {"page": page, "sort": "h24_volume_usd_desc"})
+        absorb(resp)
+        if not resp.get("data"):
+            break
+    if include_trending:
+        absorb(api.get("/onchain/networks/%s/trending_pools" % NETWORK, {"page": 1}))
+    if include_new:
+        absorb(api.get("/onchain/networks/%s/new_pools" % NETWORK, {"page": 1}))
+    ranked = sorted(volume.items(), key=lambda kv: kv[1], reverse=True)
+    return [m for m, _ in ranked[:top_n]]
+
+
+def fetch_token_batches(api, mints):
+    """tokens/multi accepts up to 30 addresses per call on the Demo plan."""
+    tokens, pools = {}, {}
+    for i in range(0, len(mints), 30):
+        batch = mints[i:i + 30]
+        resp = api.get("/onchain/networks/%s/tokens/multi/%s" % (NETWORK, ",".join(batch)),
+                       {"include": "top_pools", "include_composition": "true"})
+        for t in resp.get("data", []):
+            tokens[t["attributes"]["address"]] = t
+        for p in resp.get("included", []):
+            if p.get("type") == "pool":
+                pools[p["id"]] = p
+    return tokens, pools
+
+
+def pool_age_days(created, now=None):
+    if not created:
+        return None
+    try:
+        dt = datetime.strptime(created, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    return max(0.0, ((now or datetime.now(timezone.utc)) - dt).total_seconds() / 86400.0)
+
+
+def unusual_symbol(sym):
+    """True when a ticker uses letters outside basic Latin (lookalike USDT etc.)."""
+    if not sym:
+        return False
+    return any(ord(ch) > 127 for ch in sym)
+
+
+def build_rows(tokens, pools, previous=None, now=None):
+    rows = []
+    for addr, t in tokens.items():
+        a = t["attributes"]
+        fdv = fnum(a.get("fdv_usd"))
+        mc = fnum(a.get("market_cap_usd"))
+        if fdv is not None and fdv <= 0:
+            fdv = None
+        if mc is not None and mc <= 0:
+            mc = None
+        # Prefer Solana-mint FDV. CoinGecko's verified market cap can include
+        # other networks and therefore exceed FDV (documented by CoinGecko).
+        if fdv:
+            basis, basis_name = fdv, "fdv"
+        elif mc:
+            basis, basis_name = mc, "market_cap"
+        else:
+            basis, basis_name = None, ""
+        reserve_raw = fnum(a.get("total_reserve_in_usd"))  # token-side only, all pools
+        vol24 = fnum((a.get("volume_usd") or {}).get("h24"))
+
+        top_ids = [p["id"] for p in t.get("relationships", {}).get("top_pools", {}).get("data", [])]
+        pool = pools.get(top_ids[0]) if top_ids else None
+        pa = pool["attributes"] if pool else {}
+        prel = pool.get("relationships", {}) if pool else {}
+        dex = prel.get("dex", {}).get("data", {}).get("id", "") if pool else ""
+        base_mint = mint_of(prel.get("base_token", {}).get("data", {}).get("id"))
+        quote_mint = mint_of(prel.get("quote_token", {}).get("data", {}).get("id"))
+        is_base = base_mint == addr
+        tok_side = fnum(pa.get("base_token_liquidity_usd" if is_base else "quote_token_liquidity_usd"))
+        quo_side = fnum(pa.get("quote_token_liquidity_usd" if is_base else "base_token_liquidity_usd"))
+        tvl = fnum(pa.get("reserve_in_usd"))
+        if not usable(tok_side) and usable(tvl):
+            tok_side = tvl / 2.0     # fallback: assume a balanced pool
+            if not usable(quo_side):
+                quo_side = tvl / 2.0
+        tx24 = (pa.get("transactions") or {}).get("h24") or {}
+        ungraduated = bool(a.get("launchpad_details")) and not (a.get("launchpad_details") or {}).get("completed", True)
+        # Only treat as a bonding curve when there is no real AMM book yet.
+        bonding = ungraduated and not usable(tvl, BONDING_TVL_MAX)
+        concentrated = any(h in dex.lower() for h in CONCENTRATED_HINTS)
+        same_asset = bool(base_mint and quote_mint and base_mint == quote_mint)
+
+        reserve_all = reserve_raw if usable(reserve_raw) else None
+        if reserve_all is None and usable(tok_side):
+            reserve_all = tok_side  # API sometimes reports ~0 total_reserve despite a real pool
+        gap = basis / reserve_all if basis and usable(reserve_all) else None
+        gap_fdv = fdv / reserve_all if fdv and usable(reserve_all) else None
+
+        row = {
+            "symbol": a.get("symbol", ""), "name": a.get("name", ""), "address": addr,
+            "main_dex": dex, "main_pool": pa.get("address", ""),
+            "pool_age_days": round(pool_age_days(pa.get("pool_created_at"), now), 1)
+            if pool_age_days(pa.get("pool_created_at"), now) is not None else "",
+            "price_usd": fnum(a.get("price_usd")),
+            "fdv_usd": fdv, "market_cap_usd": mc,
+            "valuation_basis": basis_name, "valuation_usd": basis,
+            "token_side_reserve_all_pools_usd": reserve_all,
+            "main_pool_tvl_usd": tvl, "main_pool_token_side_usd": tok_side, "main_pool_quote_side_usd": quo_side,
+            "gap_ratio": gap, "gap_ratio_fdv": gap_fdv,
+            "volume_24h_usd": vol24, "buys_24h": tx24.get("buys"), "sells_24h": tx24.get("sells"),
+        }
+        # Headline depth is the all-pool token-side reserve when CoinGecko
+        # provides one. The "top pool" can be a manipulated CLMM (e.g. SOL's
+        # top pool was MONERO/SOL with $1.8B TVL but only $227 of SOL).
+        canonical_r = reserve_all if usable(reserve_all) else (tok_side if usable(tok_side) else None)
+        optimistic_r = None
+        if usable(canonical_r) or usable(tok_side):
+            optimistic_r = max(canonical_r or 0.0, tok_side or 0.0)
+        suspect_top = usable(tvl) and usable(tok_side) and tok_side < 0.01 * tvl
+        for size in SELL_SIZES_USD:
+            tag = "%dk" % (size // 1000)
+            main = None if bonding or same_asset else sell_loss(size, canonical_r)
+            best = None if bonding or same_asset else sell_loss(size, optimistic_r)
+            row["sell_%s_loss_usd_main" % tag] = main[0] if main else None
+            row["sell_%s_loss_pct_main" % tag] = main[1] if main else None
+            row["sell_%s_loss_pct_best" % tag] = best[1] if best else None
+        if bonding:
+            row["model_note"] = "bonding curve (not graduated): pool maths not applicable"
+        elif same_asset:
+            row["model_note"] = "both sides of the main pool are the same mint; skipped"
+        elif concentrated:
+            row["model_note"] = "concentrated-liquidity pool: constant-product result is rough"
+        elif not pool:
+            row["model_note"] = "no pool data"
+        else:
+            note = "constant-product, consistent mid-price (Q=R), using all-pool token-side reserve"
+            if suspect_top:
+                note += "; CoinGecko top pool token-side is under 1% of that pool's TVL"
+            row["model_note"] = note
+        prev = (previous or {}).get(addr)
+        chg = None
+        if prev and usable(prev.get("reserve")) and usable(reserve_all):
+            chg = 100.0 * (reserve_all - prev["reserve"]) / prev["reserve"]
+        row["liq_change_pct_vs_prev_snapshot"] = chg
+
+        flags = []
+        if gap is not None and gap > GAP_FLAG:
+            flags.append("GAP>%dx" % GAP_FLAG)
+        l10 = row.get("sell_10k_loss_pct_main")
+        if l10 is not None and l10 > LOSS10K_FLAG:
+            flags.append("EXIT10k>%d%%" % LOSS10K_FLAG)
+        if usable(tvl) and tvl < THIN_POOL_USD:
+            flags.append("THIN POOL")
+        if not usable(reserve_all) and not usable(tok_side):
+            flags.append("NO USABLE LIQUIDITY")
+        if bonding:
+            flags.append("BONDING CURVE")
+        if concentrated:
+            flags.append("CONCENTRATED")
+        if basis is None:
+            flags.append("NO VALUATION")
+        if fdv and mc and mc > 1.5 * fdv:
+            flags.append("MC EXCEEDS FDV")
+        if unusual_symbol(row["symbol"]):
+            flags.append("UNUSUAL SYMBOL")
+        if same_asset:
+            flags.append("SAME-ASSET POOL")
+        if suspect_top:
+            flags.append("SUSPECT TOP POOL")
+        if chg is not None and chg < LIQ_DROP_FLAG:
+            flags.append("LIQ DOWN")
+        row["flags"] = " | ".join(flags)
+        rows.append(row)
+    rows.sort(key=lambda r: (r["gap_ratio"] is None, -(r["gap_ratio"] or 0)))
+    return rows
+
+
+CSV_COLUMNS = [
+    "symbol", "name", "address", "main_dex", "main_pool", "pool_age_days", "price_usd",
+    "fdv_usd", "market_cap_usd", "valuation_basis", "valuation_usd",
+    "token_side_reserve_all_pools_usd", "main_pool_tvl_usd", "main_pool_token_side_usd",
+    "main_pool_quote_side_usd", "gap_ratio", "gap_ratio_fdv", "volume_24h_usd", "buys_24h", "sells_24h",
+    "sell_1k_loss_usd_main", "sell_1k_loss_pct_main", "sell_1k_loss_pct_best",
+    "sell_10k_loss_usd_main", "sell_10k_loss_pct_main", "sell_10k_loss_pct_best",
+    "liq_change_pct_vs_prev_snapshot", "model_note", "flags",
+]
+
+
+def csv_safe(v):
+    """Stop spreadsheet formula injection from API-supplied text."""
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + v
+    return v
+
+
+def write_csv(rows, path):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_COLUMNS)
+        for r in rows:
+            out = []
+            for c in CSV_COLUMNS:
+                v = r.get(c)
+                if isinstance(v, float):
+                    v = round(v, 6)
+                out.append("" if v is None else csv_safe(v))
+            w.writerow(out)
+
+
+def summarize(rows):
+    gap_n = sum(1 for r in rows if r["gap_ratio"] is not None and r["gap_ratio"] > GAP_FLAG)
+    loss = [r["sell_10k_loss_pct_main"] for r in rows if r.get("sell_10k_loss_pct_main") is not None]
+    bad = sum(1 for x in loss if x > LOSS10K_FLAG)
+    return {"tokens": len(rows), "gap_over": gap_n, "loss10k_over": bad,
+            "median_loss_10k": statistics.median(loss) if loss else None, "with_loss": len(loss)}
+
+
+# ----------------------------------------------------------------------------------
+# HTML report (self-contained: no external scripts or fonts, so it opens offline)
+# ----------------------------------------------------------------------------------
+HTML_TEMPLATE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper vs Pocket - Solana exit-liquidity screener</title>
+<style>
+body{font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f6f7f9;color:#1c2330}
+header{background:#14213d;color:#fff;padding:18px 24px}
+header h1{margin:0 0 4px;font-size:22px} header p{margin:0;opacity:.85}
+main{padding:18px 24px;max-width:1500px;margin:auto}
+.banner{padding:10px 14px;border-radius:6px;margin:0 0 14px}
+.test{background:#fff3cd;border:1px solid #e0c36b}
+.disc{background:#fdecea;border:1px solid #e3a7a1}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.card{background:#fff;border:1px solid #dde1e7;border-radius:8px;padding:10px 14px;min-width:190px}
+.card b{display:block;font-size:22px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+input[type=text],input[type=number]{padding:6px 8px;border:1px solid #bbb;border-radius:5px}
+.wrap{overflow:auto;border:1px solid #dde1e7;border-radius:8px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 9px;border-bottom:1px solid #eef0f3;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:#eef1f6;cursor:pointer;user-select:none}
+th:hover{background:#dfe5ef}
+td.l,th.l{text-align:left}
+.hi{background:#fde2e0}.mid{background:#fff1d6}
+.flag{display:inline-block;background:#eee;border-radius:10px;padding:1px 7px;margin:1px;font-size:11px}
+section{background:#fff;border:1px solid #dde1e7;border-radius:8px;padding:12px 18px;margin-top:16px}
+footer{padding:16px 24px;color:#555;max-width:1500px;margin:auto}
+code{background:#eef1f6;padding:1px 4px;border-radius:3px}
+</style></head><body>
+<header><h1>Paper vs Pocket</h1>
+<p>What your Solana tokens are worth on paper vs what you could actually sell them for. Estimates only.</p></header>
+<main>
+<div class="banner disc"><b>Educational, not investment advice.</b> __DISCLAIMER__</div>
+<div id="modebanner"></div>
+<div class="cards" id="cards"></div>
+<div class="controls">
+<label>Search <input type="text" id="q" placeholder="symbol, name or address"></label>
+<label>Min main-pool TVL (USD) <input type="number" id="minTvl" value="0" min="0" step="1000"></label>
+<label><input type="checkbox" id="onlyFlag"> Only flagged tokens</label>
+<span id="count"></span>
+</div>
+<p>Data provided by <a href="__ATTR__" target="_blank" rel="noopener">CoinGecko</a> (GeckoTerminal onchain data). Click a column header to sort.</p>
+<div class="wrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+<section id="method"><h2>Methodology and assumptions</h2>__METHOD__</section>
+</main>
+<footer>__DISCLAIMER__ &middot; Data provided by <a href="__ATTR__" target="_blank" rel="noopener">CoinGecko</a>. Generated __GENERATED__.</footer>
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>
+(function(){
+var P=JSON.parse(document.getElementById('payload').textContent);
+var rows=P.rows, meta=P.meta, sum=P.summary;
+function fmtUsd(v){if(v===null||v===undefined||v==='')return '';var a=Math.abs(v);
+ if(a>=1e9)return '$'+(v/1e9).toFixed(2)+'B';if(a>=1e6)return '$'+(v/1e6).toFixed(2)+'M';
+ if(a>=1e3)return '$'+(v/1e3).toFixed(1)+'k';return '$'+v.toFixed(a<1?6:2);}
+function fmtPct(v){return (v===null||v===undefined||v==='')?'':v.toFixed(2)+'%';}
+function fmtX(v){return (v===null||v===undefined||v==='')?'':v.toFixed(1)+'x';}
+function el(t,txt,cls){var e=document.createElement(t);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
+var mb=document.getElementById('modebanner');
+if(meta.mode==='test'){var b=el('div','TEST MODE: this is a SYNTHETIC sample, not real market data. Do not quote these numbers.','banner test');mb.appendChild(b);}
+else{mb.appendChild(el('div','Live data snapshot: '+meta.generated+' (UTC). Cached responses can be up to '+meta.ttl_hours+' hours old.','banner'));}
+var cards=document.getElementById('cards');
+function card(label,val){var c=el('div',undefined,'card');c.appendChild(el('b',val));c.appendChild(el('span',label));cards.appendChild(c);}
+card('tokens analysed',String(sum.tokens));
+card('with valuation > '+meta.gap_flag+'x their token-side liquidity',String(sum.gap_over));
+card('where a $10k sale loses > '+meta.loss_flag+'% (main pool, est.)',String(sum.loss10k_over)+' of '+sum.with_loss);
+card('median est. loss on a $10k sale',sum.median_loss_10k===null?'n/a':sum.median_loss_10k.toFixed(2)+'%');
+var COLS=[
+['symbol','Symbol','l',null],['name','Name','l',null],['valuation_usd','Valuation (MC or FDV)',null,fmtUsd],
+['valuation_basis','Basis','l',null],['token_side_reserve_all_pools_usd','Token-side liquidity, all pools',null,fmtUsd],
+['gap_ratio','Gap (valuation / liquidity)',null,fmtX],['main_pool_tvl_usd','Main pool TVL',null,fmtUsd],
+['sell_1k_loss_pct_main','Est. loss selling $1k',null,fmtPct],['sell_10k_loss_pct_main','Est. loss selling $10k',null,fmtPct],
+['sell_10k_loss_usd_main','Est. $ lost on $10k',null,fmtUsd],['sell_10k_loss_pct_best','Best case $10k (split)',null,fmtPct],
+['volume_24h_usd','24h volume',null,fmtUsd],['buys_24h','Buys 24h',null,null],['sells_24h','Sells 24h',null,null],
+['pool_age_days','Pool age (days)',null,null],['main_dex','Main DEX','l',null],
+['liq_change_pct_vs_prev_snapshot','Liquidity vs last snapshot',null,fmtPct],['flags','Flags','l',null]];
+var thead=document.querySelector('#tbl thead'),tbody=document.querySelector('#tbl tbody');
+var sortKey='gap_ratio',sortDir=-1;
+var htr=el('tr');
+COLS.forEach(function(c){var th=el('th',c[1],c[2]);th.addEventListener('click',function(){
+ if(sortKey===c[0])sortDir=-sortDir;else{sortKey=c[0];sortDir=-1;}render();});htr.appendChild(th);});
+thead.appendChild(htr);
+function render(){
+ var q=document.getElementById('q').value.toLowerCase(),minT=parseFloat(document.getElementById('minTvl').value)||0,
+ only=document.getElementById('onlyFlag').checked;
+ var list=rows.filter(function(r){
+  if(q&&(r.symbol+' '+r.name+' '+r.address).toLowerCase().indexOf(q)<0)return false;
+  if((r.main_pool_tvl_usd||0)<minT)return false;
+  if(only&&!r.flags)return false;return true;});
+ list.sort(function(a,b){var x=a[sortKey],y=b[sortKey];
+  var xn=(x===null||x===undefined||x==='');var yn=(y===null||y===undefined||y==='');
+  if(xn&&yn)return 0;if(xn)return 1;if(yn)return -1;
+  if(typeof x==='string')return sortDir*x.localeCompare(y);return sortDir*(x-y);});
+ tbody.textContent='';
+ list.forEach(function(r){var tr=el('tr');
+  COLS.forEach(function(c){var v=r[c[0]];var td=el('td',undefined,c[2]);
+   if(c[0]==='flags'){(v?v.split(' | '):[]).forEach(function(f){td.appendChild(el('span',f,'flag'));});}
+   else{td.textContent=c[3]?c[3](v):(v===null||v===undefined?'':String(v));}
+   if(c[0]==='sell_10k_loss_pct_main'&&v!==null&&v!==undefined){td.className=(c[2]||'')+(v>meta.loss_flag?' hi':(v>meta.loss_flag/2?' mid':''));}
+   if(c[0]==='gap_ratio'&&v!==null&&v!==undefined){td.className=(v>meta.gap_flag?'hi':(v>meta.gap_flag/2?'mid':''));}
+   if(c[0]==='symbol')td.title=r.address;
+   tr.appendChild(td);});
+  tbody.appendChild(tr);});
+ document.getElementById('count').textContent=list.length+' of '+rows.length+' tokens shown';
+}
+['q','minTvl','onlyFlag'].forEach(function(id){document.getElementById(id).addEventListener('input',render);});
+render();
+})();
+</script></body></html>"""
+
+METHOD_HTML = """
+<p><b>What this shows.</b> For each Solana token it compares the headline valuation with the money actually sitting in
+DEX pools, and estimates how much you would lose by selling USD 1,000 or USD 10,000 at once.</p>
+<ul>
+<li><b>Valuation</b> = market cap if CoinGecko provides one, otherwise fully diluted valuation (FDV). Unverified tokens
+often have no market cap.</li>
+<li><b>Token-side liquidity (all pools)</b> = CoinGecko's <code>total_reserve_in_usd</code>: the value of this token held in
+all its pools. It counts the token side only, not both sides of each pair.</li>
+<li><b>Gap</b> = valuation / token-side liquidity. A gap of 100x means each dollar of the token in pools "supports" 100 dollars of valuation.</li>
+<li><b>Main pool</b> = CoinGecko's most liquid pool for the token (<code>include=top_pools</code>). Its token-side and quote-side
+values come from <code>include_composition=true</code>; if missing, the pool is assumed balanced (half of its TVL on each side).</li>
+<li><b>Estimated loss selling $T in the main pool</b> uses constant-product maths at a consistent mid price:
+you receive T&times;R/(R+T) dollars, where R is the value of the token side. Loss percent is T/(R+T).
+Example: R=$50,000, T=$1,000 gives about 1.96%; T=$10,000 gives about 16.67%. The other side's USD value
+from the API is shown but not used, because it can disagree with the pool price and produced negative
+"losses" on the first live run.</li>
+<li><b>Best case (split)</b> uses the same formula with R = the larger of <code>total_reserve_in_usd</code>
+and the main pool's token side (sale spread across all pools). Real routing is usually worse.</li>
+<li>Reserves under $1 are treated as unusable. If CoinGecko reports a ~0 total reserve but the main pool
+has real depth, the main-pool token side is used instead. Pools with TVL under $1,000 are skipped when
+discovering tokens, because many top-volume Solana pools have huge reported volume and almost no book.</li>
+<li>Valuation prefers <b>FDV</b> (the Solana mint). CoinGecko market cap can include other chains and is
+shown separately; those rows are flagged MC EXCEEDS FDV when it is 1.5&times; FDV or more.</li>
+</ul>
+<p><b>Wallet check.</b> Paper value = balance &times; CoinGecko price. Pocket value = R&times;P/(R+P) for the whole position P,
+capped at the cash on the other side of the token's pools (the main pool's other side, scaled to all pools). This stops a pool that is
+"deep" only in the token itself from looking sellable. Tokens with no CoinGecko price count as $0 and are listed.</p>
+<p><b>Lookalike alert.</b> Tickers are folded to Latin (NFKC plus a lookalike-letter map for Cyrillic, Greek, Armenian and Cherokee) and compared with
+the canonical Solana mint CoinGecko lists for that asset in <code>/coins/list?include_platform=true</code>. A flag means "check the mint", not "this is a scam".</p>
+<p><b>Limits you must know about:</b></p>
+<ul>
+<li>Pool fees, network fees, MEV and later price moves are ignored, so real losses are usually higher than shown.</li>
+<li>Many Solana pools (Orca, Raydium CLMM, Meteora DLMM) use concentrated liquidity. For those, TVL is not the depth near the current price and the result is only a rough guide. These rows are flagged CONCENTRATED. The flag uses a keyword guess on the DEX id and may miss some.</li>
+<li>Bonding-curve tokens that have not graduated to a pool are flagged and not scored.</li>
+<li>Only tokens that appear in CoinGecko's top pools by 24h volume (plus any trending or new pools requested) are covered; the list is a snapshot, not every token.</li>
+<li>Reserves and FDV can be manipulated or stale; token supply data can be wrong.</li>
+<li>Flag thresholds (gap above __GAP__x, 10k loss above __LOSS__%, pool TVL under $__THIN__, liquidity down more than __DROP__% since the last snapshot) are arbitrary starting points chosen by the author, not industry standards.</li>
+</ul>
+<p>This page describes data. It is not advice and does not tell anyone to buy, sell or hold anything.</p>
+"""
+
+
+def json_for_html(obj):
+    s = json.dumps(obj, ensure_ascii=True, allow_nan=False, default=str)
+    return s.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
+
+def write_html(rows, summary, path, mode, ttl_hours):
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+    clean = []
+    for r in rows:
+        c = {}
+        for k, v in r.items():
+            c[k] = None if isinstance(v, float) and (v != v or v in (float("inf"), float("-inf"))) else v
+        clean.append(c)
+    method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
+              .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))
+    payload = {"rows": clean, "summary": summary,
+               "meta": {"mode": mode, "generated": generated, "ttl_hours": ttl_hours,
+                        "gap_flag": GAP_FLAG, "loss_flag": LOSS10K_FLAG}}
+    out = (HTML_TEMPLATE.replace("__DISCLAIMER__", html.escape(DISCLAIMER))
+           .replace("__ATTR__", ATTRIBUTION_URL).replace("__METHOD__", method)
+           .replace("__GENERATED__", generated).replace("__PAYLOAD__", json_for_html(payload)))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(out)
+
+
+# ----------------------------------------------------------------------------------
+# Snapshots (for "liquidity vs last snapshot")
+# ----------------------------------------------------------------------------------
+def load_previous_snapshot(snap_dir, today):
+    if not os.path.isdir(snap_dir):
+        return {}
+    files = sorted(f for f in os.listdir(snap_dir) if f.endswith(".json") and f[:-5] < today)
+    if not files:
+        return {}
+    try:
+        with open(os.path.join(snap_dir, files[-1])) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def save_snapshot(snap_dir, today, rows):
+    os.makedirs(snap_dir, exist_ok=True)
+    data = {r["address"]: {"reserve": r["token_side_reserve_all_pools_usd"], "valuation": r["valuation_usd"]}
+            for r in rows if r["token_side_reserve_all_pools_usd"]}
+    with open(os.path.join(snap_dir, today + ".json"), "w") as f:
+        json.dump(data, f)
+
+
+# ----------------------------------------------------------------------------------
+# Checks used by test mode (and unit tests)
+# ----------------------------------------------------------------------------------
+def run_checks(rows):
+    problems = []
+    if not rows:
+        problems.append("no rows produced")
+    for r in rows:
+        for k in ("sell_1k_loss_pct_main", "sell_10k_loss_pct_main"):
+            v = r.get(k)
+            if v is not None and not (0 <= v <= 100):
+                problems.append("%s out of range for %s: %r" % (k, r["symbol"], v))
+        a, b = r.get("sell_1k_loss_pct_main"), r.get("sell_10k_loss_pct_main")
+        if a is not None and b is not None and b < a:
+            problems.append("10k loss smaller than 1k loss for " + r["symbol"])
+        res, gap = r.get("token_side_reserve_all_pools_usd"), r.get("gap_ratio")
+        if gap is not None and (res is None or res < MIN_USABLE_LIQUIDITY_USD):
+            problems.append("gap computed from unusable reserve for %s (res=%r gap=%r)"
+                            % (r["symbol"], res, gap))
+    return problems
+
+
+# ----------------------------------------------------------------------------------
+# Lookalike alert (canonical mints from CoinGecko's own coin list)
+# ----------------------------------------------------------------------------------
+LOOKALIKE_SEARCH_SYMBOLS = ("USDT", "USDC")
+COINS_LIST_TTL_S = 7 * 24 * 3600
+
+
+def scan_lookalikes(api, rows, tokens, pools, search=True):
+    """Return (lookalike_rows, canonical). Each lookalike row is a screener row plus why it was flagged."""
+    try:
+        coins = api.get("/coins/list", {"include_platform": "true"}, ttl=COINS_LIST_TTL_S)
+    except PvpError as e:
+        print("Lookalike scan: coin list unavailable (%s); using built-in canonical mints." % e)
+        coins = []
+    canonical, listed = lookalike.canonical_from_coins_list(coins)
+    known = {r["address"]: r for r in rows}
+    extra_mints = []
+    if search:
+        for sym in LOOKALIKE_SEARCH_SYMBOLS:
+            try:
+                resp = api.get("/onchain/search/pools", {"query": sym, "network": NETWORK, "include": "base_token,quote_token"})
+            except PvpError as e:
+                print("Lookalike search for %s skipped: %s" % (sym, e))
+                continue
+            for t in resp.get("included", []):
+                if t.get("type") != "token":
+                    continue
+                a = t.get("attributes") or {}
+                m = a.get("address")
+                if m and m not in known and m not in extra_mints and lookalike.classify(
+                        a.get("symbol"), a.get("name"), m, canonical, listed):
+                    extra_mints.append(m)
+    extra_rows = []
+    if extra_mints:
+        try:
+            et, ep = fetch_token_batches(api, extra_mints[:30])
+            extra_rows = build_rows(et, ep)
+        except PvpError as e:
+            print("Lookalike detail fetch skipped: %s" % e)
+    out = []
+    for r, is_extra in [(r, False) for r in rows] + [(r, True) for r in extra_rows]:
+        c = lookalike.classify(r.get("symbol"), r.get("name"), r["address"], canonical, listed)
+        if c:
+            x = dict(r)
+            x.update(c)
+            x["_extra"] = is_extra
+            out.append(x)
+    out.sort(key=lambda x: (-x["severity"], -(x.get("valuation_usd") or 0)))
+    return out, canonical
+
+
+# ----------------------------------------------------------------------------------
+# Wallet check
+# ----------------------------------------------------------------------------------
+def check_wallet(api, rpc, owner, label="", max_mints=1500, known_tokens=None, known_pools=None):
+    lamports, amounts, n_acc, n_empty = wallet.read_holdings(rpc, owner)
+    mints = list(amounts.keys())
+    if lamports:
+        mints.append(wallet.WSOL)
+    mints = list(dict.fromkeys(mints))
+    skipped = mints[max_mints:]
+    mints = mints[:max_mints]
+    tokens, pools = {}, {}
+    todo = []
+    for m in mints:
+        if known_tokens and m in known_tokens:
+            tokens[m] = known_tokens[m]
+        else:
+            todo.append(m)
+    if todo:
+        t2, p2 = fetch_token_batches(api, todo)
+        tokens.update(t2)
+        pools.update(p2)
+    if known_pools:
+        for k, v in known_pools.items():
+            pools.setdefault(k, v)
+    rows = build_rows(tokens, pools)
+    res = wallet.score_wallet(owner, lamports, {m: amounts[m] for m in amounts if m in mints}, tokens,
+                              {r["address"]: r for r in rows}, n_acc, n_empty,
+                              datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"))
+    res["label"] = label
+    res["not_priced_over_limit"] = len(skipped)
+    return res
+
+
+def save_wallet(wallets_dir, res):
+    os.makedirs(wallets_dir, exist_ok=True)
+    with open(os.path.join(wallets_dir, res["owner"] + ".json"), "w") as f:
+        json.dump(res, f, indent=1, default=str)
+    cols = ["symbol", "name", "mint", "amount", "price_usd", "paper_usd", "reserve_usd", "pocket_usd",
+            "loss_pct", "loss_1k_pct", "status", "flags"]
+    with open(os.path.join(wallets_dir, res["owner"] + ".csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        for h in res["holdings"]:
+            w.writerow(["" if h.get(c) is None else csv_safe(h.get(c)) for c in cols])
+
+
+def load_wallets(wallets_dir):
+    out = []
+    if not os.path.isdir(wallets_dir):
+        return out
+    for fn in sorted(os.listdir(wallets_dir)):
+        if fn.endswith(".json"):
+            try:
+                with open(os.path.join(wallets_dir, fn)) as f:
+                    out.append(json.load(f))
+            except (OSError, ValueError):
+                pass
+    out.sort(key=lambda w: (w.get("order", 99), -(w.get("paper_usd") or 0)))
+    return out
+
+
+# ----------------------------------------------------------------------------------
+# Daily history (history/YYYY-MM-DD.csv) and the per-token series for the page
+# ----------------------------------------------------------------------------------
+def write_history(history_dir, today, rows):
+    os.makedirs(history_dir, exist_ok=True)
+    write_csv(rows, os.path.join(history_dir, today + ".csv"))
+
+
+def load_history(history_dir, mints=None):
+    series = {}
+    if not os.path.isdir(history_dir):
+        return series
+    for fn in sorted(os.listdir(history_dir)):
+        if not fn.endswith(".csv"):
+            continue
+        date = fn[:-4]
+        with open(os.path.join(history_dir, fn), encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                m = r.get("address")
+                if mints is not None and m not in mints:
+                    continue
+                series.setdefault(m, []).append({
+                    "date": date, "gap": fnum(r.get("gap_ratio")),
+                    "reserve": fnum(r.get("token_side_reserve_all_pools_usd")),
+                    "valuation": fnum(r.get("valuation_usd")), "loss10k": fnum(r.get("sell_10k_loss_pct_main"))})
+    return series
+
+
+def read_dotenv(path):
+    """Minimal .env reader (KEY=VALUE lines). Values are never printed. .env is git-ignored."""
+    out = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    out[k.strip().replace("export ", "")] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return out
+
+
+def parse_wallet_arg(v):
+    addr, _, label = v.partition("=")
+    return addr.strip(), label.strip()
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Paper vs Pocket: Solana exit-liquidity screener")
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--test", action="store_true", help="run on the saved synthetic sample (no key, no network)")
+    mode.add_argument("--demo", action="store_true",
+                      help="rebuild the page offline from recorded real CoinGecko and RPC responses (no key)")
+    mode.add_argument("--live", action="store_true", help="call the CoinGecko API (needs %s)" % KEY_ENV)
+    ap.add_argument("--pages", type=int, default=10, help="pages of top pools to read, 20 pools each, max 10 (default 10)")
+    ap.add_argument("--top", type=int, default=60, help="how many tokens to analyse (default 60)")
+    ap.add_argument("--min-pool-tvl", type=float, default=DEFAULT_MIN_POOL_TVL,
+                    help="skip discovery pools with TVL below this USD amount (default 1000)")
+    ap.add_argument("--include-trending", action="store_true", help="also read Solana trending pools (1 call)")
+    ap.add_argument("--include-new", action="store_true", help="also read Solana new pools (1 call)")
+    ap.add_argument("--no-lookalike", action="store_true", help="skip the lookalike scan (saves up to 4 calls)")
+    ap.add_argument("--wallet", action="append", default=[], metavar="ADDRESS[=LABEL]",
+                    help="also check this Solana wallet (read-only); repeatable")
+    ap.add_argument("--wallet-max-mints", type=int, default=1500, help="max tokens to price per wallet (30 per call)")
+    ap.add_argument("--rpc", default=wallet.DEFAULT_RPC, help="Solana JSON-RPC URL (default public mainnet)")
+    ap.add_argument("--refresh", action="store_true", help="ignore the cache and fetch fresh data")
+    ap.add_argument("--cache-hours", type=float, default=DEFAULT_CACHE_TTL_S / 3600.0, help="cache lifetime in hours")
+    ap.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS_PER_RUN, help="max API calls in one run")
+    ap.add_argument("--monthly-cap", type=int, default=DEFAULT_MONTHLY_CAP, help="our own monthly call cap")
+    ap.add_argument("--out", default=os.path.join(HERE, "report"), help="folder for results.csv and index.html")
+    ap.add_argument("--site", default=None,
+                    help="also write the public page here (live default: docs/index.html for GitHub Pages)")
+    ap.add_argument("--fixtures", default=os.path.join(HERE, "fixtures"))
+    ap.add_argument("--recorded", default=os.path.join(HERE, "fixtures", "recorded"))
+    ap.add_argument("--cache-dir", default=os.path.join(HERE, "cache_data"))
+    ap.add_argument("--snapshots", default=os.path.join(HERE, "snapshots"))
+    ap.add_argument("--history", default=None, help="folder for daily CSVs (live default: history/)")
+    ap.add_argument("--wallets-dir", default=None, help="folder for saved wallet checks (default wallets/)")
+    args = ap.parse_args(argv)
+    args.pages = max(1, min(10, args.pages))   # Demo plan: pagination beyond 10 pages needs a paid plan
+    os.makedirs(args.out, exist_ok=True)
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    generated = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M")
+    meta_extra = {}
+    wallets_dir = args.wallets_dir or (os.path.join(HERE, "wallets") if not args.test else None)
+    history_dir = args.history or (os.path.join(HERE, "history") if not args.test else None)
+
+    try:
+        if args.test:
+            api = FixtureApi(args.fixtures)
+            modename = "test"
+            previous = {}
+            rpc = None
+        elif args.demo:
+            if not os.path.isdir(args.recorded):
+                raise PvpError("No recorded responses in %s" % args.recorded)
+            api = LiveApi(None, args.recorded, offline=True, max_calls=0)
+            rpc = wallet.Rpc(args.rpc, cache_dir=args.recorded, offline=True)
+            modename = "demo"
+            previous = {}
+            try:
+                with open(os.path.join(args.recorded, "manifest.json")) as f:
+                    man = json.load(f)
+                meta_extra["source_snapshot"] = man.get("snapshot", "")
+                args.pages = man.get("pages", args.pages)
+                args.top = man.get("top", args.top)
+                args.include_trending = man.get("include_trending", args.include_trending)
+                args.wallet = args.wallet or man.get("wallets", [])
+                previous = man.get("previous", {}) or {}
+            except (OSError, ValueError):
+                pass
+        else:
+            key = os.environ.get(KEY_ENV, "").strip() or read_dotenv(os.path.join(HERE, ".env")).get(KEY_ENV, "").strip()
+            if not key:
+                print("The environment variable %s is not set, so I cannot call CoinGecko.\n"
+                      "Use --test or --demo to try the tool without a key, or see README.md step 3." % KEY_ENV)
+                return 2
+            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=args.max_calls,
+                          monthly_cap=args.monthly_cap, refresh=args.refresh)
+            rpc = wallet.Rpc(args.rpc, cache_dir=args.cache_dir)
+            modename = "live"
+            previous = load_previous_snapshot(args.snapshots, today)
+        mints = discover_tokens(api, args.pages, args.include_trending, args.include_new, args.top,
+                               args.min_pool_tvl)
+        if not mints:
+            raise PvpError("No tokens found in the pool lists.")
+        tokens, pools = fetch_token_batches(api, mints)
+        rows = build_rows(tokens, pools, previous)
+        if args.no_lookalike:
+            looks, canonical = [], dict(lookalike.FALLBACK_CANONICAL)
+        else:
+            looks, canonical = scan_lookalikes(api, rows, tokens, pools, search=not args.test)
+        wallets_now = []
+        for i, w in enumerate(args.wallet):
+            addr, label = parse_wallet_arg(w)
+            if rpc is None:
+                break
+            try:
+                res = check_wallet(api, rpc, addr, label, args.wallet_max_mints, tokens, pools)
+                res["order"] = i
+                wallets_now.append(res)
+                print("Wallet %s: paper $%.2f, pocket $%.2f (%s tokens, %s priced)" % (
+                    addr, res["paper_usd"], res["pocket_usd"], res["mints_held"], res["priced"]))
+            except (PvpError, wallet.WalletError) as e:
+                print("Wallet %s skipped: %s" % (addr, e))
+    except PvpError as e:
+        print("ERROR: %s" % e)
+        return 1
+
+    problems = run_checks(rows)
+    write_csv(rows, os.path.join(args.out, "results.csv"))
+    summary = summarize(rows)
+    if modename == "live":
+        save_snapshot(args.snapshots, today, rows)
+        if history_dir:
+            write_history(history_dir, today, rows + [x for x in looks if x.get("_extra")])
+        for res in wallets_now:
+            save_wallet(wallets_dir, res)
+    all_wallets = {w["owner"]: w for w in (load_wallets(wallets_dir) if wallets_dir and modename == "live" else [])}
+    for w in wallets_now:
+        all_wallets[w["owner"]] = w
+    wallets_list = sorted(all_wallets.values(), key=lambda w: (w.get("order", 99), -(w.get("paper_usd") or 0)))
+    history = load_history(history_dir, set(r["address"] for r in rows) | set(x["address"] for x in looks)) \
+        if history_dir else {}
+    method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
+              .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))
+    meta = {"mode": modename, "generated": generated if modename != "demo" else meta_extra.get("source_snapshot", generated),
+            "ttl_hours": args.cache_hours, "gap_flag": GAP_FLAG, "loss_flag": LOSS10K_FLAG,
+            "canonical": canonical, "calls_note": "%d CoinGecko calls this run" % api.calls_this_run
+            if modename == "live" and api.calls_this_run else ""}
+    meta.update(meta_extra)
+    targets = [os.path.join(args.out, "index.html")]
+    site = args.site if args.site is not None else (os.path.join(HERE, "docs") if modename == "live" else "")
+    if site:
+        os.makedirs(site, exist_ok=True)
+        targets.append(os.path.join(site, "index.html"))
+    for t in targets:
+        page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history)
+    print("Tokens analysed: %d | lookalikes flagged: %d | wallets: %d | API calls this run: %d | cache hits: %d | "
+          "calls this month: %d (plan limit 10,000)" % (len(rows), len(looks), len(wallets_list), api.calls_this_run,
+                                                       api.cache_hits, api.month_calls()))
+    print("Wrote %s and %s" % (os.path.join(args.out, "results.csv"), ", ".join(targets)))
+    if problems:
+        print("CHECKS FAILED:\n  " + "\n  ".join(problems))
+        return 1
+    if args.test:
+        print("TEST MODE PASSED (synthetic sample data - not real market data).")
+    if args.demo:
+        print("DEMO MODE PASSED (recorded real responses, no key, no network).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

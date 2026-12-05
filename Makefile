@@ -1,0 +1,25 @@
+# Paper vs Pocket. Standard library Python 3.9+ only; nothing to install.
+PY ?= python3
+
+.PHONY: demo test live wallet blink check-secrets
+
+demo:            ## rebuild the page offline from recorded real CoinGecko + Solana RPC responses (no key, ~1s)
+	$(PY) pvp.py --demo --out report
+	@echo "Open report/index.html in your browser."
+
+test:            ## unit tests + synthetic test mode (no key, no network)
+	$(PY) tests/test_pvp.py
+	$(PY) tests/test_extra.py
+	$(PY) pvp.py --test --out report-test
+
+live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/
+	$(PY) pvp.py --live --include-trending
+
+wallet:          ## make wallet ADDR=<solana address>  (read-only; needs COINGECKO_DEMO_API_KEY)
+	$(PY) pvp.py --live --include-trending --max-calls 80 --wallet $(ADDR)
+
+blink:           ## run the read-only Solana Action locally on http://127.0.0.1:8787
+	$(PY) blink/server.py --port 8787
+
+check-secrets:   ## fail if anything that looks like a CoinGecko key is in the repo
+	@! grep -rIEn "CG-[A-Za-z0-9]{16,}" --exclude-dir=.git --exclude-dir=cache_data . && echo "No key-shaped strings found."

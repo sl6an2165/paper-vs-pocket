@@ -1,0 +1,44 @@
+# Methodology (same text as the "Methodology" box in the report)
+**Purpose:** compare the headline valuation of a Solana token with the money actually in DEX pools, and estimate what a USD 1,000 or USD 10,000 sale would lose. Educational only; not investment advice; not a recommendation to buy, sell or hold anything.
+
+**Inputs (CoinGecko API, Demo plan, GeckoTerminal onchain data)**
+- Valuation = `market_cap_usd` if present, otherwise `fdv_usd`.
+- Token-side liquidity (all pools) = `total_reserve_in_usd` (token side only, across all its pools).
+- Main pool = the token's most liquid pool (`include=top_pools`), with its token-side and quote-side dollar values (`include_composition=true`). If those two values are missing, the pool is assumed balanced (half the TVL on each side).
+
+**Formulas**
+- Gap = valuation / token-side liquidity (all pools). Valuation prefers Solana-mint FDV; CoinGecko market cap can include other chains.
+- Constant-product estimate at a consistent mid price: selling T dollars of the token into a pool whose token side is worth R pays T x R / (R + T). Loss % = T / (R + T). Worked example: R = 50,000: T = 1,000 -> 1.96%; T = 10,000 -> 16.67% (unit-tested). The other side's USD value from the API is not used, because live composition figures can disagree with the pool price and produced negative "losses".
+- "Best case (split)": same formula with R = max(`total_reserve_in_usd`, main pool token side).
+- Reserves under $1 are unusable. If total reserve is dust but the main pool has real depth, the main-pool token side is used. Discovery skips pools with TVL under $1,000 (wash-traded empty books).
+- Liquidity change = percent change of usable token-side reserve against the most recent earlier daily snapshot (needs daily runs).
+
+**Assumptions and limits (be upfront about them)**
+1. Pool fees, network fees, MEV, slippage settings and later price moves are ignored. Real losses are usually higher.
+2. Orca, Raydium CLMM and Meteora DLMM pools use concentrated liquidity, so TVL is not the depth near the current price. They are flagged CONCENTRATED using a keyword guess on the DEX id (`clmm`, `dlmm`, `orca`, `whirlpool`, `concentrated`); the guess is unverified and may miss pools.
+3. Non-graduated bonding-curve tokens are flagged and not scored.
+4. The "best case" assumes the other pools are balanced; only the token side of the total reserve is known.
+5. Token list = tokens appearing in the top pools by 24h volume (and trending/new pools if requested). It is a snapshot, not all of Solana.
+6. Valuations rely on CoinGecko/GeckoTerminal supply data, which can be wrong or manipulated.
+7. Flag thresholds are the author's arbitrary starting points: gap above 100x, 10k loss above 10%, main-pool TVL under USD 50,000, liquidity down more than 20% vs last snapshot. They are constants at the top of `pvp.py`.
+
+Data provided by CoinGecko: https://www.coingecko.com/en/api
+
+## Wallet check (added 5 Dec 2026)
+
+- Balances: Solana RPC `getBalance` plus `getTokenAccountsByOwner` for the Token and Token-2022 programs, in base64 (the public endpoint refuses `jsonParsed` for this call). Bytes 0–32 are the mint and bytes 64–72 the amount (u64, little-endian). Empty accounts are counted but not scored. Native SOL is added to wrapped SOL.
+- Paper value = amount × CoinGecko `price_usd` (amount uses CoinGecko's `decimals`).
+- Pocket value = R × P / (R + P), where P is the paper value and R is the token-side liquidity across all pools (the same R as the screener). This is the constant-product proceeds of selling the whole position at once into a consistently priced pool. It can never exceed R. Selling slowly or across venues could do better, and fees, MEV and concentrated liquidity could do worse.
+- Cap: pocket value can never exceed the cash on the other side of the pools, estimated as the main pool's other side × (R ÷ main-pool token side). Without this, a pool that is "deep" only in the token itself (for example SPDR: $87.7k of SPDR in pools, but $13.8k of cash on the other side of its main pool) would look sellable. The cap is skipped when the main pool has no composition data.
+- Tokens CoinGecko does not index, or that have no price, count as $0 and are listed as such. Ungraduated bonding-curve tokens also count as $0 because pool maths does not apply.
+- Each holding is priced on its own. Selling several holdings into shared pools at once would pay a little less than the sum.
+
+## Lookalike alert (added 5 Dec 2026)
+
+- Skeleton = NFKC normalisation, zero-width characters removed, Cyrillic, Greek, Armenian and Cherokee lookalikes folded to Latin (a hand-checked map in `lookalike.py`), then upper-case letters and digits only.
+- Protected symbols map to CoinGecko coin ids (USDT→tether, USDC→usd-coin, SOL→wrapped-solana, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP, PUMP). The canonical mint is that coin's `platforms.solana` in `/coins/list?include_platform=true`.
+- Levels: 3 = lookalike letters and not the canonical mint; 2 = same plain ticker, not canonical, not in CoinGecko's coin list; 1 = same ticker, but a different coin that CoinGecko lists (for example a bridged version). This is information, not an accusation.
+
+## Case file (added 5 Dec 2026)
+
+Tokens with a valuation of at least $1M and a gap above 1,000×, most extreme first, at most three, with one card per main pool (two lookalikes paired in one pool are shown once).

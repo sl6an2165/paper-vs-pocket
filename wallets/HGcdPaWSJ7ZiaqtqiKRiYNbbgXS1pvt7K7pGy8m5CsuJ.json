@@ -1,0 +1,35 @@
+{
+ "owner": "HGcdPaWSJ7ZiaqtqiKRiYNbbgXS1pvt7K7pGy8m5CsuJ",
+ "generated": "2026-12-05 11:57",
+ "sol": 0.0,
+ "token_accounts": 1,
+ "empty_accounts": 0,
+ "mints_held": 1,
+ "priced": 1,
+ "unpriced": 0,
+ "paper_usd": 2.0096162003524305,
+ "pocket_usd": 2.0095856283200813,
+ "lost_usd": 3.0572032349240885e-05,
+ "kept_pct": 99.99847871288338,
+ "holdings": [
+  {
+   "mint": "C1MHyoTJpRTeS9AQCyspNVu2EWAYCZwmJ1jNkEArFP1f",
+   "raw_amount": 47334945812,
+   "symbol": "APE",
+   "name": "ApeCoin",
+   "amount": 47.334945812,
+   "price_usd": 0.04245523399,
+   "paper_usd": 2.0096162003524305,
+   "reserve_usd": 132097.7221444538,
+   "pocket_usd": 2.0095856283200813,
+   "loss_pct": 0.0015212871166086044,
+   "loss_1k_pct": 0.7513276590223525,
+   "status": "estimated",
+   "flags": "THIN POOL | CONCENTRATED | MC EXCEEDS FDV",
+   "quote_cap_usd": 21766.305951291102
+  }
+ ],
+ "label": "Small wallet (builder's)",
+ "not_priced_over_limit": 0,
+ "order": 1
+}
