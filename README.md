@@ -4,7 +4,7 @@
 
 Wallets and screeners show *price × balance* and *FDV*. Neither tells you what a sale would pay. Paper vs Pocket uses CoinGecko onchain data to compare every token's headline valuation with the token-side liquidity in **all** of its pools, estimates the cost of exiting $1k and $10k, flags tokens whose ticker imitates a major asset (USDT, USDC, SOL, JUP and others), and checks any Solana wallet read-only: *paper value vs pocket value*.
 
-- **Live page:** `https://<your-github-user>.github.io/paper-vs-pocket/` (GitHub Pages from `docs/`)
+- **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
 
@@ -41,7 +41,7 @@ These numbers describe public data at one moment. A gap is a reason to look clos
 You need Python 3.9 or newer. There is nothing to install: it uses the standard library only.
 
 ```bash
-git clone https://github.com/<your-github-user>/paper-vs-pocket.git
+git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
