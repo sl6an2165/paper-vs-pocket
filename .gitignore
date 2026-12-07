@@ -14,3 +14,4 @@ venv/
 
 # Research notes (copies of third-party docs, not ours to redistribute)
 notes/
+fixtures/recorded/usage.json

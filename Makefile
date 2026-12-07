@@ -10,6 +10,7 @@ demo:            ## rebuild the page offline from recorded real CoinGecko + Sola
 test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) tests/test_pvp.py
 	$(PY) tests/test_extra.py
+	$(PY) tests/test_trust.py
 	$(PY) pvp.py --test --out report-test
 
 live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/
@@ -21,5 +22,5 @@ wallet:          ## make wallet ADDR=<solana address>  (read-only; needs COINGEC
 blink:           ## run the read-only Solana Action locally on http://127.0.0.1:8787
 	$(PY) blink/server.py --port 8787
 
-check-secrets:   ## fail if anything that looks like a CoinGecko key is in the repo
-	@! grep -rIEn "CG-[A-Za-z0-9]{16,}" --exclude-dir=.git --exclude-dir=cache_data . && echo "No key-shaped strings found."
+check-secrets:   ## fail if anything that looks like a CoinGecko key or a GitHub token is in the repo
+	@! grep -rIEn "CG-[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}" --exclude-dir=.git --exclude-dir=cache_data --exclude-dir=node_modules --exclude-dir=.wrangler . && echo "No key-shaped strings found."

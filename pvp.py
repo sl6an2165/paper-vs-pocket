@@ -29,6 +29,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 import lookalike
+import trust
 import page
 import wallet
 
@@ -684,6 +685,16 @@ capped at the cash on the other side of the token's pools (the main pool's other
 "deep" only in the token itself from looking sellable. Tokens with no CoinGecko price count as $0 and are listed.</p>
 <p><b>Lookalike alert.</b> Tickers are folded to Latin (NFKC plus a lookalike-letter map for Cyrillic, Greek, Armenian and Cherokee) and compared with
 the canonical Solana mint CoinGecko lists for that asset in <code>/coins/list?include_platform=true</code>. A flag means "check the mint", not "this is a scam".</p>
+<p><b>Unstable numbers.</b> A token's token-side liquidity is labelled UNSTABLE when it ranged 100&times; or more across the
+daily runs recorded, and CIRCULAR TVL when its main pool's other side is under 0.1% of the reported TVL (so the pool's dollar value
+comes from the token's own price). The case file ranks tokens whose gap was 1,000&times; or more on two or more days first, then by the
+smallest gap seen, and shows the full range.</p>
+<p><b>On-chain red flags.</b> For every lookalike token and the biggest flagged gaps (up to 20 per run), we read from Solana RPC, with
+no key: the mint account (SPL Token or Token-2022) for whether <i>mint authority</i> (more supply can be created) and <i>freeze
+authority</i> (holders' accounts can be frozen) are still set; <code>getTokenLargestAccounts</code> divided by supply for top-holder
+concentration, checking whether the largest account is the vault of one of the token's known pools; and Pyth's public Hermes feed list
+by ticker. Pyth's list names assets, not Solana mints, so a Pyth feed is never treated as belonging to a mint. Results are cached for
+12 hours and calls are spaced out for the public RPC. These are red flags, reasons to look closer, not verdicts.</p>
 <p><b>Limits you must know about:</b></p>
 <ul>
 <li>Pool fees, network fees, MEV and later price moves are ignored, so real losses are usually higher than shown.</li>
@@ -909,6 +920,66 @@ def load_history(history_dir, mints=None):
     return series
 
 
+UNSTABLE_RANGE_X = 100.0     # token-side liquidity that moves 100x or more between daily runs is not a stable number
+CIRCULAR_QUOTE_SHARE = 0.001  # main pool where the other side is under 0.1% of TVL: TVL is priced by the token itself
+
+
+def add_stability(rows, history):
+    """Mark numbers a skeptic should not lean on, using every daily run so far.
+
+    UNSTABLE: token-side liquidity ranged 100x or more across the days recorded.
+    CIRCULAR TVL: the main pool's reported TVL is almost all the token itself (its other side is under 0.1%),
+    so the pool's dollar value comes from the token's own price.
+    """
+    for r in rows:
+        series = [p for p in (history or {}).get(r["address"], []) if p.get("reserve") is not None]
+        res = [p["reserve"] for p in series]
+        gaps = [p["gap"] for p in series if p.get("gap") is not None]
+        r["days_seen"] = len(series)
+        r["gap_days_1000"] = sum(1 for g in gaps if g >= 1000)
+        r["reserve_min"] = min(res) if res else None
+        r["reserve_max"] = max(res) if res else None
+        r["gap_min"] = min(gaps) if gaps else None
+        r["gap_max"] = max(gaps) if gaps else None
+        reasons = []
+        if len(res) >= 2 and min(res) > 0 and max(res) / min(res) >= UNSTABLE_RANGE_X:
+            reasons.append("token-side liquidity ranged %s to %s over %d daily runs" % (
+                _usd(min(res)), _usd(max(res)), len(res)))
+        tvl, quo = r.get("main_pool_tvl_usd"), r.get("main_pool_quote_side_usd")
+        if tvl and tvl >= 1e5 and quo is not None and quo < CIRCULAR_QUOTE_SHARE * tvl:
+            reasons.append("its main pool's %s TVL is almost all the token itself (other side %s), "
+                           "so that TVL is priced by the token's own price" % (_usd(tvl), _usd(quo)))
+        r["unstable"] = bool(reasons)
+        r["unstable_reasons"] = reasons
+        fl = [f for f in (r.get("flags") or "").split(" | ") if f]
+        if len(reasons) and any("ranged" in x for x in reasons) and "UNSTABLE" not in fl:
+            fl.append("UNSTABLE")
+        if any("TVL is priced" in x for x in reasons) and "CIRCULAR TVL" not in fl:
+            fl.append("CIRCULAR TVL")
+        r["flags"] = " | ".join(fl)
+    return rows
+
+
+def _usd(v):
+    a = abs(v)
+    for div, suf in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "k")):
+        if a >= div:
+            return "$%.1f%s" % (v / div, suf)
+    return "$%.2f" % v
+
+
+def pools_by_mint(pools):
+    out = {}
+    for pid, p in (pools or {}).items():
+        addr = (p.get("attributes") or {}).get("address") or mint_of(pid)
+        rel = p.get("relationships", {})
+        for side in ("base_token", "quote_token"):
+            m = mint_of(rel.get(side, {}).get("data", {}).get("id"))
+            if m and addr:
+                out.setdefault(m, set()).add(addr)
+    return out
+
+
 def read_dotenv(path):
     """Minimal .env reader (KEY=VALUE lines). Values are never printed. .env is git-ignored."""
     out = {}
@@ -959,6 +1030,11 @@ def main(argv=None):
     ap.add_argument("--cache-dir", default=os.path.join(HERE, "cache_data"))
     ap.add_argument("--snapshots", default=os.path.join(HERE, "snapshots"))
     ap.add_argument("--history", default=None, help="folder for daily CSVs (live default: history/)")
+    ap.add_argument("--no-trust", action="store_true", help="skip the on-chain trust signals (mint/freeze authority, holders, Pyth)")
+    ap.add_argument("--trust-limit", type=int, default=15, help="max tokens to read trust signals for (3 RPC calls each)")
+    ap.add_argument("--trust-online", action="store_true", help=argparse.SUPPRESS)  # demo: record trust signals into fixtures
+    ap.add_argument("--proxy-url", default=os.environ.get("PVP_PROXY_URL", ""),
+                    help="URL of the deployed keyless proxy (worker/); the page then checks any wallet with no key")
     ap.add_argument("--wallets-dir", default=None, help="folder for saved wallet checks (default wallets/)")
     args = ap.parse_args(argv)
     args.pages = max(1, min(10, args.pages))   # Demo plan: pagination beyond 10 pages needs a paid plan
@@ -1014,6 +1090,18 @@ def main(argv=None):
             looks, canonical = [], dict(lookalike.FALLBACK_CANONICAL)
         else:
             looks, canonical = scan_lookalikes(api, rows, tokens, pools, search=not args.test)
+        trust_res = {}
+        if not args.no_trust and modename != "test":
+            trust_offline = modename == "demo" and not args.trust_online
+            trust_dir = args.recorded if modename == "demo" else args.cache_dir
+            trpc = wallet.Rpc(args.rpc, cache_dir=trust_dir, ttl=(10 ** 12 if modename == "demo" else trust.TRUST_TTL_S),
+                              offline=trust_offline)
+            tapi = api
+            if modename == "demo" and args.trust_online:
+                k = os.environ.get(KEY_ENV, "").strip()
+                tapi = LiveApi(k, args.recorded, ttl=10 ** 12, max_calls=40) if k else None
+            trust_res = trust.scan(trpc, rows, looks, pools_by_mint(pools), cache_dir=trust_dir,
+                                   offline=trust_offline, limit=args.trust_limit, api=tapi)
         wallets_now = []
         for i, w in enumerate(args.wallet):
             addr, label = parse_wallet_arg(w)
@@ -1046,12 +1134,20 @@ def main(argv=None):
     wallets_list = sorted(all_wallets.values(), key=lambda w: (w.get("order", 99), -(w.get("paper_usd") or 0)))
     history = load_history(history_dir, set(r["address"] for r in rows) | set(x["address"] for x in looks)) \
         if history_dir else {}
+    if modename == "demo" and meta_extra.get("source_snapshot"):
+        cutoff = meta_extra["source_snapshot"][:10]     # demo replays one day: ignore runs after it
+        history = {m: [p for p in ser if p["date"] <= cutoff] for m, ser in history.items()}
+        history = {m: ser for m, ser in history.items() if ser}
+    add_stability(rows, history)
+    add_stability(looks, history)
+    days = sorted({p["date"] for ser in history.values() for p in ser})
     method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))
     meta = {"mode": modename, "generated": generated if modename != "demo" else meta_extra.get("source_snapshot", generated),
             "ttl_hours": args.cache_hours, "gap_flag": GAP_FLAG, "loss_flag": LOSS10K_FLAG,
             "canonical": canonical, "calls_note": "%d CoinGecko calls this run" % api.calls_this_run
-            if modename == "live" and api.calls_this_run else ""}
+            if modename == "live" and api.calls_this_run else "", "days": days,
+            "proxy_url": args.proxy_url.rstrip("/"), "trust_checked": len(trust_res)}
     meta.update(meta_extra)
     targets = [os.path.join(args.out, "index.html")]
     site = args.site if args.site is not None else (os.path.join(HERE, "docs") if modename == "live" else "")
@@ -1059,7 +1155,10 @@ def main(argv=None):
         os.makedirs(site, exist_ok=True)
         targets.append(os.path.join(site, "index.html"))
     for t in targets:
-        page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history)
+        page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history, trust_res)
+    if trust_res:
+        nf = sum(1 for v in trust_res.values() if v.get("red_flags"))
+        print("Trust signals: %d tokens checked on-chain, %d with red flags" % (len(trust_res), nf))
     print("Tokens analysed: %d | lookalikes flagged: %d | wallets: %d | API calls this run: %d | cache hits: %d | "
           "calls this month: %d (plan limit 10,000)" % (len(rows), len(looks), len(wallets_list), api.calls_this_run,
                                                        api.cache_hits, api.month_calls()))

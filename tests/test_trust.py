@@ -1,0 +1,159 @@
+"""On-chain trust signals and stability labels. Run: python3 tests/test_trust.py (no key, no network)"""
+import base64, os, struct, sys, tempfile, unittest
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+import page, pvp, trust, wallet  # noqa: E402
+
+A = bytes(range(1, 33))     # some 32-byte pubkey
+B = bytes(range(33, 65))
+
+
+def mint_bytes(mint_auth=None, freeze=None, supply=1_000_000, decimals=6):
+    d = struct.pack("<I", 1 if mint_auth else 0) + (mint_auth or bytes(32))
+    d += struct.pack("<Q", supply) + bytes([decimals, 1])
+    d += struct.pack("<I", 1 if freeze else 0) + (freeze or bytes(32))
+    return d
+
+
+def token_account_bytes(mint, owner, amount):
+    return mint + owner + struct.pack("<Q", amount) + bytes(93)
+
+
+class FakeRpc:
+    def __init__(self, answers, fail=None):
+        self.answers, self.fail, self.calls = answers, fail or set(), []
+
+    def call(self, method, params):
+        self.calls.append(method)
+        if method in self.fail:
+            raise wallet.WalletError("RPC %s failed: HTTP 429" % method)
+        key = (method, params[0])
+        if key not in self.answers:
+            raise wallet.WalletError("no answer")
+        return self.answers[key]
+
+
+class FakeApi:
+    def __init__(self, body):
+        self.body, self.calls = body, 0
+
+    def get(self, path, params=None, ttl=None):
+        self.calls += 1
+        return self.body
+
+
+def acct(data, owner=wallet.TOKEN_PROGRAM):
+    return {"value": {"owner": owner, "data": [base64.b64encode(data).decode(), "base64"]}}
+
+
+class TrustTests(unittest.TestCase):
+    def test_decode_mint_authorities(self):
+        m = trust.decode_mint(mint_bytes(A, None, 5, 9))
+        self.assertEqual(m["mint_authority"], wallet.b58encode(A))
+        self.assertIsNone(m["freeze_authority"])
+        self.assertEqual((m["supply"], m["decimals"]), (5, 9))
+        with self.assertRaises(ValueError):
+            trust.decode_mint(b"short")
+
+    def test_red_flags_from_rpc(self):
+        pool = wallet.b58encode(B)
+        rpc = FakeRpc({("getAccountInfo", "MINT"): acct(mint_bytes(A, A, 1000), wallet.TOKEN_2022_PROGRAM),
+                       ("getTokenLargestAccounts", "MINT"): {"value": [{"address": "ACC1", "amount": "600"},
+                                                                       {"address": "ACC2", "amount": "300"}]},
+                       ("getAccountInfo", "ACC1"): acct(token_account_bytes(A, A, 600))})
+        t = trust.check_token(rpc, "MINT", "XYZ", None, pool_ids={pool}, feeds=["Crypto.XYZ/USD"])
+        self.assertEqual(t["program"], "Token-2022")
+        self.assertTrue(t["mint_authority_set"] and t["freeze_authority_set"])
+        self.assertAlmostEqual(t["top1_pct"], 60.0)
+        self.assertAlmostEqual(t["top10_pct"], 90.0)
+        self.assertFalse(t["top1_is_pool"])
+        joined = " ".join(t["red_flags"])
+        self.assertIn("Mint authority still set", joined)
+        self.assertIn("Freeze authority still set", joined)
+        self.assertIn("60.0% of supply", joined)
+        self.assertNotIn("scam", (joined + " ".join(t["notes"]) + t["pyth"]["text"]).lower())
+
+    def test_top_account_that_is_a_pool_vault_is_not_flagged(self):
+        pool = wallet.b58encode(B)
+        rpc = FakeRpc({("getAccountInfo", "MINT"): acct(mint_bytes(None, None, 1000)),
+                       ("getTokenLargestAccounts", "MINT"): {"value": [{"address": "VAULT", "amount": "900"}]},
+                       ("getAccountInfo", "VAULT"): acct(token_account_bytes(A, B, 900))})
+        t = trust.check_token(rpc, "MINT", "XYZ", None, pool_ids={pool}, feeds=[])
+        self.assertTrue(t["top1_is_pool"])
+        self.assertEqual(t["red_flags"], [])
+        self.assertIn("vault of one of its known pools", " ".join(t["notes"]))
+
+    def test_rate_limited_rpc_falls_back_to_coingecko_and_stops_asking(self):
+        rpc = FakeRpc({("getAccountInfo", "M1"): acct(mint_bytes()), ("getAccountInfo", "M2"): acct(mint_bytes())},
+                      fail={"getTokenLargestAccounts"})
+        api = FakeApi({"data": {"attributes": {"holders": {"count": 133, "distribution_percentage": {"top_10": "99.4"}}}}})
+        state = {}
+        t1 = trust.check_token(rpc, "M1", "AAA", None, feeds=[], api=api, state=state)
+        trust.check_token(rpc, "M2", "BBB", None, feeds=[], api=api, state=state)
+        self.assertEqual(rpc.calls.count("getTokenLargestAccounts"), 1)   # circuit breaker after the 429
+        self.assertEqual(t1["holders_source"], "CoinGecko onchain token info")
+        self.assertIn("Top 10 holders own 99.4% of supply across 133 holders", " ".join(t1["red_flags"]))
+
+    def test_pyth_never_maps_a_feed_to_a_mint(self):
+        s = trust.pyth_signal("ՍЅᎠТ", ["Crypto.USDT/USD"], looks_like="USDT")
+        self.assertEqual(s["status"], "canonical_has_feed")
+        self.assertIn("not the canonical USDT mint", s["text"])
+        s = trust.pyth_signal("JUP", ["Crypto.JUP/USD"])
+        self.assertEqual(s["status"], "symbol_feed")
+        self.assertIn("not evidence for this mint", s["text"])
+        self.assertEqual(trust.pyth_signal("ZZZ", ["Crypto.JUP/USD"])["status"], "no_feed")
+        self.assertEqual(trust.pyth_signal("ZZZ", None)["status"], "unknown")
+
+    def test_pyth_feed_list_is_cached(self):
+        d = tempfile.mkdtemp()
+        calls = []
+
+        class R:
+            def __init__(self, b): self.b = b
+            def read(self): return self.b
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def opener(req, timeout=0):
+            calls.append(1)
+            return R(b'[{"attributes":{"symbol":"Crypto.USDT/USD"}}]')
+        self.assertEqual(trust.load_pyth_feeds(d, opener=opener), ["Crypto.USDT/USD"])
+        self.assertEqual(trust.load_pyth_feeds(d, opener=opener), ["Crypto.USDT/USD"])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(trust.load_pyth_feeds(tempfile.mkdtemp(), offline=True), None)
+
+    def test_pick_targets_lookalikes_first_and_limit(self):
+        rows = [{"address": "R%d" % i, "gap_ratio": 10.0 ** i, "flags": "GAP>100x", "symbol": "R"} for i in range(5)]
+        looks = [{"address": "L1", "symbol": "ՍЅᎠТ", "looks_like": "USDT"}]
+        t = trust.pick_targets(rows, looks, limit=3)
+        self.assertEqual([x[0] for x in t], ["L1", "R4", "R3"])
+
+
+class StabilityTests(unittest.TestCase):
+    def test_unstable_and_circular_labels(self):
+        rows = [{"address": "X", "flags": "GAP>100x", "main_pool_tvl_usd": 8e8, "main_pool_quote_side_usd": 4.87},
+                {"address": "Y", "flags": "", "main_pool_tvl_usd": 1e6, "main_pool_quote_side_usd": 5e5}]
+        hist = {"X": [{"date": "2026-12-05", "reserve": 6588.0, "gap": 1.3e7},
+                      {"date": "2026-12-06", "reserve": 7.69e8, "gap": 107.0},
+                      {"date": "2026-12-07", "reserve": 6597.0, "gap": 1.3e7}],
+                "Y": [{"date": "2026-12-07", "reserve": 5e5, "gap": 3.0}]}
+        pvp.add_stability(rows, hist)
+        x, y = rows
+        self.assertTrue(x["unstable"])
+        self.assertIn("UNSTABLE", x["flags"])
+        self.assertIn("CIRCULAR TVL", x["flags"])
+        self.assertEqual((x["days_seen"], x["gap_days_1000"]), (3, 2))
+        self.assertFalse(y["unstable"])
+
+    def test_case_file_prefers_persistent_gaps(self):
+        one_day = {"address": "A", "symbol": "A", "gap_ratio": 1e9, "valuation_usd": 1e9, "main_pool": "P1",
+                   "days_seen": 1, "gap_days_1000": 1, "gap_min": 1e9}
+        two_days = {"address": "B", "symbol": "B", "gap_ratio": 5e3, "valuation_usd": 1e8, "main_pool": "P2",
+                    "days_seen": 3, "gap_days_1000": 2, "gap_min": 2e3}
+        cases = page.pick_cases([one_day, two_days], [], n=2)
+        self.assertEqual([c["address"] for c in cases], ["B", "A"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

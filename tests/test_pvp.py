@@ -272,7 +272,7 @@ class ApiTests(unittest.TestCase):
         try:
             argv = ["--live", "--pages", "2", "--out", self.tmp, "--cache-dir", os.path.join(self.tmp, "c"),
                     "--snapshots", os.path.join(self.tmp, "s"), "--site", os.path.join(self.tmp, "site"),
-                    "--history", os.path.join(self.tmp, "h"), "--wallets-dir", os.path.join(self.tmp, "w")]
+                    "--history", os.path.join(self.tmp, "h"), "--wallets-dir", os.path.join(self.tmp, "w"), "--no-trust"]
             self.assertEqual(pvp.main(argv), 0)
             n_first = len(seen)
             self.assertEqual(pvp.main(argv), 0)           # second run must be served from the cache
