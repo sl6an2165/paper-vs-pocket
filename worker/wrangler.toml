@@ -1,0 +1,16 @@
+# Paper vs Pocket keyless proxy + read-only Solana Action (Blink), for Cloudflare Workers (free plan).
+# Deploy steps: see ../DEPLOY.md. Nothing here contains a key: the CoinGecko key is a Worker secret.
+name = "paper-vs-pocket"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Where the static page lives (used for CORS and to read the latest snapshot for the Blink)
+SITE_URL = "https://sl6an2165.github.io/paper-vs-pocket/"
+# SOLANA_RPC_URL is an optional SECRET (wrangler secret put SOLANA_RPC_URL). Without it the Worker
+# falls back to the public mainnet endpoint, which refuses requests coming from Cloudflare Workers,
+# so the wallet route needs a provider URL (for example a free-tier Helius or QuickNode endpoint).
+# Requests per minute per client IP (soft limit, per Worker instance)
+RATE_PER_MIN = "30"
+# Max tokens priced per wallet check (30 per CoinGecko call)
+MAX_MINTS = "150"

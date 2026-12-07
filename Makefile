@@ -22,5 +22,5 @@ wallet:          ## make wallet ADDR=<solana address>  (read-only; needs COINGEC
 blink:           ## run the read-only Solana Action locally on http://127.0.0.1:8787
 	$(PY) blink/server.py --port 8787
 
-check-secrets:   ## fail if anything that looks like a CoinGecko key or a GitHub token is in the repo
-	@! grep -rIEn "CG-[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}" --exclude-dir=.git --exclude-dir=cache_data --exclude-dir=node_modules --exclude-dir=.wrangler . && echo "No key-shaped strings found."
+check-secrets:   ## fail if anything that looks like a CoinGecko key or a GitHub token is in the repo (prints file names only, never the match)
+	@! grep -rIEl "CG-[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,}" --exclude-dir=.git --exclude-dir=cache_data --exclude-dir=node_modules --exclude-dir=.wrangler . && echo "No key-shaped strings found."

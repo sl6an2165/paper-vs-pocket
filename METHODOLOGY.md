@@ -42,3 +42,18 @@ Data provided by CoinGecko: https://www.coingecko.com/en/api
 ## Case file (added 5 Dec 2026)
 
 Tokens with a valuation of at least $1M and a gap above 1,000×, most extreme first, at most three, with one card per main pool (two lookalikes paired in one pool are shown once).
+
+## Unstable numbers (added 7 Dec 2026)
+
+- **UNSTABLE**: a token's token-side liquidity (R) varied by 100× or more across the daily runs in `history/`.
+- **CIRCULAR TVL**: the main pool's TVL is at least $100k, but its other (quote) side is under 0.1% of it. That TVL is mostly the token itself, priced by the token's own price.
+- The case file now ranks by persistence: tokens whose gap stayed at or above 1,000× on two or more days come first, then the smallest gap seen, then today's gap. Each card shows the range (min to max) of R and the gap across days.
+- Example: the USDT lookalike `8dusx…` showed $769M of R on 6 Dec and about $6.6k on 5 and 7 Dec.
+
+## On-chain red flags (added 7 Dec 2026)
+
+Checked for flagged, lookalike and case-file tokens (up to 15 per run, cached 12 h):
+- **Mint authority still set**: more of the token can be created at any time.
+- **Freeze authority still set**: the issuer can freeze holders' balances. Established issuers (for example Circle's USDC) also keep these authorities, so this is context, not a verdict.
+- **Top-1 holder ≥ 20% or top-10 ≥ 80% of supply.** One of these accounts may be a liquidity pool.
+- **Pyth**: Pyth price-feed metadata has no mint address, so feeds are matched by symbol. For a lookalike or non-canonical mint the page says the real asset has a Pyth feed and that the feed does not describe this mint.

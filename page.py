@@ -300,7 +300,7 @@ function vlink(href,txt){var a=link(href,txt);a.className='v';a.title='Verify on
 function labelize(t){var hs=Array.prototype.map.call(t.querySelectorAll('thead th'),function(h){return h.textContent;});
  Array.prototype.forEach.call(t.querySelectorAll('tbody tr'),function(r){Array.prototype.forEach.call(r.children,function(td,i){if(hs[i])td.setAttribute('data-label',hs[i]);});});}
 function redFlags(m,box){var t=TRUST[m];if(!t)return;var d=el('div',undefined,'rf');var rf=t.red_flags||[];
- d.appendChild(el('b',(rf.length?rf.length+' ON-CHAIN RED FLAG'+(rf.length>1?'S':''):'ON-CHAIN CHECKS')+' · read '+t.checked+' UTC'));var ul=el('ul');
+ d.appendChild(el('b',(rf.length?rf.length+' ON-CHAIN RED FLAG'+(rf.length>1?'S':''):'ON-CHAIN CHECKS')+' · read '+dubai(t.checked)));var ul=el('ul');
  rf.forEach(function(f){ul.appendChild(el('li',f));});
  if(t.mint_authority_set===false)ul.appendChild(el('li','Mint authority revoked: supply is fixed.','ok'));
  if(t.freeze_authority_set===false)ul.appendChild(el('li','No freeze authority.','ok'));
@@ -316,7 +316,7 @@ function rangeNote(r,box){if(!r||(r.days_seen||0)<2)return;var t='Over '+r.days_
 $('updated').textContent=(meta.mode==='live'?'Last updated ':'Snapshot ')+dubai(meta.generated);
 $('snap').textContent=[(sum.tokens||0)+' tokens',DAYS.length?DAYS.length+' daily run'+(DAYS.length>1?'s':'')+' ('+dshort(DAYS[0])+(DAYS.length>1?' – '+dshort(DAYS[DAYS.length-1]):'')+')':'',meta.mode==='test'?'synthetic sample':'',meta.calls_note].filter(Boolean).join(' · ');
 if(meta.mode==='test'){$('modebanner').appendChild(el('div','TEST MODE: SYNTHETIC sample data, not real market data. Do not quote these numbers.','testb'));}
-if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt offline from recorded real CoinGecko responses (snapshot '+meta.source_snapshot+' UTC). Values are not live.','testb'));}
+if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt offline from recorded real CoinGecko responses (snapshot '+dubai(meta.source_snapshot)+'). Values are not live.','testb'));}
 /* 30-second tour */
 (function(){var box=$('tour');function item(n,href,t,sub){var a=el('a');a.href=href;a.appendChild(el('em','STEP '+n));a.appendChild(el('b',t));a.appendChild(el('span',sub));box.appendChild(a);}
  var c=CASES[0];if(c)item(1,'#token='+c.address,c.symbol+': '+usd(c.valuation_usd)+' on paper, '+usd(c.token_side_reserve_all_pools_usd)+' in its pools','Open the token card: numbers, red flags, history, share link.');
@@ -441,7 +441,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer(
 /* wallets */
 var CURW=null;
 function renderWallet(w,box){CURW=w;box.textContent='';var nos=$('nosol').checked&&!nz(w.sol_paper_usd);var h=el('div');h.appendChild(el('div','Wallet '+w.owner,'mono'));
- h.appendChild(el('div',(w.live?'Checked live in your browser ':'Checked ')+(w.generated||'')+' UTC · '+w.mints_held+' tokens held · '+w.priced+' priced · '+w.unpriced+' with no CoinGecko price · '+(w.token_accounts||0)+' token accounts ('+(w.empty_accounts||0)+' empty)','note'));box.appendChild(h);
+ h.appendChild(el('div',(w.live?'Checked live in your browser ':'Checked ')+dubai(w.generated||'')+' · '+w.mints_held+' tokens held · '+w.priced+' priced · '+w.unpriced+' with no CoinGecko price · '+(w.token_accounts||0)+' token accounts ('+(w.empty_accounts||0)+' empty)','note'));box.appendChild(h);
  var s=el('div',undefined,'walletsum');function cell(v,l){var c=el('div',undefined,'stat');c.appendChild(el('b',v,'big'));c.appendChild(el('span',l));s.appendChild(c);}
  var PA=w.paper_usd,PO=w.pocket_usd;if(nos){PA=PA-(w.sol_paper_usd||0);PO=PO-(w.sol_pocket_usd||0);}var KP=PA>0?100*PO/PA:null;
  cell(usd(PA),'on paper (price × balance)'+(nos?', without native SOL':''));cell(usd(PO),'estimated if each holding were sold into its pools');cell(usd(PA-PO),'lost to thin liquidity or no market');

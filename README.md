@@ -10,17 +10,29 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 
 ![Case file](preview/1-case-file.png)
 
-## What it found (snapshot 5 Dec 2026, 11:24–11:47 UTC)
+## 30-second tour
+
+1. **A token worth $109B on paper with $20.75 in its pools:** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD). It shows the gap, the day-to-day range, the UNSTABLE label, on-chain red flags, and a GeckoTerminal link on every number.
+2. **A real wallet, paper vs pocket:** [toly.sol](https://sl6an2165.github.io/paper-vs-pocket/#wallet=86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY) holds $1.05M on paper, with about $159k estimated if it sold into the pools. Tick "Exclude native SOL" to see the rest.
+3. **Fake "USDT" tickers:** [the lookalike alert](https://sl6an2165.github.io/paper-vs-pocket/#lookalike) lists tokens that spell USDT with Armenian, Cyrillic and Cherokee letters.
+
+## What it found (live run 7 Dec 2026, 15:33 Dubai time / 11:33 UTC)
+
+The page is rebuilt from a live CoinGecko run each day. Every number on the page links to GeckoTerminal so you can check it.
 
 | Case | On paper (FDV) | Token held in all its pools | What else the data shows |
 |---|---|---|---|
-| "USDC" `8ru8EnAh…Cvxz`: same ticker, not the canonical USDC mint, not in CoinGecko's coin list | **$1.00B** | **$47.12** | main pool TVL $876.7M, of which $7.91 is the other side; 24h volume $118.8k from 1 buy and 5 sells |
-| "ՍЅᎠТ" `8dusxw…DzFv`: reads as USDT, uses Armenian, Cyrillic and Cherokee letters | **$85.49B** | **$6.6k** | main pool TVL $24.5M, of which $0.10 is the other side; 24h volume $76.5M from 1 buy and 1 sell |
-| JESUS `HbPtyJ…fxgN` | **$14.21M** | **$536.70** | main pool TVL $13.76M, of which $135 is the other side; a $10k sale is estimated to lose about 95% |
+| "ՍЅᎠТ" `6FUsoD…AuJjD`: reads as USDT, uses Armenian, Cyrillic and Cherokee letters, not the canonical mint | **$109.13B** | **$20.75** | **UNSTABLE**: its pool liquidity ranged $20.75 to $820.2M over 3 daily runs. Its main pool's $832.8M TVL has $4.87 on the other side. The top 10 holders own 96.6% of supply across 154 holders. Gap above 1,000× on 2 of 3 days. |
+| MONERO `ACoY7s…S5hM` | **$1.80B** | **$2.32** | main pool TVL $1.89B, of which $0.58 is the other side (CIRCULAR TVL) |
+| Blip `Aerfn…4F6d` | **$1.27B** | **$1.70** | main pool TVL $1.29B, of which $0.43 is the other side (CIRCULAR TVL) |
 
-Wallet check on **toly.sol** (`86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY`, a public address resolved through SNS): **$1.05M on paper vs about $159k estimated if each holding were sold into its pools (15%)**. Leave out its 1,694 SOL and it's $953k on paper vs about $65k. 953 of its 1,112 tokens have no CoinGecko price at all. Most of the gap is one token: SPDR shows $823.7k on paper, but its main pool holds only $13.8k of cash on the other side, so the estimate is capped at about $9.9k.
+On-chain trust signals (7 Dec run): 13 flagged, lookalike and case-file tokens were checked on Solana. **10 show at least one red flag**. Most often the top 10 holders own over 80% of supply. One token still has a mint authority and one has a freeze authority.
 
-These numbers describe public data at one moment. A gap is a reason to look closer, not proof that anyone did anything wrong.
+Wallet check on **toly.sol** (`86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY`, a public address resolved through SNS; checked 5 Dec 2026): **$1.05M on paper vs about $159k estimated if each holding were sold into its pools (15%)**. Leave out its 1,694 SOL and it's $953k on paper vs about $65k. 953 of its 1,112 tokens have no CoinGecko price at all. Most of the gap is one token: SPDR shows $823.7k on paper, but its main pool holds only $13.8k of cash on the other side, so the estimate is capped at about $9.9k.
+
+**An honest note on unstable numbers.** On 6 Dec the USDT lookalike `8dusx…` showed $769M of pool liquidity. On 5 and 7 Dec it showed about $6.6k. Its pool's TVL is almost all the token itself, priced by the token's own price, so one trade can swing it by orders of magnitude. Tokens like this are labelled UNSTABLE or CIRCULAR TVL. The case file ranks tokens whose gap stays above 1,000× on two or more days first and shows the range instead of one number.
+
+These numbers describe public data at one moment. A gap or a red flag is a reason to look closer, not proof that anyone did anything wrong.
 
 ## Features
 
@@ -30,7 +42,10 @@ These numbers describe public data at one moment. A gap is a reason to look clos
 4. **Check a wallet.** Read-only, with your address only. Balances come from Solana RPC (`getBalance`, `getTokenAccountsByOwner` for the Token and Token-2022 programs). Each holding is priced and scored with CoinGecko. You see paper vs pocket per token and for the whole wallet.
 5. **Daily history.** Every live run saves `history/YYYY-MM-DD.csv` and `snapshots/YYYY-MM-DD.json`. The page shows how each token's gap and liquidity move over time, and which tokens lost the most liquidity since the day before.
 6. **Shareable links.** `#token=<mint>` opens a token card and `#wallet=<address>` opens a wallet result. `?section=wallet` (or `case`, `lookalike`, `gaps`, `history`) shows one section only, for embeds.
-7. **Read-only Solana Action (Blink).** `blink/server.py` serves a spec-compliant Action with two buttons, *Check token* and *Check my wallet*. It uses the `post` type, so nothing is ever signed. See [BLINK.md](BLINK.md).
+7. **Unstable-number labels.** **UNSTABLE** means a token's pool liquidity ranged 100× or more across daily runs. **CIRCULAR TVL** means the main pool's other side is under 0.1% of its TVL. The case file ranks gaps that persist for two or more days first and shows the range.
+8. **On-chain trust signals (red flags).** For flagged, lookalike and case-file tokens (up to 15 per run), it reads the mint account from Solana RPC (SPL Token and Token-2022) to see whether the **mint authority** (more can be created) or **freeze authority** (balances can be frozen) is still set. It measures **top-holder concentration** with `getTokenLargestAccounts` ÷ supply, falling back to CoinGecko's `/tokens/{mint}/info` holder distribution when the public RPC rate-limits. It also checks **Pyth** price feeds by symbol: Pyth has no mint field, so the page only says "real USDT has a Pyth feed; this mint is not the canonical one" and never claims a feed covers a mint. Results are cached for 12 hours. The wording is "red flags", never a verdict.
+9. **Read-only Solana Action (Blink): code ready, hosting pending.** `blink/server.py` (local) and a Cloudflare Worker (`worker/`) serve a spec-compliant Action with two buttons, *Check token* and *Check my wallet*. It uses the `post` type, so nothing is ever signed. See [BLINK.md](BLINK.md).
+10. **Hosted keyless check: code ready, hosting pending.** `worker/` proxies CoinGecko with a server-side key (allow-listed paths, edge cache, 30 requests a minute per IP) and relays read-only RPC. When a Worker URL is configured, the page's wallet box needs no key. See [DEPLOY.md](DEPLOY.md).
 
 | Wallet check | Shareable token card | Mobile |
 |---|---|---|
@@ -45,7 +60,7 @@ git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
-make test        # 27 unit tests + synthetic test mode
+make test        # 36 Python unit tests + synthetic test mode (cd worker && npm test: 7 more)
 ```
 
 For live data you need your own free CoinGecko Demo key ([get one here](https://www.coingecko.com/en/api/pricing)). Put it in your shell, not in a file:
@@ -63,7 +78,7 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **Budget.** A full live run uses about 15 CoinGecko calls, and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
 
-**Daily run.** Schedule `make live` once a day, for example with cron at 10:00 local time, then commit `docs/`, `history/` and `snapshots/`. The page's history fills in from there.
+**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
 
 ## How CoinGecko API is used
 
@@ -76,6 +91,7 @@ CoinGecko data is the core of every number on the page.
 | `GET /onchain/networks/solana/tokens/multi/{up to 30 mints}?include=top_pools&include_composition=true` | FDV, market cap, price, decimals, `total_reserve_in_usd` (token-side liquidity across all pools), launchpad status, and the main pool's two sides. Also used to price every wallet holding |
 | `GET /coins/list?include_platform=true` (cached 7 days) | canonical Solana mints for USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP and PUMP, plus which mints CoinGecko lists at all |
 | `GET /onchain/search/pools?query=USDT|USDC&network=solana` | find same-ticker tokens outside the top pools for the lookalike alert |
+| `GET /onchain/networks/solana/tokens/{mint}/info` (cached 12 h) | holder count and top-10 holder share, used for the concentration red flag when the public RPC rate-limits |
 
 Attribution: "Data provided by CoinGecko" appears in the header badge, next to each table and in the footer. "On-chain data provided by GeckoTerminal" sits under the onchain tables. Links follow the [attribution guide](https://brand.coingecko.com/resources/attribution-guide). Not affiliated with or endorsed by CoinGecko.
 
@@ -83,6 +99,7 @@ Attribution: "Data provided by CoinGecko" appears in the header badge, next to e
 
 - **Onchain wallet data.** `getBalance` and `getTokenAccountsByOwner` for both SPL Token (`Tokenkeg…`) and Token-2022 (`Tokenz…`), in base64. The account layout is decoded in Python (`wallet.py`) and in the browser (BigInt base58). Native SOL is scored as wrapped SOL.
 - **Every token is a Solana mint**, every pool is a Solana DEX pool (Raydium, Orca, Meteora, PumpSwap and others), and canonical mints are Solana platform addresses.
+- **On-chain trust signals.** `getAccountInfo` on each flagged mint, decoded byte by byte in `trust.py` (mint authority COption at 0–36, supply at 36–44, decimals at 44, freeze authority at 46–82; identical for Token-2022), plus `getTokenLargestAccounts` for top-holder concentration. Pyth Hermes (`/v2/price_feeds`) is matched by symbol only.
 - **Solana Action / Blink.** A read-only Action (`blink/server.py`, `actions.json`) that returns the result as an inline `completed` action. "Check my wallet" uses the `account` field the Blink client sends, so the user's wallet checks itself without signing anything.
 - No private key, seed phrase or signature is ever requested.
 
@@ -96,9 +113,11 @@ Estimated loss selling $T = T / (R + T), where R is the USD value of the token h
 pvp.py            screener, lookalike scan, wallet orchestration, CLI (--test | --demo | --live)
 wallet.py         Solana RPC reader + paper-vs-pocket scoring
 lookalike.py      Unicode skeletons + canonical-mint classification
-page.py           the self-contained public page (no external scripts, fonts or images)
+page.py           the self-contained public page (no external scripts or fonts)
+trust.py          on-chain red flags: mint/freeze authority, holder concentration, Pyth feed check
+worker/           Cloudflare Worker: keyless CoinGecko proxy, read-only RPC relay, Blink (DEPLOY.md)
 blink/server.py   read-only Solana Action
-docs/             GitHub Pages output (index.html, icon.png)
+docs/             GitHub Pages output (index.html, icon.png, og.png)
 history/          one CSV per daily live run
 snapshots/        daily liquidity snapshots (drives "liquidity vs previous day")
 wallets/          saved wallet checks (JSON + CSV)

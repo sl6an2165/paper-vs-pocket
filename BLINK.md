@@ -1,5 +1,7 @@
 # Read-only Solana Action (Blink)
 
+**Status: code ready, hosting pending.** There are two implementations. `blink/server.py` (Python, local) and `worker/` (Cloudflare Worker, ready to deploy with the exact commands in [DEPLOY.md](DEPLOY.md)). Neither is publicly hosted yet.
+
 `blink/server.py` is a working, spec-following [Solana Action](https://solana.com/docs/advanced/actions) that never asks anyone to sign anything. It runs locally today. To be used as a public Blink it needs a public HTTPS host, which is **not** set up yet (see "Hosting" below).
 
 ## Endpoints
@@ -28,6 +30,8 @@ The token check works with no key, from the latest `docs/index.html` snapshot. L
 Tested on 5 Dec 2026 against the local server: the metadata, both POST types and the OPTIONS CORS headers.
 
 ## Hosting (not done)
+
+The recommended route is the Cloudflare Worker in `worker/`: see [DEPLOY.md](DEPLOY.md). The steps below are for hosting the Python server instead.
 
 Any small Python host or serverless function with HTTPS works. Steps:
 1. Deploy `blink/server.py` with `COINGECKO_DEMO_API_KEY` set as a server secret, and `PVP_PUBLIC_URL` pointing at the GitHub Pages site (for `icon.png`).
