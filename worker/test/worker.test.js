@@ -1,7 +1,7 @@
 // Offline tests: run with `node --test test/` (no key, no network; fetch is mocked).
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { allowedCgPath, allowedRpc, takeToken, scoreWallet, b58, fmtUsd } from "../src/index.js";
+import worker, { allowedCgPath, allowedRpc, takeToken, scoreWallet, b58, fmtUsd, prioritizeMints, parseSnapshot } from "../src/index.js";
 
 const M = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv";
 const TOLY = "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY";
@@ -69,4 +69,91 @@ test("Blink token check answers from the published snapshot", async () => {
   assert.equal(j.links.next.action.type, "completed");
   assert.match(j.links.next.action.title, /\$86\.00B on paper, \$6\.60k in pools/);
   assert.match(j.links.next.action.description, /red flags/);
+});
+
+const SITE = "https://sl6an2165.github.io/paper-vs-pocket/";
+const WSOL = "So11111111111111111111111111111111111111112";
+
+test("prioritizeMints: native SOL first, then largest raw balance, never account order", () => {
+  const amounts = { A: 5n, B: 900n, C: 70n, D: 900n };
+  assert.deepEqual(prioritizeMints(amounts, 1000), [WSOL, "B", "D", "C", "A"]);
+  assert.deepEqual(prioritizeMints(amounts, 0), ["B", "D", "C", "A"]);
+  assert.deepEqual(prioritizeMints({ ...amounts, [WSOL]: 3n }, 0)[0], WSOL);
+});
+
+function fakeMint(i) { const u = new Uint8Array(32); u[0] = 1 + (i % 250); u[1] = Math.floor(i / 250); u[31] = 7; return b58(u); }
+function acct(mint, amount) {
+  const raw = new Uint8Array(165);
+  // decode base58 mint back to 32 bytes
+  let n = 0n; for (const ch of mint) n = n * 58n + BigInt("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".indexOf(ch));
+  for (let i = 31; i >= 0; i--) { raw[i] = Number(n & 255n); n >>= 8n; }
+  let a = BigInt(amount); for (let i = 0; i < 8; i++) { raw[64 + i] = Number(a & 255n); a >>= 8n; }
+  return { account: { data: [Buffer.from(raw).toString("base64"), "base64"] } };
+}
+
+test("big wallet: SOL and the valuable token deep in account order are priced; batches stay inside limits", async () => {
+  // 400 token accounts, the valuable one is the 351st in account order (the old code kept the first 150 and dropped SOL)
+  const mints = Array.from({ length: 400 }, (_, i) => fakeMint(i));
+  const rich = mints[350];
+  const accounts = mints.map((m, i) => acct(m, m === rich ? 5_000_000_000 : 1 + (i % 50)));
+  const cgUrls = [];
+  globalThis.fetch = async (u, init) => {
+    u = String(u);
+    if (u.startsWith("https://rpc.test")) {
+      const b = JSON.parse(init.body);
+      let result;
+      if (b.method === "getBalance") result = { value: 2_000_000_000 };           // 2 SOL
+      else if (b.params[1].programId.startsWith("Tokenkeg")) result = { value: accounts };
+      else result = { value: [] };
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+    }
+    const m = new URL(u);
+    cgUrls.push(m.pathname + m.search);
+    const asked = m.pathname.split("/").pop().split(",");
+    const data = asked.map((a) => ({ attributes: { address: a, decimals: a === WSOL ? 9 : 6, price_usd: a === WSOL ? "100" : (a === rich ? "0.5" : "0"), total_reserve_in_usd: a === WSOL ? "1000000" : "1000000" }, relationships: { top_pools: { data: [] } } }));
+    return new Response(JSON.stringify({ data, included: [] }));
+  };
+  const env = { COINGECKO_DEMO_API_KEY: "k", SOLANA_RPC_URL: "https://rpc.test/x", SITE_URL: SITE, MAX_MINTS: "90" };
+  const r = await worker.fetch(new Request("https://w/api/actions/liquidity-check?wallet=me", { method: "POST", body: JSON.stringify({ account: TOLY }) }), env, {});
+  assert.equal(r.status, 200);
+  const a = (await r.json()).links.next.action;
+  // 2 SOL * $100 = $200, rich token 5e9 / 1e6 * 0.5 = $2,500 => paper about $2.7k, both present
+  assert.match(a.title, /\$2\.70k on paper/);
+  assert.match(a.description, /401 tokens held/);
+  assert.match(a.description, /311 smaller ones left unpriced/);
+  assert.equal(cgUrls.length, 3);                                                   // 90 mints = 3 batches of 30
+  for (const u of cgUrls) {
+    const [path, search] = u.split("?");
+    assert.ok(allowedCgPath(path.replace(/^\/api\/v3/, ""), "?" + search), "batch must pass the CoinGecko allow-list: " + u);
+    assert.ok(path.split("/").pop().split(",").length <= 30);
+  }
+  assert.ok(cgUrls[0].includes(WSOL), "native SOL is in the first batch");
+  assert.ok(cgUrls[0].includes(rich), "the largest balance is in the first batch");
+});
+
+test("Blink freshness: reads docs/blink-data.json first, then the page, then goes live to CoinGecko", async () => {
+  const env = { COINGECKO_DEMO_API_KEY: "k", SITE_URL: SITE };
+  const call = () => worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + M, { method: "POST", body: "{}" }), env, {});
+  const snap = (when, valuation) => JSON.stringify({ generated: when, rows: [{ address: M, symbol: "AAA", valuation_usd: valuation, token_side_reserve_all_pools_usd: 1000, gap_ratio: 10 }], trust: {} });
+  const seen = [];
+  // 1) small JSON present
+  globalThis.fetch = async (u) => { seen.push(String(u)); return String(u).endsWith("blink-data.json") ? new Response(snap("2026-12-08 09:00", 5e6)) : new Response("no", { status: 500 }); };
+  let a = (await (await call()).json()).links.next.action;
+  assert.match(a.title, /AAA: \$5\.00M on paper/);
+  assert.match(a.description, /snapshot 2026-12-08 09:00 UTC/);
+  assert.deepEqual(seen, [SITE + "blink-data.json"]);
+  // 2) JSON missing: falls back to the page's embedded payload
+  globalThis.fetch = async (u) => String(u).endsWith("blink-data.json") ? new Response("nope", { status: 404 }) : new Response('<script type="application/json">' + snap("2026-12-07 13:31", 7e6) + "</script>");
+  a = (await (await call()).json()).links.next.action;
+  assert.match(a.title, /\$7\.00M on paper/);
+  // 3) both unavailable: live CoinGecko answer, no crash
+  globalThis.fetch = async (u) => {
+    u = String(u);
+    if (u.includes("api.coingecko.com")) return new Response(JSON.stringify({ data: [{ attributes: { symbol: "LIVE", market_cap_usd: "2000000", total_reserve_in_usd: "1000" } }] }));
+    return new Response("down", { status: 503 });
+  };
+  a = (await (await call()).json()).links.next.action;
+  assert.match(a.title, /LIVE: \$2\.00M on paper/);
+  assert.match(a.description, /live CoinGecko data/);
+  assert.equal(parseSnapshot({ rows: [], meta: { generated: "x" } }).when, "x");
 });

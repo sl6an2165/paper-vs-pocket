@@ -12,5 +12,5 @@ SITE_URL = "https://sl6an2165.github.io/paper-vs-pocket/"
 # so the wallet route needs a provider URL (for example a free-tier Helius or QuickNode endpoint).
 # Requests per minute per client IP (soft limit, per Worker instance)
 RATE_PER_MIN = "30"
-# Max tokens priced per wallet check (30 per CoinGecko call)
-MAX_MINTS = "150"
+# Max tokens priced per Blink wallet check (30 per CoinGecko call; the free Workers plan allows 50 outgoing requests per call)
+MAX_MINTS = "300"

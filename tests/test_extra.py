@@ -101,6 +101,37 @@ class WalletTests(unittest.TestCase):
         h2 = wallet.score_wallet("OWNER", 0, {"MINTB": 50000}, tokens, rows)["holdings"][0]
         self.assertAlmostEqual(h2["pocket_usd"], 100000.0 * 50000 / 150000)
 
+    def test_prioritize_puts_sol_first_then_largest_balances(self):
+        amounts = {"A": 5, "B": 900, "C": 70, "D": 900}
+        self.assertEqual(wallet.prioritize(amounts, 10), [wallet.WSOL, "B", "D", "C", "A"])
+        self.assertEqual(wallet.prioritize(amounts, 0), ["B", "D", "C", "A"])
+
+    def test_big_wallet_is_not_cut_in_account_order(self):
+        """Regression: a long wallet used to be cut at N accounts in account order, which dropped native SOL and
+        the valuable holding (toly.sol: $1.05M saved check came out about $2.2k live)."""
+        mints = [bytes([1 + i % 250, i // 250]) + b"\x07" * 30 for i in range(400)]
+        accts = [token_account(m, 5_000_000_000 if i == 350 else 1 + i % 50) for i, m in enumerate(mints)]
+        rich = wallet.b58encode(mints[350])
+        rpc = FakeRpc(2_000_000_000, accts)
+        asked = []
+
+        class Api:
+            def get(self, path, params=None):
+                batch = path.rsplit("/", 1)[1].split(",")
+                asked.append(batch)
+                data = [{"attributes": {"address": m, "symbol": "S", "name": "S", "decimals": 9 if m == wallet.WSOL else 6,
+                                        "price_usd": "100" if m == wallet.WSOL else ("0.5" if m == rich else "0"),
+                                        "total_reserve_in_usd": "1000000"}} for m in batch]
+                return {"data": data, "included": []}
+
+        res = pvp.check_wallet(Api(), rpc, "HGcdPaWSJ7ZiaqtqiKRiYNbbgXS1pvt7K7pGy8m5CsuJ", max_mints=60)
+        self.assertEqual(asked[0][0], wallet.WSOL)                       # native SOL is priced first
+        self.assertIn(rich, asked[0])                                    # so is the largest balance
+        self.assertTrue(all(len(b) <= 30 for b in asked))               # tokens/multi limit
+        self.assertEqual(sum(len(b) for b in asked), 60)
+        self.assertEqual(res["not_priced_over_limit"], 401 - 60)
+        self.assertAlmostEqual(res["paper_usd"], 200.0 + 2500.0, places=2)   # 2 SOL x $100 + 5,000 x $0.5
+
     def test_exit_value_bounds(self):
         self.assertEqual(wallet.exit_value(100, 0.5), 0.0)           # dust reserve = nothing to sell into
         self.assertLess(wallet.exit_value(1e6, 1e4), 1e4)             # can never exceed the reserve

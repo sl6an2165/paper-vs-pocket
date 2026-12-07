@@ -836,10 +836,7 @@ def scan_lookalikes(api, rows, tokens, pools, search=True):
 # ----------------------------------------------------------------------------------
 def check_wallet(api, rpc, owner, label="", max_mints=1500, known_tokens=None, known_pools=None):
     lamports, amounts, n_acc, n_empty = wallet.read_holdings(rpc, owner)
-    mints = list(amounts.keys())
-    if lamports:
-        mints.append(wallet.WSOL)
-    mints = list(dict.fromkeys(mints))
+    mints = wallet.prioritize(amounts, lamports)   # native SOL first, then the largest balances
     skipped = mints[max_mints:]
     mints = mints[:max_mints]
     tokens, pools = {}, {}
@@ -891,6 +888,24 @@ def load_wallets(wallets_dir):
                 pass
     out.sort(key=lambda w: (w.get("order", 99), -(w.get("paper_usd") or 0)))
     return out
+
+
+BLINK_KEYS = ("address", "symbol", "valuation_usd", "token_side_reserve_all_pools_usd", "gap_ratio",
+              "sell_1k_loss_pct_main", "sell_10k_loss_pct_main", "flags")
+
+
+def write_blink_data(path, rows, looks, trust_res, meta):
+    """Small public JSON for the hosted Blink (Worker), published next to the page so the Worker never needs a redeploy.
+
+    Same numbers as the page, only the fields the Blink answer uses. Contains no secrets."""
+    def slim(r):
+        return {k: r.get(k) for k in BLINK_KEYS}
+    data = {"generated": meta.get("generated", ""),
+            "rows": [slim(r) for r in rows],
+            "lookalikes": [slim(r) for r in looks],
+            "trust": {m: {"red_flags": v.get("red_flags") or []} for m, v in (trust_res or {}).items() if v.get("red_flags")}}
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"), default=str)
 
 
 # ----------------------------------------------------------------------------------
@@ -1157,6 +1172,8 @@ def main(argv=None):
         targets.append(os.path.join(site, "index.html"))
     for t in targets:
         page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history, trust_res)
+    if site:
+        write_blink_data(os.path.join(site, "blink-data.json"), rows, looks, trust_res, meta)
     if trust_res:
         nf = sum(1 for v in trust_res.values() if v.get("red_flags"))
         print("Trust signals: %d tokens checked on-chain, %d with red flags" % (len(trust_res), nf))

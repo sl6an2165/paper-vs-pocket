@@ -183,6 +183,14 @@ export function absorbTokens(j, into) {
   });
   return into;
 }
+/* Which mints to price first. Account order is arbitrary: cutting at N accounts used to drop native SOL and most of
+ * the value of a big wallet. Native SOL (as wrapped SOL) first, then the largest raw balances (a heuristic: it ignores
+ * decimals and price, but the value sits in the largest balances in practice). Same rule as wallet.prioritize(). */
+export function prioritizeMints(amounts, lamports) {
+  const rest = Object.keys(amounts).filter((m) => m !== WSOL).sort((a, b) => (amounts[a] > amounts[b] ? -1 : amounts[a] < amounts[b] ? 1 : a < b ? -1 : 1));
+  const head = lamports > 0 || amounts[WSOL] ? [WSOL] : [];
+  return head.concat(rest);
+}
 async function walletCheck(env, owner, ctx) {
   const lam = (await rpcCall(env, "getBalance", [owner])).value;
   const amounts = {};
@@ -197,8 +205,9 @@ async function walletCheck(env, owner, ctx) {
     }
   }
   if (lam > 0) amounts[WSOL] = (amounts[WSOL] || 0n) + BigInt(lam);
-  const max = parseInt(env.MAX_MINTS || "150", 10);
-  const mints = Object.keys(amounts).slice(0, max);
+  const max = parseInt(env.MAX_MINTS || "300", 10);
+  const all = prioritizeMints(amounts, lam);
+  const mints = all.slice(0, max);
   const tokens = {};
   for (let i = 0; i < mints.length; i += 30) {
     const path = "/onchain/networks/solana/tokens/multi/" + mints.slice(i, i + 30).join(",") + "?include=top_pools&include_composition=true";
@@ -207,18 +216,29 @@ async function walletCheck(env, owner, ctx) {
   const sel = {};
   mints.forEach((m) => { sel[m] = amounts[m]; });
   const s = scoreWallet(sel, tokens, lam);
-  s.held = Object.keys(amounts).length;
+  s.held = all.length;
+  s.not_priced_over_limit = all.length - mints.length;
   return s;
 }
-async function snapshotRows(env) {
-  const r = await fetch(env.SITE_URL, { cf: { cacheTtl: 600 } });
-  const s = await r.text();
-  const payload = s.split('type="application/json">')[1].split("</script>")[0];
-  const d = JSON.parse(payload);
+/* Latest published numbers, read at request time (10 min edge cache) so no redeploy is needed after the daily run.
+ * 1) docs/blink-data.json (small, written by pvp.py)  2) the page's embedded JSON  3) null: the caller asks CoinGecko live. */
+export function parseSnapshot(d) {
   const rows = {};
   (d.rows || []).forEach((x) => { rows[x.address] = x; });
   (d.lookalikes || []).forEach((x) => { if (!rows[x.address]) rows[x.address] = x; });
-  return { rows, trust: d.trust || {}, when: (d.meta || {}).generated || "" };
+  return { rows, trust: d.trust || {}, when: d.generated || (d.meta || {}).generated || "" };
+}
+async function snapshotRows(env) {
+  const base = (env.SITE_URL || "").replace(/\/?$/, "/");
+  try {
+    const r = await fetch(base + "blink-data.json", { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 600, "300-599": -1 } } });
+    if (r.ok) return parseSnapshot(await r.json());
+  } catch (e) { /* fall through to the page */ }
+  try {
+    const r = await fetch(env.SITE_URL, { cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 600, "300-599": -1 } } });
+    const s = await r.text();
+    return parseSnapshot(JSON.parse(s.split('type="application/json">')[1].split("</script>")[0]));
+  } catch (e) { return null; }
 }
 function actionMeta(env, base) {
   return {
@@ -237,7 +257,7 @@ function completed(env, title, description) {
     type: "completed", icon: (env.SITE_URL || "").replace(/\/?$/, "/") + "icon.png", label: "Done", title, description } } } };
 }
 async function tokenAction(env, mint, ctx) {
-  const snap = await snapshotRows(env);
+  const snap = (await snapshotRows(env)) || { rows: {}, trust: {}, when: "" };
   let r = snap.rows[mint], src = "snapshot " + snap.when + " UTC";
   if (!r) {
     const j = await cgFetch(env, "/onchain/networks/solana/tokens/multi/" + mint + "?include=top_pools", ctx);
@@ -288,7 +308,7 @@ export default {
           if (!ADDR_RE.test(acct)) return json({ message: "No valid wallet account in the request." }, 400, cors);
           const s = await walletCheck(env, acct, ctx);
           return json(completed(env, "Your wallet: " + fmtUsd(s.paper_usd) + " on paper, about " + fmtUsd(s.pocket_usd) + " you could get out",
-            s.held + " tokens held, " + s.priced + " priced by CoinGecko. Kept if everything were sold: " + (s.kept_pct === null ? "n/a" : s.kept_pct.toFixed(1) + "%") + "." + NOTE), 200, cors);
+            s.held + " tokens held, " + s.priced + " priced by CoinGecko" + (s.not_priced_over_limit > 0 ? " (native SOL and the largest balances first; " + s.not_priced_over_limit + " smaller ones left unpriced)" : "") + ". Kept if everything were sold: " + (s.kept_pct === null ? "n/a" : s.kept_pct.toFixed(1) + "%") + "." + NOTE), 200, cors);
         }
         const mint = (url.searchParams.get("mint") || "").trim();
         if (!ADDR_RE.test(mint)) return json({ message: "That is not a valid Solana mint address." }, 400, cors);

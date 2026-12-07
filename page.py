@@ -135,6 +135,7 @@ section.blk h3{font-size:16px;margin:16px 0 6px}
 p.sub{margin:0 0 16px;color:var(--mut);max-width:900px}
 .disc{background:#fff;border:1px solid var(--line);border-left:4px solid #f59e0b;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#334155}
 .testb{background:#fff3cd;border:1px solid #e0c36b;border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:600}
+.cta{display:inline-block;background:var(--brand);color:#fff!important;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;margin:4px 8px 4px 0}.cta:hover{text-decoration:none;filter:brightness(1.08)}.cta.alt{background:#eef2f6;color:var(--ink)!important}.urlbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}.urlbox code{flex:1;min-width:220px;background:#f1f5f9;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12.5px;overflow-wrap:anywhere}
 .tour{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px}
 .tour a{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.05)}
 .tour a:hover{border-color:#93c5fd;text-decoration:none;box-shadow:0 6px 20px rgba(29,78,216,.10)}
@@ -208,7 +209,7 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 <header class="top"><div class="wrapw">
 <h1>Paper vs Pocket</h1>
 <p class="lead">What Solana tokens are worth on paper, and what you could actually get out of the pools today.</p>
-<nav class="jump"><a href="#case">Case file</a><a href="#lookalike">Lookalike alert</a><a href="#wallet">Check a wallet</a><a href="#gaps">Top gaps</a><a href="#history">History</a><a href="#method">Methodology</a><a href="#faq">FAQ</a></nav>
+<nav class="jump"><a href="#case">Case file</a><a href="#lookalike">Lookalike alert</a><a href="#wallet">Check a wallet</a><a href="#blink">Blink</a><a href="#gaps">Top gaps</a><a href="#history">History</a><a href="#method">Methodology</a><a href="#faq">FAQ</a></nav>
 <div class="meta"><a class="badge" href="__ATTR__" target="_blank" rel="noopener"><i></i>Data provided by CoinGecko</a><span class="updated" id="updated"></span><span id="snap"></span></div>
 </div></header>
 <main class="wrapw">
@@ -238,9 +239,15 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 <input type="password" id="wkey" placeholder="Your CoinGecko Demo API key" autocomplete="off" style="flex:1;min-width:200px">
 <button id="wgo">Check wallet</button></div>
 <div class="controls" id="rpcrow"><label class="note">RPC <input type="text" id="wrpc" value="" placeholder="https://your-rpc-provider/…" style="min-width:280px"></label>
-<label class="note">Max tokens to price <input type="number" id="wmax" value="150" min="1" max="1500" style="width:90px"></label></div>
+<label class="note">Max tokens to price <input type="number" id="wmax" value="300" min="1" max="1500" style="width:90px"></label></div>
 <div id="wstatus" class="note"></div></details>
 </section>
+
+<section class="blk" id="blink" style="display:none"><h2>Use it anywhere: the Blink</h2>
+<p class="sub">The same check as a Solana Action (a "Blink"). Open it in any Blink-aware place, such as dial.to, a Blink-enabled wallet or an X post, and get the answer in one click. Two buttons: <b>Check token</b> (paste a mint) and <b>Check my wallet</b> (paper value vs what the pools could pay).</p>
+<p><a class="cta" id="blinkgo" href="#" target="_blank" rel="noopener">Open the Blink on dial.to</a><a class="cta alt" id="blinkjson" href="#" target="_blank" rel="noopener">Action metadata (JSON)</a></p>
+<div class="urlbox"><span class="note">Actions URL</span><code id="blinkurl"></code><button id="blinkcopy" type="button">Copy</button></div>
+<p class="note"><b>Read-only. It never asks you to sign.</b> It returns an inline result, never a transaction, so there is nothing to approve and no wallet connection is needed beyond the address your Blink client already sends. Token answers come from the latest published snapshot on this page (refreshed after every daily run, no redeploy); wallet answers use live CoinGecko prices and Solana balances through the same small proxy. Estimates only; educational, not investment advice. Data provided by CoinGecko. Details: <a href="https://github.com/sl6an2165/paper-vs-pocket/blob/main/BLINK.md" target="_blank" rel="noopener">BLINK.md</a>.</p></section>
 
 <section class="blk" id="gaps"><h2>Top gaps: valuation vs sellable liquidity</h2>
 <p class="sub">Solana tokens from CoinGecko's top pools by 24h volume. Click a row for details, on-chain red flags and a shareable link. Click a header to sort.</p>
@@ -272,7 +279,7 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 (function(){
 'use strict';
 var P=JSON.parse(document.getElementById('payload').textContent);
-var rows=P.rows||[],meta=P.meta||{},sum=P.summary||{},LK=P.lookalikes||[],CASES=P.cases||[],WAL=P.wallets||[],HIST=P.history||{},TRUST=P.trust||{},DAYS=meta.days||[],PROXY=meta.proxy_url||'';
+var PMAX=600,rows=P.rows||[],meta=P.meta||{},sum=P.summary||{},LK=P.lookalikes||[],CASES=P.cases||[],WAL=P.wallets||[],HIST=P.history||{},TRUST=P.trust||{},DAYS=meta.days||[],PROXY=meta.proxy_url||'';
 var MINT_RE=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function $(id){return document.getElementById(id);}
 function el(t,txt,cls){var e=document.createElement(t);if(txt!==undefined&&txt!==null)e.textContent=txt;if(cls)e.className=cls;return e;}
@@ -441,7 +448,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer(
 /* wallets */
 var CURW=null;
 function renderWallet(w,box){CURW=w;box.textContent='';var nos=$('nosol').checked&&!nz(w.sol_paper_usd);var h=el('div');h.appendChild(el('div','Wallet '+w.owner,'mono'));
- h.appendChild(el('div',(w.live?'Checked live in your browser ':'Checked ')+dubai(w.generated||'')+' · '+w.mints_held+' tokens held · '+w.priced+' priced · '+w.unpriced+' with no CoinGecko price · '+(w.token_accounts||0)+' token accounts ('+(w.empty_accounts||0)+' empty)','note'));box.appendChild(h);
+ h.appendChild(el('div',(w.live?'Checked live in your browser ':'Checked ')+dubai(w.generated||'')+' · '+w.mints_held+' tokens held · '+w.priced+' priced · '+Math.max(0,w.unpriced-(w.not_priced_over_limit||0))+' with no CoinGecko price'+(w.not_priced_over_limit?' · '+w.not_priced_over_limit+' not priced (limit)':'')+' · '+(w.token_accounts||0)+' token accounts ('+(w.empty_accounts||0)+' empty)','note'));box.appendChild(h);
  var s=el('div',undefined,'walletsum');function cell(v,l){var c=el('div',undefined,'stat');c.appendChild(el('b',v,'big'));c.appendChild(el('span',l));s.appendChild(c);}
  var PA=w.paper_usd,PO=w.pocket_usd;if(nos){PA=PA-(w.sol_paper_usd||0);PO=PO-(w.sol_pocket_usd||0);}var KP=PA>0?100*PO/PA:null;
  cell(usd(PA),'on paper (price × balance)'+(nos?', without native SOL':''));cell(usd(PO),'estimated if each holding were sold into its pools');cell(usd(PA-PO),'lost to thin liquidity or no market');
@@ -454,6 +461,7 @@ function renderWallet(w,box){CURW=w;box.textContent='';var nos=$('nosol').checke
   r.appendChild(el('td',usd(x.reserve_usd)));r.appendChild(el('td',usd(x.pocket_usd)));var lt=el('td',pct(x.loss_pct));if(!nz(x.loss_pct))lt.className=x.loss_pct>50?'hi':(x.loss_pct>10?'mid':'');r.appendChild(lt);
   r.appendChild(el('td',pct(x.loss_1k_pct)));var st=el('td',undefined,'l w');st.appendChild(el('span',x.status,'note'));if(x.flags){st.appendChild(el('br'));flagsCell(st,x.flags);}r.appendChild(st);tb.appendChild(r);});
  t.appendChild(tb);tw.appendChild(t);labelize(t);box.appendChild(tw);
+ if(w.not_priced_over_limit>0)box.appendChild(el('p','Priced native SOL and the '+(w.mints_held-w.not_priced_over_limit-1)+' largest balances first. '+w.not_priced_over_limit+' smaller balances were not priced (limit), so the totals can only be higher.','note'));
  if(w.holdings_hidden)box.appendChild(el('p',w.holdings_hidden+' smaller holdings not shown here (full list in wallets/'+w.owner+'.csv).','note'));
  shareRow(box,'wallet='+w.owner);box.appendChild(el('p','Prices and pool depth: CoinGecko onchain data. Balances: Solana RPC. Estimates only; educational, not investment advice.','attr'));}
 var wtabs=$('wtabs'),wout=$('wout');
@@ -470,8 +478,8 @@ function u64(u,o){var v=0n;for(var i=7;i>=0;i--)v=v*256n+BigInt(u[o+i]);return v
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
 async function rpc(url,method,params){var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:method,params:params})});
  var j=await r.json().catch(function(){return {error:{message:'HTTP '+r.status}};});if(j.error)throw new Error('RPC '+method+' refused ('+j.error.message+'); this RPC may not accept browser requests');return j.result;}
-async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.trim(),url=$('wrpc').value.trim(),max=parseInt($('wmax').value,10)||150,st=$('wstatus');
- if(PROXY){url=PROXY+'/rpc';key='';}
+async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.trim(),url=$('wrpc').value.trim(),max=parseInt($('wmax').value,10)||300,st=$('wstatus');
+ if(PROXY){url=PROXY+'/rpc';key='';max=PMAX;}
  if(!MINT_RE.test(addr)){st.textContent='That does not look like a Solana address.';return;}if(!PROXY&&!/^https:\/\//.test(url)){st.textContent='Paste an RPC URL that starts with https:// and accepts browser requests (the public mainnet endpoint does not).';return;}
  if(!PROXY&&!key){st.textContent='Paste your own free CoinGecko Demo API key (CoinGecko requires a key for onchain token data).';return;}
  $('wgo').disabled=true;try{st.textContent='Reading balances from Solana RPC…';
@@ -480,14 +488,15 @@ async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.
   for(var p=0;p<progs.length;p++){var res=await rpc(url,'getTokenAccountsByOwner',[addr,{programId:progs[p]},{encoding:'base64'}]);
    res.value.forEach(function(a){var d=b64(a.account.data[0]);if(d.length<72)return;nacc++;var mint=b58(d.slice(0,32)),amt=u64(d,64);if(amt===0n){nempty++;return;}amounts[mint]=(amounts[mint]||0n)+amt;});}
   var WS='So11111111111111111111111111111111111111112';if(lam>0)amounts[WS]=(amounts[WS]||0n)+BigInt(lam);
-  var mints=Object.keys(amounts);var priced=mints.slice(0,max);var toks={};
-  for(var i=0;i<priced.length;i+=30){st.textContent='Pricing tokens with CoinGecko… '+Math.min(i+30,priced.length)+' of '+priced.length;
+  var rest=Object.keys(amounts).filter(function(m){return m!==WS;}).sort(function(a,b){return amounts[a]>amounts[b]?-1:(amounts[a]<amounts[b]?1:(a<b?-1:1));});
+  var mints=(amounts[WS]?[WS]:[]).concat(rest);var priced=mints.slice(0,max);var toks={};/* native SOL first, then the largest raw balances: account order is arbitrary and used to drop SOL and most of a big wallet's value */
+  for(var i=0;i<priced.length;i+=30){st.textContent='Pricing tokens with CoinGecko (SOL and the largest balances first)… '+Math.min(i+30,priced.length)+' of '+priced.length;
    var cgPath='/onchain/networks/solana/tokens/multi/'+priced.slice(i,i+30).join(',')+'?include=top_pools&include_composition=true';
    var r=await fetch(PROXY?PROXY+'/cg'+cgPath:'https://api.coingecko.com/api/v3'+cgPath,PROXY?{headers:{'accept':'application/json'}}:{headers:{'x-cg-demo-api-key':key,'accept':'application/json'}});
    if(!r.ok)throw new Error('CoinGecko answered HTTP '+r.status+(r.status===401?' (check your Demo key)':''));var j=await r.json();var pl={};(j.included||[]).forEach(function(p){pl[p.id]=p;});
    (j.data||[]).forEach(function(t){var a=t.attributes;a._cap=null;try{var pid=t.relationships.top_pools.data[0].id,p=pl[pid];if(p){var isb=p.relationships.base_token.data.id==='solana_'+a.address;
     var tk=parseFloat(isb?p.attributes.base_token_liquidity_usd:p.attributes.quote_token_liquidity_usd),qu=parseFloat(isb?p.attributes.quote_token_liquidity_usd:p.attributes.base_token_liquidity_usd);
-    if(tk>=1&&qu>=0)a._tok=tk,a._quo=qu;}}catch(e){}toks[a.address]=a;});if(i+30<priced.length)await sleep(1500);}
+    if(tk>=1&&qu>=0)a._tok=tk,a._quo=qu;}}catch(e){}toks[a.address]=a;});if(i+30<priced.length)await sleep(2200);}
   key='';var hs=[];var paper=0,pocket=0;
   mints.forEach(function(m){var a=toks[m];var h={mint:m,symbol:'',amount:null,paper_usd:null,reserve_usd:null,pocket_usd:null,loss_pct:null,loss_1k_pct:null,status:'',flags:''};
    if(priced.indexOf(m)<0){h.status='not priced (over the max-tokens limit)';hs.push(h);return;}
@@ -500,7 +509,7 @@ async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.
     h.loss_pct=h.paper_usd>0?100*(h.paper_usd-h.pocket_usd)/h.paper_usd:null;h.loss_1k_pct=R>=1?100*1000/(R+1000):null;}
    paper+=h.paper_usd||0;pocket+=h.pocket_usd||0;hs.push(h);});
   hs.sort(function(a,b){return (b.paper_usd||0)-(a.paper_usd||0);});var np=hs.filter(function(h){return h.paper_usd;}).length;
-  var w={owner:addr,live:true,generated:new Date().toISOString().slice(0,16).replace('T',' '),mints_held:mints.length,priced:np,unpriced:mints.length-np,token_accounts:nacc,empty_accounts:nempty,
+  var w={owner:addr,live:true,generated:new Date().toISOString().slice(0,16).replace('T',' '),mints_held:mints.length,not_priced_over_limit:Math.max(0,mints.length-priced.length),priced:np,unpriced:mints.length-np,token_accounts:nacc,empty_accounts:nempty,
    paper_usd:paper,pocket_usd:pocket,lost_usd:paper-pocket,sol_paper_usd:(hs.filter(function(h){return h.mint===WS;})[0]||{}).paper_usd||0,sol_pocket_usd:(hs.filter(function(h){return h.mint===WS;})[0]||{}).pocket_usd||0,kept_pct:paper>0?100*pocket/paper:null,holdings:hs.slice(0,60),holdings_hidden:Math.max(0,hs.length-60)};
   Array.prototype.forEach.call(wtabs.children,function(b){b.className='';});renderWallet(w,wout);history.replaceState(null,'','#wallet='+addr);st.textContent='Done. Your key was not stored.';
  }catch(e){st.textContent='Could not finish: '+e.message+'. Public RPCs sometimes rate-limit; try again or use another RPC URL.';}finally{$('wgo').disabled=false;}}
@@ -511,10 +520,12 @@ function route(){var h=location.hash.replace(/^#/,''),q=new URLSearchParams(loca
  m=h.match(/^wallet=([1-9A-HJ-NP-Za-km-z]{32,44})$/)||(q.get('wallet')&&MINT_RE.test(q.get('wallet'))?[0,q.get('wallet')]:null);
  if(m){if(!new URLSearchParams(location.search).get('section'))$('wallet').scrollIntoView();if(!showWallet(m[1])){$('livebox').open=true;$('waddr').value=m[1];$('wstatus').textContent=PROXY?'This wallet is not in the saved checks. Press Check wallet.':'This wallet is not in the saved checks. Paste your CoinGecko Demo key and press Check wallet.';}}}
 /* ?section=wallet|case|lookalike|gaps|history shows one section only (for embeds and screenshots) */
-(function(){var sec=new URLSearchParams(location.search).get('section');if(!sec||!/^(case|lookalike|wallet|gaps|history|stats)$/.test(sec))return;
+(function(){var sec=new URLSearchParams(location.search).get('section');if(!sec||!/^(case|lookalike|wallet|blink|gaps|history|stats)$/.test(sec))return;
  Array.prototype.forEach.call(document.querySelectorAll('section.blk'),function(s){if(s.id!==sec)s.style.display='none';});document.querySelector('nav.jump').style.display='none';})();
 if(PROXY){$('livesum').textContent='Check any Solana address now (no key needed)';$('wkey').style.display='none';$('rpcrow').style.display='none';
  $('livenote').textContent='Your address is sent to our small read-only proxy, which reads balances from Solana RPC and prices them with CoinGecko (cached, rate-limited). Nothing is signed or stored.';$('livebox').open=true;}
+if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display='';$('blinkurl').textContent=act;$('blinkjson').href=act;$('blinkgo').href='https://dial.to/?action=solana-action:'+encodeURIComponent(act);
+ $('blinkcopy').addEventListener('click',function(){var b=this;(navigator.clipboard?navigator.clipboard.writeText(act):Promise.reject()).then(function(){b.textContent='Copied';},function(){b.textContent='Select and copy';});setTimeout(function(){b.textContent='Copy';},1800);});}
 window.addEventListener('hashchange',route);route();
 })();
 </script></body></html>"""

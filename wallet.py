@@ -130,6 +130,18 @@ def read_holdings(rpc, owner):
     return lamports, amounts, n_acc, n_empty
 
 
+def prioritize(amounts, lamports=0):
+    """Order the mints to price: native SOL (as wrapped SOL) always first, then the largest raw balances.
+
+    Account order is arbitrary, so cutting a long wallet at N accounts used to drop native SOL and most of
+    the value. The raw balance is a heuristic: it ignores decimals and price, but unpriced spam usually has
+    tiny balances, and the largest balances are where the value sits in practice (see METHODOLOGY.md).
+    """
+    rest = sorted((m for m in amounts if m != WSOL), key=lambda m: (-amounts[m], m))
+    head = [WSOL] if (lamports or amounts.get(WSOL)) else []
+    return head + rest
+
+
 def exit_value(position_usd, reserve_usd):
     """Constant-product proceeds for selling the whole position into reserve R (token side, USD)."""
     if position_usd is None or position_usd <= 0:

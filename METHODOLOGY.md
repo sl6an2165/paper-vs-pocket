@@ -57,3 +57,7 @@ Checked for flagged, lookalike and case-file tokens (up to 15 per run, cached 12
 - **Freeze authority still set**: the issuer can freeze holders' balances. Established issuers (for example Circle's USDC) also keep these authorities, so this is context, not a verdict.
 - **Top-1 holder ≥ 20% or top-10 ≥ 80% of supply.** One of these accounts may be a liquidity pool.
 - **Pyth**: Pyth price-feed metadata has no mint address, so feeds are matched by symbol. For a lookalike or non-canonical mint the page says the real asset has a Pyth feed and that the feed does not describe this mint.
+
+## Which holdings get priced first (wallet check)
+
+CoinGecko prices at most 30 tokens per call, and a big wallet can hold over a thousand mostly worthless airdrops. So the wallet check prices native SOL first (scored as wrapped SOL), then the mints with the largest raw balances, until its limit (Python 1,500; the page 600 through the hosted proxy; the Blink 300). Raw balance is a heuristic: it ignores decimals and price. On toly.sol's 1,114 tokens the 150 largest balances held 86% of the value from a full check, and the 300 largest 90%. Holdings past the limit are listed as "not priced (limit)" and counted as $0, so the totals can only be understated. Before 7 Dec 2026 the cut was made in account order, which dropped native SOL and most of the value of long wallets.
