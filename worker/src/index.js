@@ -308,7 +308,7 @@ export default {
           if (!ADDR_RE.test(acct)) return json({ message: "No valid wallet account in the request." }, 400, cors);
           const s = await walletCheck(env, acct, ctx);
           return json(completed(env, "Your wallet: " + fmtUsd(s.paper_usd) + " on paper, about " + fmtUsd(s.pocket_usd) + " you could get out",
-            s.held + " tokens held, " + s.priced + " priced by CoinGecko" + (s.not_priced_over_limit > 0 ? " (native SOL and the largest balances first; " + s.not_priced_over_limit + " smaller ones left unpriced)" : "") + ". Kept if everything were sold: " + (s.kept_pct === null ? "n/a" : s.kept_pct.toFixed(1) + "%") + "." + NOTE), 200, cors);
+            s.held.toLocaleString("en-US") + " held; " + (s.held - s.not_priced_over_limit).toLocaleString("en-US") + " checked (SOL and largest first), " + s.priced.toLocaleString("en-US") + " have a CoinGecko price; " + s.not_priced_over_limit.toLocaleString("en-US") + " not checked. Kept if everything were sold: " + (s.kept_pct === null ? "n/a" : s.kept_pct.toFixed(1) + "%") + "." + NOTE), 200, cors);
         }
         const mint = (url.searchParams.get("mint") || "").trim();
         if (!ADDR_RE.test(mint)) return json({ message: "That is not a valid Solana mint address." }, 400, cors);

@@ -53,7 +53,8 @@ def pick_cases(rows, lookalikes, n=3):
             "gap_ratio", "main_pool", "main_dex", "main_pool_tvl_usd", "main_pool_token_side_usd",
             "main_pool_quote_side_usd", "volume_24h_usd", "buys_24h", "sells_24h", "sell_10k_loss_pct_main",
             "sell_1k_loss_pct_main", "pool_age_days", "flags", "price_usd", "days_seen", "gap_days_1000",
-            "reserve_min", "reserve_max", "gap_min", "gap_max", "unstable", "unstable_reasons")}
+            "reserve_min", "reserve_max", "gap_min", "gap_max", "unstable", "unstable_reasons",
+            "circular_tvl", "circular_reasons", "reserve_range_x")}
         if r["address"] in look:
             c["lookalike"] = look[r["address"]]
         cases.append(c)
@@ -106,6 +107,7 @@ TEMPLATE = r"""<!doctype html>
 <meta property="og:title" content="Paper vs Pocket: Solana tokens on paper vs in the pools">
 <meta property="og:description" content="Billions on paper, almost nothing to sell into. A daily, open-source view of Solana valuation vs real liquidity, lookalike stablecoins and on-chain red flags. Data provided by CoinGecko.">
 <meta property="og:image" content="__SITE__og.png">
+<meta property="og:image:alt" content="Paper vs Pocket: a Solana token’s headline valuation compared with the money in its pools">
 <meta property="og:url" content="__SITE__">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Paper vs Pocket">
@@ -144,7 +146,7 @@ p.sub{margin:0 0 16px;color:var(--mut);max-width:900px}
 .stat{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#f8fafc}
 .stat b{display:block;font-size:26px;line-height:1.2;letter-spacing:-.4px}
 .stat span{color:var(--mut);font-size:13px}
-.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
 .case{border:1px solid #fecaca;background:linear-gradient(180deg,#fff,#fffafa);border-radius:14px;padding:18px}
 .case h3{margin:0 0 2px;font-size:19px}
 .case .mint{font:12px ui-monospace,Menlo,Consolas,monospace;color:var(--mut);word-break:break-all}
@@ -153,7 +155,7 @@ p.sub{margin:0 0 16px;color:var(--mut);max-width:900px}
 .pvp .paper{background:#eef2f7}.pvp .pocket{background:var(--badbg)}
 .pvp small{display:block;color:var(--mut);font-size:12px}
 .pvp b{font-size:24px;letter-spacing:-.4px}
-.pvp a.v{color:inherit}.pvp a.v:after,.vf:after{content:" ↗";font-size:11px;color:var(--link);font-weight:600}
+.pvp a.v{color:inherit}.pvp a.v:after,.vf:after{content:" ↗";font-size:12px;color:var(--link);font-weight:600}
 .vf{font-size:12px}
 .case ul{margin:6px 0 8px;padding-left:18px;font-size:14px}
 .range{font-size:12.5px;color:#7c2d12;background:var(--warnbg);border-radius:8px;padding:6px 9px;margin:6px 0}
@@ -166,10 +168,10 @@ th,td{padding:9px 10px;border-bottom:1px solid #eef2f6;text-align:right;white-sp
 td.w,th.w{white-space:normal;min-width:140px}
 th{position:sticky;top:0;background:#f1f5f9;cursor:pointer;user-select:none;z-index:1;font-weight:600;color:#334155}
 td.l,th.l{text-align:left}
-td small{display:block;color:var(--mut);font-size:11.5px;white-space:normal}
+td small{display:block;color:var(--mut);font-size:12px;white-space:normal}
 tr.clickable{cursor:pointer}tr.clickable:hover td{background:#f5f9ff}
 .hi{background:var(--badbg)}.mid{background:var(--warnbg)}
-.flag{display:inline-block;background:#eef2f6;border-radius:999px;padding:1px 8px;margin:1px;font-size:11px;white-space:nowrap}
+.flag{display:inline-block;background:#eef2f6;border-radius:999px;padding:1px 8px;margin:1px;font-size:12px;white-space:nowrap}
 .flag.r{background:var(--badbg);color:var(--bad)}.flag.u{background:#fff7ed;color:#9a3412}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
 input[type=text],input[type=number],input[type=password]{padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;min-width:0}
@@ -205,6 +207,61 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
  .rt td{border:0;padding:4px 0;text-align:left;white-space:normal;display:grid;grid-template-columns:36% minmax(0,1fr);column-gap:10px;overflow-wrap:anywhere}
  .rt td:before{content:attr(data-label);color:var(--mut);font-size:12px;grid-column:1;grid-row:1 / span 20}
  .rt td>*{grid-column:2;min-width:0}.rt .flag{white-space:normal}.rt td.hi,.rt td.mid{border-radius:6px;padding:4px}}
+
+/* audit fixes: tooltips, legend, progress, collapsed case cards */
+.flag[role=button]{cursor:help;border-bottom:1px dotted currentColor}
+.flag[role=button]:focus{outline:2px solid var(--link);outline-offset:1px}
+.flagtip{position:absolute;z-index:50;max-width:min(320px,calc(100vw - 16px));background:#0f172a;color:#fff;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+details.legend{margin:10px 0 0;font-size:13px}
+details.legend summary{cursor:pointer;color:var(--link);font-weight:600}
+details.legend dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 12px;margin:8px 0 4px}
+details.legend dt{margin:0}details.legend dd{margin:0;color:#334155}
+details.others{margin-top:12px;border-top:1px dashed var(--line);padding-top:8px}
+details.others summary{cursor:pointer;color:var(--link);font-weight:600;font-size:13.5px}
+.othercard{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:#f8fafc}
+.othersum{font-size:13.5px;margin-top:2px}
+small.rng{display:block;color:var(--mut);font-size:12px;white-space:normal}
+.wprog{display:flex;align-items:center;gap:10px;margin:8px 0 4px;flex-wrap:wrap}
+.wprog[hidden]{display:none}
+.wprogtrack{flex:1 1 200px;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden}
+.wprogfill{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#0ea5e9);transition:width .3s}
+.wprogtext{font-size:13px;color:#334155}
+.partialnote{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:6px 10px;font-size:13px}
+code{overflow-wrap:anywhere;word-break:break-word}
+
+@media (max-width:700px){input[type],button,select{font-size:16px;min-height:44px}
+ input[type=checkbox]{min-height:0;width:20px;height:20px}
+ .flag,.tour em,.pvp a.v:after,.vf:after{font-size:12px}
+ header.top{padding:18px 16px 16px}header.top p.lead{margin:6px 0 10px}
+ .disc{font-size:12.5px;padding:8px 10px}
+ .cases .case ul{font-size:14px}
+ details.legend dl{grid-template-columns:1fr;gap:2px 0}details.legend dd{margin:0 0 6px}
+ .wprog button{min-height:44px}
+}
+
+@media (max-width:700px){
+ header.top{padding:14px 16px 12px}
+ header.top h1{font-size:25px}
+ nav.jump{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ nav.jump::-webkit-scrollbar{display:none}
+ nav.jump a{flex:0 0 auto;padding:5px 10px;font-size:12.5px}
+ .meta{margin-top:8px;gap:6px}
+ .disc{margin:8px 0}
+ #case>h2{font-size:21px;margin-bottom:4px}
+ #case>.sub{margin-top:4px}
+ .longsub{display:none}
+ section.blk{margin:10px 0}
+}
+details.discmore summary{cursor:pointer;list-style:none}
+details.discmore summary::-webkit-details-marker{display:none}
+details.discmore .morelink{color:var(--link);font-weight:600;margin-left:4px}
+details.discmore[open] .morelink{display:none}
+details.discmore div{margin-top:4px}
+.msum{display:none}
+@media (max-width:700px){.rt td.msum{display:block;font-weight:600;color:#0f172a;padding:2px 0 4px}.rt td.msum:before{content:none}
+ .rt tr.mopen td.msum{border-bottom:1px dashed var(--line);margin-bottom:4px}
+ .rt td.mtoggle{display:block;color:var(--link);font-weight:600;font-size:13px;cursor:pointer;padding:4px 0}.rt td.mtoggle:before{content:none}
+ .rt tr:not(.mopen) td.mx{display:none}}
 </style></head><body>
 <header class="top"><div class="wrapw">
 <h1>Paper vs Pocket</h1>
@@ -213,13 +270,14 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 <div class="meta"><a class="badge" href="__ATTR__" target="_blank" rel="noopener"><i></i>Data provided by CoinGecko</a><span class="updated" id="updated"></span><span id="snap"></span></div>
 </div></header>
 <main class="wrapw">
-<div class="disc"><b>Educational, not investment advice.</b> __DISCLAIMER__ A red flag is a reason to look closer, not proof of wrongdoing.</div>
+<details class="disc discmore"><summary><b>Educational, not investment advice.</b> A red flag is a reason to look closer, not proof of wrongdoing. <span class="morelink">More</span></summary><div>__DISCLAIMER__</div></details>
 <div id="modebanner"></div>
-<section class="blk" id="tourbox"><h2>30-second tour</h2><p class="sub">Three links that show what this does. Every one is a shareable URL.</p><div class="tour" id="tour"></div></section>
-
 <section class="blk" id="case"><h2>Case file: when the paper number is not real money</h2>
-<p class="sub">The biggest gaps between headline valuation and the money in a token's pools, ranked by gaps that held across daily runs (one odd day is not enough). Every number links to GeckoTerminal so you can check it. A gap is a reason to look closer, not proof of wrongdoing.</p>
-<div class="cases" id="cases"></div></section>
+<p class="sub">The biggest gaps between headline valuation and the money in a token's pools, ranked by gaps that held across daily runs (one odd day is not enough).<span class="longsub"> Every number links to GeckoTerminal so you can check it. A gap is a reason to look closer, not proof of wrongdoing.</span></p>
+<div class="cases" id="cases"></div><div class="legendbox"></div></section>
+
+
+<section class="blk" id="tourbox"><h2>30-second tour</h2><p class="sub">Three links that show what this does. Every one is a shareable URL.</p><div class="tour" id="tour"></div></section>
 
 <section class="blk" id="stats"><h2>This snapshot at a glance</h2><div class="grid" id="cards"></div></section>
 
@@ -231,16 +289,17 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 <section class="blk" id="wallet"><h2>Check a wallet: paper value vs pocket value</h2>
 <p class="sub">Read-only. Holdings come from Solana RPC (both token programs); prices and pool depth from CoinGecko. Nothing is signed and no wallet connection is needed.</p>
 <div class="tabs" id="wtabs"></div>
-<label class="toggle"><input type="checkbox" id="nosol"> Exclude native SOL (see only the long tail)</label>
+<label class="toggle"><input type="checkbox" id="nosol" aria-label="Exclude native SOL"> Exclude native SOL (see only the long tail)</label>
 <div id="wout"></div>
 <details id="livebox"><summary id="livesum">Check any address live in your browser</summary>
 <p class="note" id="livenote">Your browser calls a Solana RPC and CoinGecko directly; there is no server. Two things you bring: (1) your own free CoinGecko Demo key, because CoinGecko's onchain token endpoint needs one; it stays in this tab's memory, is sent only to api.coingecko.com, and is never saved. (2) An RPC URL that accepts browser requests: the public api.mainnet-beta endpoint refuses token-account lookups from browsers, so use your own provider URL (free tiers work). No key or RPC? Run <code>python3 pvp.py --live --wallet ADDRESS</code>.</p>
-<div class="controls"><input type="text" id="waddr" placeholder="Solana wallet address" style="flex:2;min-width:240px">
-<input type="password" id="wkey" placeholder="Your CoinGecko Demo API key" autocomplete="off" style="flex:1;min-width:200px">
+<div class="controls"><input type="text" id="waddr" aria-label="Solana wallet address" placeholder="Solana wallet address" style="flex:2;min-width:240px">
+<input type="password" id="wkey" aria-label="Your CoinGecko Demo API key" placeholder="Your CoinGecko Demo API key" autocomplete="off" style="flex:1;min-width:200px">
 <button id="wgo">Check wallet</button></div>
-<div class="controls" id="rpcrow"><label class="note">RPC <input type="text" id="wrpc" value="" placeholder="https://your-rpc-provider/…" style="min-width:280px"></label>
-<label class="note">Max tokens to price <input type="number" id="wmax" value="300" min="1" max="1500" style="width:90px"></label></div>
-<div id="wstatus" class="note"></div></details>
+<div class="controls" id="rpcrow"><label class="note">RPC <input type="text" id="wrpc" aria-label="Solana RPC URL" value="" placeholder="https://your-rpc-provider/…" style="min-width:280px"></label>
+<label class="note">Max tokens to price <input type="number" id="wmax" aria-label="Maximum tokens to price" value="300" min="1" max="1500" style="width:90px"></label></div>
+<div class="wprog" id="wprog" hidden role="progressbar" aria-label="Wallet check progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"><div class="wprogtrack"><div class="wprogfill" id="wprogfill"></div></div><span class="wprogtext" id="wprogtext"></span><button type="button" id="wcancel" disabled>Cancel</button></div>
+<div id="wstatus" class="note" role="status" aria-live="polite"></div></details>
 </section>
 
 <section class="blk" id="blink" style="display:none"><h2>Use it anywhere: the Blink</h2>
@@ -251,9 +310,10 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 
 <section class="blk" id="gaps"><h2>Top gaps: valuation vs sellable liquidity</h2>
 <p class="sub">Solana tokens from CoinGecko's top pools by 24h volume. Click a row for details, on-chain red flags and a shareable link. Click a header to sort.</p>
-<div class="controls"><input type="text" id="q" placeholder="Search symbol, name or mint">
-<label class="note">Min main-pool TVL $ <input type="number" id="minTvl" value="0" min="0" step="1000" style="width:110px"></label>
-<label class="note"><input type="checkbox" id="onlyFlag"> Flagged only</label><span id="count" class="note"></span></div>
+<div class="legendbox"></div>
+<div class="controls"><input type="text" id="q" aria-label="Search symbol, name or mint" placeholder="Search symbol, name or mint">
+<label class="note">Min main-pool TVL $ <input type="number" id="minTvl" aria-label="Minimum main-pool TVL in dollars" value="0" min="0" step="1000" style="width:110px"></label>
+<label class="note"><input type="checkbox" id="onlyFlag" aria-label="Show flagged tokens only"> Flagged only</label><span id="count" class="note"></span></div>
 <div class="tablew"><table id="tbl" class="rt"><thead></thead><tbody></tbody></table></div>
 <p class="attr">On-chain data provided by <a href="__GT__" target="_blank" rel="noopener">GeckoTerminal</a> via the <a href="__ATTR__" target="_blank" rel="noopener">CoinGecko API</a>.</p></section>
 
@@ -279,7 +339,7 @@ footer{max-width:1200px;margin:0 auto;padding:6px 24px 48px;color:var(--mut);fon
 (function(){
 'use strict';
 var P=JSON.parse(document.getElementById('payload').textContent);
-var PMAX=600,rows=P.rows||[],meta=P.meta||{},sum=P.summary||{},LK=P.lookalikes||[],CASES=P.cases||[],WAL=P.wallets||[],HIST=P.history||{},TRUST=P.trust||{},DAYS=meta.days||[],PROXY=meta.proxy_url||'';
+var PMAX=300,rows=P.rows||[],meta=P.meta||{},sum=P.summary||{},LK=P.lookalikes||[],CASES=P.cases||[],WAL=P.wallets||[],HIST=P.history||{},TRUST=P.trust||{},DAYS=meta.days||[],PROXY=meta.proxy_url||'';
 var MINT_RE=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function $(id){return document.getElementById(id);}
 function el(t,txt,cls){var e=document.createElement(t);if(txt!==undefined&&txt!==null)e.textContent=txt;if(cls)e.className=cls;return e;}
@@ -305,7 +365,7 @@ function dubai(utc){if(!utc)return '';var d=new Date(String(utc).replace(' ','T'
 function dshort(ds){var p=String(ds).split('-');return p.length===3?(+p[2])+' '+MON[+p[1]-1]:ds;}
 function vlink(href,txt){var a=link(href,txt);a.className='v';a.title='Verify on GeckoTerminal';return a;}
 function labelize(t){var hs=Array.prototype.map.call(t.querySelectorAll('thead th'),function(h){return h.textContent;});
- Array.prototype.forEach.call(t.querySelectorAll('tbody tr'),function(r){Array.prototype.forEach.call(r.children,function(td,i){if(hs[i])td.setAttribute('data-label',hs[i]);});});}
+ Array.prototype.forEach.call(t.querySelectorAll('tbody tr'),function(r){var i=0;Array.prototype.forEach.call(r.children,function(td){if(td.classList.contains('msum')||td.classList.contains('mtoggle'))return;if(hs[i])td.setAttribute('data-label',hs[i]);i++;});});}
 function redFlags(m,box){var t=TRUST[m];if(!t)return;var d=el('div',undefined,'rf');var rf=t.red_flags||[];
  d.appendChild(el('b',(rf.length?rf.length+' ON-CHAIN RED FLAG'+(rf.length>1?'S':''):'ON-CHAIN CHECKS')+' · read '+dubai(t.checked)));var ul=el('ul');
  rf.forEach(function(f){ul.appendChild(el('li',f));});
@@ -318,7 +378,7 @@ function redFlags(m,box){var t=TRUST[m];if(!t)return;var d=el('div',undefined,'r
  if(t.program)ul.appendChild(el('li','Token program: '+t.program+'.','ok'));
  d.appendChild(ul);box.appendChild(d);}
 function rangeNote(r,box){if(!r||(r.days_seen||0)<2)return;var t='Over '+r.days_seen+' daily runs: token in pools ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+'; gap '+xx(r.gap_min)+' to '+xx(r.gap_max)+(r.gap_days_1000?' (above 1,000× on '+r.gap_days_1000+' of '+r.days_seen+' days)':'')+'.';
- box.appendChild(el('div',(r.unstable?'UNSTABLE: ':'')+t,'range'));}
+ box.appendChild(el('div',(r.unstable?'UNSTABLE: ':'')+t,'range'));if(r.circular_tvl&&(r.circular_reasons||[]).length)box.appendChild(el('div','CIRCULAR TVL: '+r.circular_reasons.join('; '),'range'));}
 /* header + banner */
 $('updated').textContent=(meta.mode==='live'?'Last updated ':'Snapshot ')+dubai(meta.generated);
 $('snap').textContent=[(sum.tokens||0)+' tokens',DAYS.length?DAYS.length+' daily run'+(DAYS.length>1?'s':'')+' ('+dshort(DAYS[0])+(DAYS.length>1?' – '+dshort(DAYS[DAYS.length-1]):'')+')':'',meta.mode==='test'?'synthetic sample':'',meta.calls_note].filter(Boolean).join(' · ');
@@ -330,9 +390,45 @@ if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt 
  var w=WAL[0];if(w)item(2,'#wallet='+w.owner,(w.label||short(w.owner)).replace(' (public)','')+': '+usd(w.paper_usd)+' on paper vs '+usd(w.pocket_usd),'What a real wallet could sell for, holding by holding.');
  item(3,'#lookalike',LK.length+' lookalike stablecoin'+(LK.length===1?'':'s')+' flagged','Tickers that read as USDT or USDC but are not the canonical mint.');
  if(!box.children.length)$('tourbox').style.display='none';})();
+function legendBox(){var d=el('details',undefined,'legend');d.appendChild(el('summary','What the labels mean'));var dl=el('dl');
+ ['GAP>','EXIT10k>','CONCENTRATED','SUSPECT TOP POOL','MC EXCEEDS FDV','UNSTABLE','CIRCULAR TVL','FDV'].forEach(function(k){var x=FLAGHELP.filter(function(q){return q[0]===k;})[0];if(!x)return;var dt=el('dt');dt.appendChild(flagChip(k==='GAP>'?'GAP>100×':(k==='EXIT10k>'?'EXIT10k>10%':k)));dl.appendChild(dt);dl.appendChild(el('dd',x[1]));});
+ d.appendChild(dl);d.appendChild(el('p','Tap or hover a label anywhere on the page to see its meaning.','note'));return d;}
+var FLAGHELP=[['FDV','Fully diluted valuation: price × the token\u2019s total (or max) supply. Used as the valuation when CoinGecko has no market cap.'],
+ ['GAP>','The headline valuation divided by the token-side liquidity in all its pools. GAP>100× means the valuation is more than 100 times what sits in the pools.'],
+ ['EXIT10k>','Estimated loss on a $10,000 sale into the token\u2019s pools, even on the generous model, is above 10%.'],
+ ['CONCENTRATED','The pool uses concentrated liquidity (CLMM/DLMM), so its TVL is not the depth near the current price and the result is only a rough guide. Keyword guess on the DEX id; may miss some.'],
+ ['SUSPECT TOP POOL','The token side of its main pool is under 1% of that pool\u2019s TVL, so the reported TVL mostly comes from the other token.'],
+ ['MC EXCEEDS FDV','CoinGecko\u2019s market cap is more than 1.5× its FDV, which cannot be true if both are right: a data problem.'],
+ ['UNSTABLE','Across the daily runs so far, the largest reading of token-side liquidity is 50× or more the smallest (zero readings ignored). Don\u2019t lean on any single day\u2019s number.'],
+ ['CIRCULAR TVL','The main pool\u2019s reported TVL is at least $100k but its other side is under 0.1% of it, so that TVL is priced by the token\u2019s own price. A separate label: it says nothing about day-to-day movement.'],
+ ['THIN POOL','The main pool\u2019s TVL is under $50,000.'],
+ ['NO USABLE LIQUIDITY','No usable token-side liquidity was reported in any pool.'],
+ ['BONDING CURVE','Still on a launchpad bonding curve, not a pool, so pool maths does not apply.'],
+ ['UNUSUAL SYMBOL','The ticker has non-standard or lookalike characters.'],
+ ['SAME-ASSET POOL','The main pool pairs the token with itself or a wrapped version of itself.'],
+ ['LIQ DOWN','Token-side liquidity fell more than 20% since the previous daily run.'],
+ ['NO VALUATION','CoinGecko gives neither a market cap nor an FDV.']];
+function flagHelp(f){for(var i=0;i<FLAGHELP.length;i++){if(f.indexOf(FLAGHELP[i][0])===0)return FLAGHELP[i][1];}return '';}
+function flagChip(f){var s=el('span',f,'flag'+(/UNSTABLE|CIRCULAR/.test(f)?' u':/GAP|EXIT|NO USABLE|SUSPECT|UNUSUAL|LIQ DOWN/.test(f)?' r':''));var h=flagHelp(f);
+ if(h){s.title=h;s.setAttribute('tabindex','0');s.setAttribute('role','button');s.setAttribute('aria-label',f+': '+h+' (tap for details)');
+  s.addEventListener('click',function(e){e.stopPropagation();showFlagTip(s,f,h);});
+  s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();showFlagTip(s,f,h);}});}
+ return s;}
+var FLAGTIP=null;
+function showFlagTip(anchor,f,h){if(FLAGTIP){var same=FLAGTIP._for===anchor;FLAGTIP.remove();FLAGTIP=null;if(same)return;}
+ var t=el('div',undefined,'flagtip');t.setAttribute('role','tooltip');t.appendChild(el('b',f+' '));t.appendChild(document.createTextNode(h));t._for=anchor;
+ document.body.appendChild(t);var r=anchor.getBoundingClientRect();var top=r.bottom+window.scrollY+6,left=Math.max(8,Math.min(r.left+window.scrollX,window.scrollX+document.documentElement.clientWidth-t.offsetWidth-8));
+ t.style.top=top+'px';t.style.left=left+'px';FLAGTIP=t;
+ setTimeout(function(){document.addEventListener('click',tipAway);document.addEventListener('keydown',tipEsc);},0);}
+function tipAway(){if(FLAGTIP){FLAGTIP.remove();FLAGTIP=null;}document.removeEventListener('click',tipAway);document.removeEventListener('keydown',tipEsc);}
+function tipEsc(e){if(e.key==='Escape')tipAway();}
+function flagsCell(td,v){(v?v.split(' | '):[]).forEach(function(f){td.appendChild(flagChip(f));});}
+Array.prototype.forEach.call(document.querySelectorAll('.legendbox'),function(b){b.appendChild(legendBox());});
 /* case file */
 (function(){var box=$('cases');if(!CASES.length){box.appendChild(el('p','No token in this snapshot crossed the case-file bar (valuation of $1M or more and a gap above 1,000×).','note'));return;}
- CASES.forEach(function(c){var d=el('div',undefined,'case');d.appendChild(el('h3',c.symbol+' · '+c.name));d.appendChild(el('div',c.address,'mint'));
+ var groups=[],gmap={};CASES.forEach(function(c){var k=(c.symbol||'')+'\u0000'+(c.name||'');if(!gmap[k]){gmap[k]={main:c,others:[]};groups.push(gmap[k]);}else gmap[k].others.push(c);});
+ groups.forEach(function(g){var c=g.main;var d=el('div',undefined,'case');d.appendChild(el('h3',c.symbol+' · '+c.name));d.appendChild(el('div',c.address,'mint'));
+  if((c.symbol||'').toUpperCase()==='MONERO')d.appendChild(el('div','An unrelated Solana token that shares the name \u201cMONERO\u201d; not Monero (XMR) itself.','note'));
   var pv=el('div',undefined,'pvp');var a=el('div',undefined,'paper');a.appendChild(el('small','On paper ('+(c.valuation_basis==='fdv'?'FDV':'market cap')+')'));var ab=el('b');ab.appendChild(vlink(gtToken(c.address),usd(c.valuation_usd)));a.appendChild(ab);
   var b=el('div',undefined,'pocket');b.appendChild(el('small','Token held in all its pools'));var bb=el('b');bb.appendChild(vlink(gtToken(c.address),usd(c.token_side_reserve_all_pools_usd)));b.appendChild(bb);pv.appendChild(a);pv.appendChild(b);d.appendChild(pv);rangeNote(c,d);
   var ul=el('ul');function li(t){ul.appendChild(el('li',t));}
@@ -344,9 +440,16 @@ if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt 
   if(c.lookalike){var L=c.lookalike;li((L.letters&&L.letters.length?'Ticker reads as '+L.looks_like+' but uses '+L.letters.length+' non-Latin lookalike letters':'Same ticker as '+L.looks_like+', but a different mint')+'; the canonical '+L.looks_like+' mint on CoinGecko is '+short(L.canonical_mint)+'.');}
   if(!nz(c.pool_age_days))li('Main pool age: '+c.pool_age_days+' days.');
   (c.unstable_reasons||[]).forEach(function(t){li('Unstable number: '+t+'.');});
+  (c.circular_reasons||[]).forEach(function(t){li('Circular TVL: '+t+'.');});
   d.appendChild(ul);redFlags(c.address,d);var p=el('p',undefined,'note');p.appendChild(document.createTextNode('Verify on GeckoTerminal: '));p.appendChild(link(gtToken(c.address),'token on GeckoTerminal'));
   if(c.main_pool){p.appendChild(document.createTextNode(' · '));p.appendChild(link(gtPool(c.main_pool),'main pool'));}d.appendChild(p);
-  shareRow(d,'token='+c.address);box.appendChild(d);});})();
+  shareRow(d,'token='+c.address);
+  if(g.others.length){var dt=el('details',undefined,'others');dt.appendChild(el('summary',g.others.length+' other mint'+(g.others.length>1?'s':'')+' share this name'));
+   g.others.forEach(function(o){var od=el('div',undefined,'othercard');od.appendChild(el('div',o.address,'mint'));
+    var line=el('div',undefined,'othersum');line.appendChild(document.createTextNode(usd(o.valuation_usd)+' on paper · '+usd(o.token_side_reserve_all_pools_usd)+' in pools · gap '+xx(o.gap_ratio)+' · '));var ol=el('a','open card');ol.href='#token='+o.address;line.appendChild(ol);
+    od.appendChild(line);if(o.flags){var fp=el('div');flagsCell(fp,o.flags);od.appendChild(fp);}rangeNote(o,od);dt.appendChild(od);});
+   d.appendChild(dt);}
+  box.appendChild(d);});})();
 /* stats */
 (function(){var g=$('cards');function card(v,l){var c=el('div',undefined,'stat');c.appendChild(el('b',v));c.appendChild(el('span',l));g.appendChild(c);}
  card(String(sum.tokens||0),'Solana tokens analysed');card(String(sum.gap_over||0),'valued at more than '+meta.gap_flag+'× their token-side liquidity');
@@ -362,7 +465,7 @@ if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt 
   if(x.letters&&x.letters.length)c0.appendChild(el('small',x.letters.join(' · ')));r.appendChild(c0);
   var c1=el('td',undefined,'l mono');c1.appendChild(vlink(gtToken(x.address),short(x.address)));r.appendChild(c1);
   var c2=el('td');c2.appendChild(vlink(gtToken(x.address),usd(x.valuation_usd)));r.appendChild(c2);
-  var c3=el('td');c3.appendChild(vlink(gtToken(x.address),usd(x.token_side_reserve_all_pools_usd)));if(x.unstable)c3.appendChild(el('small','unstable','flag u'));r.appendChild(c3);
+  var c3=el('td');c3.appendChild(vlink(gtToken(x.address),usd(x.token_side_reserve_all_pools_usd)));if(x.unstable)c3.appendChild(flagChip('UNSTABLE'));if(x.circular_tvl)c3.appendChild(flagChip('CIRCULAR TVL'));if((x.days_seen||0)>=2&&!nz(x.reserve_min)&&!nz(x.reserve_max))c3.appendChild(el('small','range '+usd(x.reserve_min)+' – '+usd(x.reserve_max)+' over '+x.days_seen+' runs','rng'));r.appendChild(c3);
   r.appendChild(el('td',xx(x.gap_ratio)));
   var c5=el('td',undefined,'l w');var t=TRUST[x.address];if(t){var rf=t.red_flags||[];c5.appendChild(el('b',rf.length?rf.length+' red flag'+(rf.length>1?'s':''):'none found'));
    rf.slice(0,3).forEach(function(f){c5.appendChild(el('small','• '+f.split(':')[0]));});if(t.pyth&&t.pyth.status==='canonical_has_feed')c5.appendChild(el('small','• Real '+x.looks_like+' has a Pyth feed; this mint is not it'));}
@@ -375,7 +478,7 @@ var COLS=[['symbol','Token','l',null],['valuation_usd','Valuation',null,usd],['t
 ['volume_24h_usd','24h volume',null,usd],['liq_change_pct_vs_prev_snapshot','Liq. vs prev.',null,pct],['flags','Flags','l w',null]];
 var sortKey='gap_ratio',sortDir=-1;
 (function(){var tr=el('tr');COLS.forEach(function(c){var th=el('th',c[1],c[2]);th.addEventListener('click',function(){if(sortKey===c[0])sortDir=-sortDir;else{sortKey=c[0];sortDir=-1;}render();});tr.appendChild(th);});document.querySelector('#tbl thead').appendChild(tr);})();
-function flagsCell(td,v){(v?v.split(' | '):[]).forEach(function(f){td.appendChild(el('span',f,'flag'+(/UNSTABLE|CIRCULAR/.test(f)?' u':/GAP|EXIT|NO USABLE|SUSPECT|UNUSUAL|LIQ DOWN/.test(f)?' r':'')));});}
+
 function render(){var q=$('q').value.toLowerCase(),minT=parseFloat($('minTvl').value)||0,only=$('onlyFlag').checked;
  var list=rows.filter(function(r){if(q&&(r.symbol+' '+r.name+' '+r.address).toLowerCase().indexOf(q)<0)return false;if((r.main_pool_tvl_usd||0)<minT)return false;if(only&&!r.flags)return false;return true;});
  list.sort(function(a,b){var x=a[sortKey],y=b[sortKey],xn=nz(x),yn=nz(y);if(xn&&yn)return 0;if(xn)return 1;if(yn)return -1;if(typeof x==='string')return sortDir*x.localeCompare(y);return sortDir*(x-y);});
@@ -387,7 +490,15 @@ function render(){var q=$('q').value.toLowerCase(),minT=parseFloat($('minTvl').v
    else if(c[0]==='volume_24h_usd'&&r.main_pool&&!nz(v)){td.appendChild(vlink(gtPool(r.main_pool),c[3](v)));}
    else td.textContent=c[3]?c[3](v):(nz(v)?'':String(v));
    if(c[0]==='sell_10k_loss_pct_main'&&!nz(v))td.className=v>meta.loss_flag?'hi':(v>meta.loss_flag/2?'mid':'');
-   if(c[0]==='gap_ratio'&&!nz(v))td.className=v>meta.gap_flag?'hi':(v>meta.gap_flag/2?'mid':'');tr.appendChild(td);});tb.appendChild(tr);});
+   if(c[0]==='gap_ratio'&&!nz(v))td.className=v>meta.gap_flag?'hi':(v>meta.gap_flag/2?'mid':'');tr.appendChild(td);});
+  var ms=el('td',undefined,'msum');ms.textContent=usd(r.valuation_usd)+' on paper · '+usd(r.token_side_reserve_all_pools_usd)+' in pools · gap '+xx(r.gap_ratio);tr.insertBefore(ms,tr.children[1]||null);
+  var tg=el('td',undefined,'mtoggle');tg.setAttribute('role','button');tg.setAttribute('tabindex','0');tg.textContent='Show all details ▾';
+  function tog(e){e.stopPropagation();var o=tr.classList.toggle('mopen');tg.textContent=o?'Hide details ▴':'Show all details ▾';tg.setAttribute('aria-expanded',o?'true':'false');}
+  tg.addEventListener('click',tog);tg.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(e);}});
+  tr.appendChild(tg);
+  var keep={'symbol':1},k=0;
+  Array.prototype.forEach.call(tr.children,function(cell){if(cell===ms||cell===tg)return;var c=COLS[k++];if(c&&!keep[c[0]])cell.classList.add('mx');});
+  tb.appendChild(tr);});
  labelize(document.getElementById('tbl'));$('count').textContent=list.length+' of '+rows.length+' shown';}
 ['q','minTvl','onlyFlag'].forEach(function(id){$(id).addEventListener('input',render);});render();
 /* sparkline */
@@ -448,7 +559,10 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDrawer(
 /* wallets */
 var CURW=null;
 function renderWallet(w,box){CURW=w;box.textContent='';var nos=$('nosol').checked&&!nz(w.sol_paper_usd);var h=el('div');h.appendChild(el('div','Wallet '+w.owner,'mono'));
- h.appendChild(el('div',(w.live?'Checked live in your browser ':'Checked ')+dubai(w.generated||'')+' · '+w.mints_held+' tokens held · '+w.priced+' priced · '+Math.max(0,w.unpriced-(w.not_priced_over_limit||0))+' with no CoinGecko price'+(w.not_priced_over_limit?' · '+w.not_priced_over_limit+' not priced (limit)':'')+' · '+(w.token_accounts||0)+' token accounts ('+(w.empty_accounts||0)+' empty)','note'));box.appendChild(h);
+ var checked=(w.checked_count!==undefined&&w.checked_count!==null)?w.checked_count:(w.mints_held-(w.not_priced_over_limit||0));
+ var counts=countLine(w.mints_held,checked,w.priced,Math.max(0,w.mints_held-checked));
+ h.appendChild(el('div',(w.partial?'Partial result, still checking · ':'')+(w.live?'Checked live in your browser ':'Checked ')+dubai(w.generated||'')+' · '+counts+' · '+(w.token_accounts||0)+' token accounts ('+(w.empty_accounts||0)+' empty)','note'));box.appendChild(h);
+ if(w.partial){var pb=el('p','Partial result: more tokens are still being priced, so these totals will change.','partialnote');pb.setAttribute('role','status');box.appendChild(pb);}
  var s=el('div',undefined,'walletsum');function cell(v,l){var c=el('div',undefined,'stat');c.appendChild(el('b',v,'big'));c.appendChild(el('span',l));s.appendChild(c);}
  var PA=w.paper_usd,PO=w.pocket_usd;if(nos){PA=PA-(w.sol_paper_usd||0);PO=PO-(w.sol_pocket_usd||0);}var KP=PA>0?100*PO/PA:null;
  cell(usd(PA),'on paper (price × balance)'+(nos?', without native SOL':''));cell(usd(PO),'estimated if each holding were sold into its pools');cell(usd(PA-PO),'lost to thin liquidity or no market');
@@ -461,7 +575,7 @@ function renderWallet(w,box){CURW=w;box.textContent='';var nos=$('nosol').checke
   r.appendChild(el('td',usd(x.reserve_usd)));r.appendChild(el('td',usd(x.pocket_usd)));var lt=el('td',pct(x.loss_pct));if(!nz(x.loss_pct))lt.className=x.loss_pct>50?'hi':(x.loss_pct>10?'mid':'');r.appendChild(lt);
   r.appendChild(el('td',pct(x.loss_1k_pct)));var st=el('td',undefined,'l w');st.appendChild(el('span',x.status,'note'));if(x.flags){st.appendChild(el('br'));flagsCell(st,x.flags);}r.appendChild(st);tb.appendChild(r);});
  t.appendChild(tb);tw.appendChild(t);labelize(t);box.appendChild(tw);
- if(w.not_priced_over_limit>0)box.appendChild(el('p','Priced native SOL and the '+(w.mints_held-w.not_priced_over_limit-1)+' largest balances first. '+w.not_priced_over_limit+' smaller balances were not priced (limit), so the totals can only be higher.','note'));
+ if(w.not_priced_over_limit>0)box.appendChild(el('p','Only native SOL and the largest balances were checked ('+fmtN(w.not_priced_over_limit)+' smaller balances were not checked), so the totals can only be higher.','note'));
  if(w.holdings_hidden)box.appendChild(el('p',w.holdings_hidden+' smaller holdings not shown here (full list in wallets/'+w.owner+'.csv).','note'));
  shareRow(box,'wallet='+w.owner);box.appendChild(el('p','Prices and pool depth: CoinGecko onchain data. Balances: Solana RPC. Estimates only; educational, not investment advice.','attr'));}
 var wtabs=$('wtabs'),wout=$('wout');
@@ -476,30 +590,17 @@ function b58(bytes){var n=0n;for(var i=0;i<bytes.length;i++)n=n*256n+BigInt(byte
 function b64(s){var bin=atob(s),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;}
 function u64(u,o){var v=0n;for(var i=7;i>=0;i--)v=v*256n+BigInt(u[o+i]);return v;}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
-async function rpc(url,method,params){var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:method,params:params})});
+async function rpc(url,method,params,sig){var o={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:method,params:params})};if(sig&&sig.signal)o.signal=sig.signal;var r=await fetch(url,o);
  var j=await r.json().catch(function(){return {error:{message:'HTTP '+r.status}};});if(j.error)throw new Error('RPC '+method+' refused ('+j.error.message+'); this RPC may not accept browser requests');return j.result;}
-async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.trim(),url=$('wrpc').value.trim(),max=parseInt($('wmax').value,10)||300,st=$('wstatus');
- if(PROXY){url=PROXY+'/rpc';key='';max=PMAX;}
- if(!MINT_RE.test(addr)){st.textContent='That does not look like a Solana address.';return;}if(!PROXY&&!/^https:\/\//.test(url)){st.textContent='Paste an RPC URL that starts with https:// and accepts browser requests (the public mainnet endpoint does not).';return;}
- if(!PROXY&&!key){st.textContent='Paste your own free CoinGecko Demo API key (CoinGecko requires a key for onchain token data).';return;}
- $('wgo').disabled=true;try{st.textContent='Reading balances from Solana RPC…';
-  var lam=(await rpc(url,'getBalance',[addr])).value;var amounts={},nacc=0,nempty=0;
-  var progs=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
-  for(var p=0;p<progs.length;p++){var res=await rpc(url,'getTokenAccountsByOwner',[addr,{programId:progs[p]},{encoding:'base64'}]);
-   res.value.forEach(function(a){var d=b64(a.account.data[0]);if(d.length<72)return;nacc++;var mint=b58(d.slice(0,32)),amt=u64(d,64);if(amt===0n){nempty++;return;}amounts[mint]=(amounts[mint]||0n)+amt;});}
-  var WS='So11111111111111111111111111111111111111112';if(lam>0)amounts[WS]=(amounts[WS]||0n)+BigInt(lam);
-  var rest=Object.keys(amounts).filter(function(m){return m!==WS;}).sort(function(a,b){return amounts[a]>amounts[b]?-1:(amounts[a]<amounts[b]?1:(a<b?-1:1));});
-  var mints=(amounts[WS]?[WS]:[]).concat(rest);var priced=mints.slice(0,max);var toks={};/* native SOL first, then the largest raw balances: account order is arbitrary and used to drop SOL and most of a big wallet's value */
-  for(var i=0;i<priced.length;i+=30){st.textContent='Pricing tokens with CoinGecko (SOL and the largest balances first)… '+Math.min(i+30,priced.length)+' of '+priced.length;
-   var cgPath='/onchain/networks/solana/tokens/multi/'+priced.slice(i,i+30).join(',')+'?include=top_pools&include_composition=true';
-   var r=await fetch(PROXY?PROXY+'/cg'+cgPath:'https://api.coingecko.com/api/v3'+cgPath,PROXY?{headers:{'accept':'application/json'}}:{headers:{'x-cg-demo-api-key':key,'accept':'application/json'}});
-   if(!r.ok)throw new Error('CoinGecko answered HTTP '+r.status+(r.status===401?' (check your Demo key)':''));var j=await r.json();var pl={};(j.included||[]).forEach(function(p){pl[p.id]=p;});
-   (j.data||[]).forEach(function(t){var a=t.attributes;a._cap=null;try{var pid=t.relationships.top_pools.data[0].id,p=pl[pid];if(p){var isb=p.relationships.base_token.data.id==='solana_'+a.address;
-    var tk=parseFloat(isb?p.attributes.base_token_liquidity_usd:p.attributes.quote_token_liquidity_usd),qu=parseFloat(isb?p.attributes.quote_token_liquidity_usd:p.attributes.base_token_liquidity_usd);
-    if(tk>=1&&qu>=0)a._tok=tk,a._quo=qu;}}catch(e){}toks[a.address]=a;});if(i+30<priced.length)await sleep(2200);}
-  key='';var hs=[];var paper=0,pocket=0;
+var LIVERUN=0;
+function fmtN(n){return Number(n||0).toLocaleString('en-US');}
+/* One wording for the counts, shared with the Blink: "1,114 held; 300 checked (SOL and largest first), 26 have a CoinGecko price; 814 not checked." */
+function countLine(held,checked,withPrice,notChecked){return fmtN(held)+' held; '+fmtN(checked)+' checked (SOL and largest first), '+fmtN(withPrice)+' have a CoinGecko price; '+fmtN(notChecked)+' not checked';}
+function progress(done,total,text){var w=$('wprog');if(!w)return;w.hidden=false;var f=$('wprogfill');f.style.width=(total>0?Math.round(100*done/total):0)+'%';w.setAttribute('aria-valuenow',done);w.setAttribute('aria-valuemax',total);$('wprogtext').textContent=text;}
+function buildWallet(addr,mints,priced,done,toks,amounts,nacc,nempty,partial){var WS='So11111111111111111111111111111111111111112';var hs=[];var paper=0,pocket=0;var checkedSet={};done.forEach(function(m){checkedSet[m]=1;});var pricedSet={};priced.forEach(function(m){pricedSet[m]=1;});
   mints.forEach(function(m){var a=toks[m];var h={mint:m,symbol:'',amount:null,paper_usd:null,reserve_usd:null,pocket_usd:null,loss_pct:null,loss_1k_pct:null,status:'',flags:''};
-   if(priced.indexOf(m)<0){h.status='not priced (over the max-tokens limit)';hs.push(h);return;}
+   if(!pricedSet[m]){h.status='not checked (only SOL and the largest balances are checked)';hs.push(h);return;}
+   if(!checkedSet[m]){h.status='still checking…';hs.push(h);return;}
    if(!a){h.status='not indexed by CoinGecko onchain: counted as $0';hs.push(h);return;}h.symbol=a.symbol;
    var dec=a.decimals,price=parseFloat(a.price_usd);if(dec===null||dec===undefined||!(price>0)){h.status='no price on CoinGecko: counted as $0';hs.push(h);return;}
    h.amount=Number(amounts[m])/Math.pow(10,dec);h.paper_usd=h.amount*price;var R=parseFloat(a.total_reserve_in_usd)||0;
@@ -509,11 +610,49 @@ async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.
     h.loss_pct=h.paper_usd>0?100*(h.paper_usd-h.pocket_usd)/h.paper_usd:null;h.loss_1k_pct=R>=1?100*1000/(R+1000):null;}
    paper+=h.paper_usd||0;pocket+=h.pocket_usd||0;hs.push(h);});
   hs.sort(function(a,b){return (b.paper_usd||0)-(a.paper_usd||0);});var np=hs.filter(function(h){return h.paper_usd;}).length;
-  var w={owner:addr,live:true,generated:new Date().toISOString().slice(0,16).replace('T',' '),mints_held:mints.length,not_priced_over_limit:Math.max(0,mints.length-priced.length),priced:np,unpriced:mints.length-np,token_accounts:nacc,empty_accounts:nempty,
-   paper_usd:paper,pocket_usd:pocket,lost_usd:paper-pocket,sol_paper_usd:(hs.filter(function(h){return h.mint===WS;})[0]||{}).paper_usd||0,sol_pocket_usd:(hs.filter(function(h){return h.mint===WS;})[0]||{}).pocket_usd||0,kept_pct:paper>0?100*pocket/paper:null,holdings:hs.slice(0,60),holdings_hidden:Math.max(0,hs.length-60)};
-  Array.prototype.forEach.call(wtabs.children,function(b){b.className='';});renderWallet(w,wout);history.replaceState(null,'','#wallet='+addr);st.textContent='Done. Your key was not stored.';
- }catch(e){st.textContent='Could not finish: '+e.message+'. Public RPCs sometimes rate-limit; try again or use another RPC URL.';}finally{$('wgo').disabled=false;}}
+  return {owner:addr,live:true,partial:!!partial,generated:new Date().toISOString().slice(0,16).replace('T',' '),mints_held:mints.length,checked_count:done.length,not_priced_over_limit:Math.max(0,mints.length-priced.length),priced:np,unpriced:mints.length-np,token_accounts:nacc,empty_accounts:nempty,
+   paper_usd:paper,pocket_usd:pocket,lost_usd:paper-pocket,sol_paper_usd:(hs.filter(function(h){return h.mint===WS;})[0]||{}).paper_usd||0,sol_pocket_usd:(hs.filter(function(h){return h.mint===WS;})[0]||{}).pocket_usd||0,kept_pct:paper>0?100*pocket/paper:null,holdings:hs.slice(0,60),holdings_hidden:Math.max(0,hs.length-60)};}
+async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.trim(),url=$('wrpc').value.trim(),max=parseInt($('wmax').value,10)||300,st=$('wstatus');
+ var run=++LIVERUN;var ac=(typeof AbortController!=='undefined')?new AbortController():null;LIVECTL=ac;
+ if(PROXY){url=PROXY+'/rpc';key='';max=Math.min(max,PMAX);}
+ if(!MINT_RE.test(addr)){st.textContent='That does not look like a Solana address.';return;}if(!PROXY&&!/^https:\/\//.test(url)){st.textContent='Paste an RPC URL that starts with https:// and accepts browser requests (the public mainnet endpoint does not).';return;}
+ if(!PROXY&&!key){st.textContent='Paste your own free CoinGecko Demo API key (CoinGecko requires a key for onchain token data).';return;}
+ var sig=ac?{signal:ac.signal}:{};
+ $('wgo').disabled=true;var cb=$('wcancel');if(cb)cb.disabled=false;
+ try{st.textContent='Reading balances from Solana RPC…';progress(0,1,'Reading balances from Solana RPC…');
+  var lam=(await rpc(url,'getBalance',[addr],sig)).value;var amounts={},nacc=0,nempty=0;
+  var progs=['TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA','TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'];
+  for(var p=0;p<progs.length;p++){var res=await rpc(url,'getTokenAccountsByOwner',[addr,{programId:progs[p]},{encoding:'base64'}],sig);
+   res.value.forEach(function(a){var d=b64(a.account.data[0]);if(d.length<72)return;nacc++;var mint=b58(d.slice(0,32)),amt=u64(d,64);if(amt===0n){nempty++;return;}amounts[mint]=(amounts[mint]||0n)+amt;});}
+  var WS='So11111111111111111111111111111111111111112';if(lam>0)amounts[WS]=(amounts[WS]||0n)+BigInt(lam);
+  var rest=Object.keys(amounts).filter(function(m){return m!==WS;}).sort(function(a,b){return amounts[a]>amounts[b]?-1:(amounts[a]<amounts[b]?1:(a<b?-1:1));});
+  var mints=(amounts[WS]?[WS]:[]).concat(rest);var priced=mints.slice(0,max);var toks={};var done=[];/* native SOL first, then the largest raw balances: account order is arbitrary and used to drop SOL and most of a big wallet's value */
+  for(var i=0;i<priced.length;i+=30){var upto=Math.min(i+30,priced.length);
+   progress(i,priced.length,'Pricing with CoinGecko: '+fmtN(i)+' of '+fmtN(priced.length)+' tokens checked (SOL and the largest balances first)');
+   st.textContent='Pricing tokens with CoinGecko (SOL and the largest balances first)… '+fmtN(upto)+' of '+fmtN(priced.length);
+   var cgPath='/onchain/networks/solana/tokens/multi/'+priced.slice(i,i+30).join(',')+'?include=top_pools&include_composition=true';
+   var opts=PROXY?{headers:{'accept':'application/json'}}:{headers:{'x-cg-demo-api-key':key,'accept':'application/json'}};if(ac)opts.signal=ac.signal;
+   var r=await fetch(PROXY?PROXY+'/cg'+cgPath:'https://api.coingecko.com/api/v3'+cgPath,opts);
+   if(run!==LIVERUN)return;
+   if(!r.ok)throw new Error('CoinGecko answered HTTP '+r.status+(r.status===401?' (check your Demo key)':''));var j=await r.json();var pl={};(j.included||[]).forEach(function(p){pl[p.id]=p;});
+   (j.data||[]).forEach(function(t){var a=t.attributes;a._cap=null;try{var pid=t.relationships.top_pools.data[0].id,p=pl[pid];if(p){var isb=p.relationships.base_token.data.id==='solana_'+a.address;
+    var tk=parseFloat(isb?p.attributes.base_token_liquidity_usd:p.attributes.quote_token_liquidity_usd),qu=parseFloat(isb?p.attributes.quote_token_liquidity_usd:p.attributes.base_token_liquidity_usd);
+    if(tk>=1&&qu>=0)a._tok=tk,a._quo=qu;}}catch(e){}toks[a.address]=a;});
+   done=done.concat(priced.slice(i,upto));
+   progress(upto,priced.length,'Pricing with CoinGecko: '+fmtN(upto)+' of '+fmtN(priced.length)+' tokens checked');
+   if(upto<priced.length){renderWallet(buildWallet(addr,mints,priced,done,toks,amounts,nacc,nempty,true),wout);await sleep(2200);}
+   if(run!==LIVERUN)return;}
+  key='';var w=buildWallet(addr,mints,priced,done,toks,amounts,nacc,nempty,false);
+  Array.prototype.forEach.call(wtabs.children,function(b){b.className='';});renderWallet(w,wout);history.replaceState(null,'','#wallet='+addr);
+  progress(priced.length,priced.length,'Done: '+countLine(w.mints_held,w.checked_count,w.priced,w.not_priced_over_limit)+'.');st.textContent='Done. Nothing was signed or stored.';
+ }catch(e){if(run!==LIVERUN)return;
+  if(e&&e.name==='AbortError'){st.textContent='Cancelled. Anything shown below is partial.';progress(0,1,'Cancelled.');}
+  else st.textContent='Could not finish: '+e.message+'. Public RPCs sometimes rate-limit; try again or use another RPC URL.';
+ }finally{if(run===LIVERUN){$('wgo').disabled=false;if(cb)cb.disabled=true;}}}
+var LIVECTL=null;
 $('wgo').addEventListener('click',liveCheck);
+['waddr','wkey','wrpc','wmax'].forEach(function(id){var e=$(id);if(e)e.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();if(!$('wgo').disabled)liveCheck();}});});
+(function(){var c=$('wcancel');if(c)c.addEventListener('click',function(){LIVERUN++;if(LIVECTL)LIVECTL.abort();c.disabled=true;$('wgo').disabled=false;$('wstatus').textContent='Cancelled. Anything shown below is partial.';progress(0,1,'Cancelled.');});})();
 /* deep links: #token=MINT, #wallet=ADDR (also ?token= / ?wallet=) */
 function route(){var h=location.hash.replace(/^#/,''),q=new URLSearchParams(location.search),m;
  m=h.match(/^token=([1-9A-HJ-NP-Za-km-z]{32,44})$/)||(q.get('token')&&MINT_RE.test(q.get('token'))?[0,q.get('token')]:null);if(m){openToken(m[1]);return;}

@@ -155,5 +155,74 @@ class StabilityTests(unittest.TestCase):
         self.assertEqual([c["address"] for c in cases], ["B", "A"])
 
 
+class StabilityRule50xTests(unittest.TestCase):
+    def _run(self, reserves, tvl=None, quo=None):
+        r = {"address": "M", "flags": "GAP>100x", "main_pool_tvl_usd": tvl, "main_pool_quote_side_usd": quo}
+        hist = {"M": [{"date": "2026-12-%02d" % (5 + i), "reserve": v, "gap": 10.0} for i, v in enumerate(reserves)]}
+        pvp.add_stability([r], hist)
+        return r
+
+    def test_threshold_is_50x(self):
+        self.assertEqual(pvp.UNSTABLE_RANGE_X, 50.0)
+
+    def test_swing_just_under_old_100x_is_unstable(self):
+        # USDT lookalike 6FUsoD: $12.25M -> $1.22B = 99.6x, not labelled under the old 100x rule
+        r = self._run([12252500.0, 600000000.0, 1220400000.0])
+        self.assertTrue(r["unstable"])
+        self.assertIn("UNSTABLE", r["flags"])
+        self.assertAlmostEqual(r["reserve_range_x"], 1220400000.0 / 12252500.0, places=3)
+
+    def test_boundary_50x_flagged_49x_not(self):
+        self.assertTrue(self._run([100.0, 5000.0])["unstable"])
+        self.assertFalse(self._run([100.0, 4900.0])["unstable"])
+
+    def test_zero_readings_ignored(self):
+        r = self._run([0.0, 100.0, 150.0])
+        self.assertFalse(r["unstable"])
+
+    def test_circular_tvl_is_separate_label(self):
+        # MONERO 2HeA: 1.04x range but circular TVL
+        r = self._run([710000.0, 736614.0], tvl=1.9e9, quo=100.0)
+        self.assertFalse(r["unstable"])
+        self.assertTrue(r["circular_tvl"])
+        self.assertNotIn("UNSTABLE", r["flags"])
+        self.assertIn("CIRCULAR TVL", r["flags"])
+        self.assertEqual(r["unstable_reasons"], [])
+        self.assertTrue(r["circular_reasons"])
+
+
+class ReadmeBlockTests(unittest.TestCase):
+    def _payload(self):
+        import json
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            h = f.read()
+        return json.loads(h.split('type="application/json">')[1].split("</script>")[0])
+
+    def test_block_uses_payload_figures_and_snapshot_time(self):
+        p = self._payload()
+        md = pvp.readme_findings(p)
+        self.assertTrue(md.startswith(pvp.README_START))
+        self.assertTrue(md.rstrip().endswith(pvp.README_END))
+        lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))[0]
+        self.assertIn(pvp._usd2(lk["valuation_usd"]), md)
+        self.assertIn(pvp._usd2(lk["token_side_reserve_all_pools_usd"]), md)
+        dub, utc = pvp._dubai(p["meta"]["generated"])
+        self.assertIn(dub, md)
+        self.assertIn("honest note on unstable numbers", md)
+
+    def test_update_readme_replaces_only_marked_block(self):
+        with tempfile.TemporaryDirectory() as d:
+            rp = os.path.join(d, "README.md")
+            with open(rp, "w", encoding="utf-8") as f:
+                f.write("before\n" + pvp.README_START + "\nold\n" + pvp.README_END + "\nafter\n")
+            self.assertTrue(pvp.update_readme(rp, self._payload()))
+            with open(rp, encoding="utf-8") as f:
+                t = f.read()
+            self.assertTrue(t.startswith("before\n"))
+            self.assertTrue(t.endswith("\nafter\n"))
+            self.assertNotIn("\nold\n", t)
+            self.assertFalse(pvp.update_readme(rp, self._payload()))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

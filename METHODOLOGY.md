@@ -45,8 +45,8 @@ Tokens with a valuation of at least $1M and a gap above 1,000×, most extreme fi
 
 ## Unstable numbers (added 7 Dec 2026)
 
-- **UNSTABLE**: a token's token-side liquidity (R) varied by 100× or more across the daily runs in `history/`.
-- **CIRCULAR TVL**: the main pool's TVL is at least $100k, but its other (quote) side is under 0.1% of it. That TVL is mostly the token itself, priced by the token's own price.
+- **UNSTABLE**: the largest daily reading of a token's token-side liquidity (R) is 50× or more the smallest (zero readings ignored) across the daily runs in `history/`. Changed from 100× on 8 Dec 2026: the USDT lookalike `6FUsoD…` swung 99.6× between daily runs and was not labelled, although its latest reading was far above what GeckoTerminal showed in its pools.
+- **CIRCULAR TVL**: the main pool's TVL is at least $100k, but its other (quote) side is under 0.1% of it. That TVL is mostly the token itself, priced by the token's own price. It is a separate label and does not by itself make a token UNSTABLE.
 - The case file now ranks by persistence: tokens whose gap stayed at or above 1,000× on two or more days come first, then the smallest gap seen, then today's gap. Each card shows the range (min to max) of R and the gap across days.
 - Example: the USDT lookalike `8dusx…` showed $769M of R on 6 Dec and about $6.6k on 5 and 7 Dec.
 

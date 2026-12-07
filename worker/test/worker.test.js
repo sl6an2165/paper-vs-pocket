@@ -119,8 +119,7 @@ test("big wallet: SOL and the valuable token deep in account order are priced; b
   const a = (await r.json()).links.next.action;
   // 2 SOL * $100 = $200, rich token 5e9 / 1e6 * 0.5 = $2,500 => paper about $2.7k, both present
   assert.match(a.title, /\$2\.70k on paper/);
-  assert.match(a.description, /401 tokens held/);
-  assert.match(a.description, /311 smaller ones left unpriced/);
+  assert.match(a.description, /401 held; 90 checked \(SOL and largest first\), \d+ have a CoinGecko price; 311 not checked/);
   assert.equal(cgUrls.length, 3);                                                   // 90 mints = 3 batches of 30
   for (const u of cgUrls) {
     const [path, search] = u.split("?");

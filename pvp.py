@@ -685,9 +685,10 @@ capped at the cash on the other side of the token's pools (the main pool's other
 "deep" only in the token itself from looking sellable. Tokens with no CoinGecko price count as $0 and are listed.</p>
 <p><b>Lookalike alert.</b> Tickers are folded to Latin (NFKC plus a lookalike-letter map for Cyrillic, Greek, Armenian and Cherokee) and compared with
 the canonical Solana mint CoinGecko lists for that asset in <code>/coins/list?include_platform=true</code>. A flag means "check the mint", not "this is a scam".</p>
-<p><b>Unstable numbers.</b> A token's token-side liquidity is labelled UNSTABLE when it ranged 100&times; or more across the
-daily runs recorded, and CIRCULAR TVL when its main pool's other side is under 0.1% of the reported TVL (so the pool's dollar value
-comes from the token's own price). The case file ranks tokens whose gap was 1,000&times; or more on two or more days first, then by the
+<p><b>Unstable numbers.</b> A token's token-side liquidity is labelled UNSTABLE when the largest daily reading is 50&times; or more
+the smallest (zero readings ignored) across the daily runs recorded. CIRCULAR TVL is a separate label: it applies when the main pool's TVL
+is at least $100k and its other side is under 0.1% of it (so the pool's dollar value comes from the token's own price), whatever the
+day-to-day range. A token can carry one label, both, or neither. The case file ranks tokens whose gap was 1,000&times; or more on two or more days first, then by the
 smallest gap seen, and shows the full range.</p>
 <p><b>On-chain red flags.</b> For every lookalike token and the biggest flagged gaps (up to 15 per run), we read from Solana RPC, with
 no key: the mint account (SPL Token or Token-2022) for whether <i>mint authority</i> (more supply can be created) and <i>freeze
@@ -894,6 +895,178 @@ BLINK_KEYS = ("address", "symbol", "valuation_usd", "token_side_reserve_all_pool
               "sell_1k_loss_pct_main", "sell_10k_loss_pct_main", "flags")
 
 
+README_START = "<!-- AUTO:FINDINGS START (rewritten by `make live` from the published page data; do not edit by hand) -->"
+README_END = "<!-- AUTO:FINDINGS END -->"
+SITE = "https://sl6an2165.github.io/paper-vs-pocket/"
+
+
+def _dubai(utc_str):
+    """'2026-12-07 14:41' (UTC) -> ('7 Dec 2026, 18:41 Dubai time (UTC+4)', '14:41 UTC')."""
+    from datetime import datetime as _dt, timedelta as _td
+    try:
+        x = _dt.strptime(utc_str[:16], "%Y-%m-%d %H:%M")
+    except (TypeError, ValueError):
+        return utc_str, utc_str
+    d = x + _td(hours=4)
+    return "%d %s %d, %s Dubai time (UTC+4)" % (d.day, d.strftime("%b"), d.year, d.strftime("%H:%M")), x.strftime("%H:%M") + " UTC"
+
+
+def _short_mint(a):
+    return (a[:6] + "\u2026" + a[-5:]) if a and len(a) > 12 else (a or "")
+
+
+def _scripts(letters):
+    out = []
+    for s in letters or []:
+        parts = str(s).split(" ", 2)
+        name = parts[2] if len(parts) > 2 else str(s)
+        script = name.split(" ")[0].capitalize()
+        if script not in out:
+            out.append(script)
+    return out
+
+
+def readme_findings(payload):
+    """Markdown for the README tour + 'What it found', built from the same payload the page embeds."""
+    meta = payload.get("meta") or {}
+    lk = sorted(payload.get("lookalikes") or [], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))
+    cases = payload.get("cases") or []
+    trust = payload.get("trust") or {}
+    wallets = payload.get("wallets") or []
+    dub, utc = _dubai(meta.get("generated") or "")
+    stamp = "%s / %s" % (dub, utc)
+    L = [README_START, "", "## 30-second tour (figures from the live page, snapshot %s)" % stamp, ""]
+    n = 1
+    if lk:
+        x = lk[0]
+        L.append("%d. **A token worth %s on paper with %s in its pools:** [open the card](%s#token=%s). The ticker reads as %s but is not CoinGecko's canonical %s mint. The card shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number." % (
+            n, _usd2(x.get("valuation_usd")), _usd2(x.get("token_side_reserve_all_pools_usd")), SITE, x["address"], x.get("looks_like") or "a major asset", x.get("looks_like") or "asset"))
+        n += 1
+    elif cases:
+        c = cases[0]
+        L.append("%d. **%s: %s on paper, %s in its pools:** [open the card](%s#token=%s)." % (n, c.get("symbol"), _usd2(c.get("valuation_usd")), _usd2(c.get("token_side_reserve_all_pools_usd")), SITE, c["address"]))
+        n += 1
+    if wallets:
+        w = wallets[0]
+        lab = (w.get("label") or _short_mint(w.get("owner"))).replace(" (public)", "")
+        L.append("%d. **A real wallet, paper vs pocket:** [%s](%s#wallet=%s) holds %s on paper, with about %s estimated if it sold into the pools (saved check, %s). Tick \"Exclude native SOL\" to see the rest." % (
+            n, lab, SITE, w["owner"], _usd2(w.get("paper_usd")), _usd2(w.get("pocket_usd")), _dubai(w.get("generated", ""))[0]))
+        n += 1
+    L.append("%d. **Fake \"USDT\" tickers:** [the lookalike alert](%s#lookalike) lists %d token%s whose ticker reads as a major stablecoin but whose mint is not the canonical one." % (
+        n, SITE, len(lk), "" if len(lk) == 1 else "s"))
+    L += ["", "## What it found (live page snapshot %s)" % stamp, "",
+          "The page is rebuilt from a live CoinGecko run each day, and this block is rewritten from the same data. Every number on the page links to GeckoTerminal so you can check it.", "",
+          "| Case | On paper | Token held in all its pools | What else the data shows |", "|---|---|---|---|"]
+
+    def rng(x):
+        if (x.get("days_seen") or 0) >= 2 and x.get("reserve_min") is not None:
+            s = "its pool liquidity ranged %s to %s over %d daily runs" % (_usd2(x["reserve_min"]), _usd2(x["reserve_max"]), x["days_seen"])
+            if x.get("reserve_range_x"):
+                s += " (%s)" % _xx(x["reserve_range_x"])
+            return s
+        return ""
+
+    def labels(x):
+        out = []
+        if x.get("unstable"):
+            out.append("**UNSTABLE**")
+        if x.get("circular_tvl") or "CIRCULAR TVL" in (x.get("flags") or ""):
+            out.append("**CIRCULAR TVL**")
+        return out
+
+    seen = set()
+    table = []
+    for x in lk[:2]:
+        sc = _scripts(x.get("letters"))
+        desc = "\"%s\" `%s`: reads as %s%s, not the canonical mint" % (x.get("symbol"), _short_mint(x["address"]), x.get("looks_like"), (", uses " + ", ".join(sc) + " letters") if sc else "")
+        extra = labels(x)
+        r = rng(x)
+        if r:
+            extra.append(r)
+        t = trust.get(x["address"]) or {}
+        extra += [f.rstrip(".") for f in (t.get("red_flags") or [])[:2]]
+        if x.get("gap_days_1000"):
+            extra.append("gap above 1,000\u00d7 on %d of %d days" % (x["gap_days_1000"], x.get("days_seen") or 0))
+        table.append((desc, x, extra))
+        seen.add(x["address"])
+    groups = {}
+    for c in cases:
+        if c["address"] in seen:
+            continue
+        groups.setdefault((c.get("symbol"), c.get("name")), []).append(c)
+    for (sym, name), cs in groups.items():
+        c = cs[0]
+        desc = "%s `%s`%s" % (sym, _short_mint(c["address"]), (" (an unrelated Solana token that shares the name)" if (sym or "").upper() == "MONERO" else ""))
+        if len(cs) > 1:
+            desc += "; %d other mint%s share%s this name" % (len(cs) - 1, "" if len(cs) == 2 else "s", "s" if len(cs) == 2 else "")
+        extra = labels(c)
+        for rs in (c.get("circular_reasons") or []):
+            extra.append(rs)
+        r = rng(c)
+        if r:
+            extra.append(r)
+        table.append((desc, c, extra))
+    for desc, x, extra in table:
+        basis = "FDV" if x.get("valuation_basis") == "fdv" else "market cap"
+        parts = [e.rstrip(".") for e in extra if e]
+        cell = " ".join((e + ":" if e.startswith("**") else e[0].upper() + e[1:] + ".") for e in parts)
+        L.append("| %s | **%s** (%s) | **%s** | %s |" % (desc, _usd2(x.get("valuation_usd")), basis, _usd2(x.get("token_side_reserve_all_pools_usd")), cell))
+    if trust:
+        nf = sum(1 for v in trust.values() if v.get("red_flags"))
+        mint_a = sum(1 for v in trust.values() if any("Mint authority still set" in f for f in v.get("red_flags") or []))
+        frz_a = sum(1 for v in trust.values() if any("Freeze authority still set" in f for f in v.get("red_flags") or []))
+        L += ["", "On-chain trust signals: %d lookalike and case-file tokens were checked. **%d show at least one red flag**. Mint authority still set: %d. Freeze authority still set: %d. Holder concentration comes from Solana RPC or, when it rate-limits, CoinGecko's onchain token info." % (len(trust), nf, mint_a, frz_a)]
+    for w in wallets[:1]:
+        lab = (w.get("label") or "").replace(" (public)", "")
+        sol_p, sol_k = w.get("sol_paper_usd") or 0, w.get("sol_pocket_usd") or 0
+        L += ["", "Wallet check on **%s** (`%s`, saved check %s): **%s on paper vs about %s estimated if each holding were sold into its pools (%s)**. Leave out its native SOL and it's %s on paper vs about %s. %s of its %s tokens have no CoinGecko price." % (
+            lab, w.get("owner"), _dubai(w.get("generated", ""))[0], _usd2(w.get("paper_usd")), _usd2(w.get("pocket_usd")),
+            ("%.0f%%" % w["kept_pct"]) if w.get("kept_pct") is not None else "n/a",
+            _usd2((w.get("paper_usd") or 0) - sol_p), _usd2((w.get("pocket_usd") or 0) - sol_k),
+            "{:,}".format(w.get("unpriced") or 0), "{:,}".format(w.get("mints_held") or 0))]
+    unr, circ = [], []
+    for x in lk + cases:
+        for lst, key in ((unr, "unstable"), (circ, "circular_tvl")):
+            if (x.get(key) or (key == "circular_tvl" and "CIRCULAR TVL" in (x.get("flags") or ""))) and not any(y["address"] == x["address"] for y in lst):
+                lst.append(x)
+    note = "**An honest note on unstable numbers.** "
+    def nm(x):
+        return "%s `%s`" % (x.get("symbol"), _short_mint(x["address"]))
+    if unr:
+        parts = []
+        for x in unr[:4]:
+            s = nm(x)
+            if (x.get("days_seen") or 0) >= 2 and x.get("reserve_min") is not None:
+                s += " (pool liquidity %s to %s over %d runs%s)" % (_usd2(x["reserve_min"]), _usd2(x["reserve_max"]), x["days_seen"], ", " + _xx(x["reserve_range_x"]) if x.get("reserve_range_x") else "")
+            parts.append(s)
+        note += "UNSTABLE this snapshot (largest daily reading of pool liquidity at least %d\u00d7 the smallest): %s. " % (UNSTABLE_RANGE_X, "; ".join(parts))
+    if circ:
+        note += "CIRCULAR TVL, a separate label (the main pool's TVL is priced by the token's own price): %s. " % ", ".join(nm(x) for x in circ[:5])
+    note += "CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value can swing by orders of magnitude from one day to the next. We do not hide those days: we show the range and rank the case file by gaps that held on two or more days."
+    L += ["", note]
+    L += ["", "These numbers describe public data at one moment. A gap or a red flag is a reason to look closer, not proof that anyone did anything wrong.", "", README_END]
+    return "\n".join(L)
+
+
+def update_readme(readme_path, payload):
+    """Replace the marked block in README.md. Returns True if the file changed."""
+    try:
+        with open(readme_path, encoding="utf-8") as f:
+            t = f.read()
+    except OSError:
+        return False
+    if README_START not in t or README_END not in t:
+        return False
+    a, b = t.index(README_START), t.index(README_END) + len(README_END)
+    new = t[:a] + readme_findings(payload) + t[b:]
+    if new == t:
+        return False
+    with open(readme_path, "w", encoding="utf-8") as f:
+        f.write(new)
+    return True
+
+
+
 def write_blink_data(path, rows, looks, trust_res, meta):
     """Small public JSON for the hosted Blink (Worker), published next to the page so the Worker never needs a redeploy.
 
@@ -936,16 +1109,17 @@ def load_history(history_dir, mints=None):
     return series
 
 
-UNSTABLE_RANGE_X = 100.0     # token-side liquidity that moves 100x or more between daily runs is not a stable number
+UNSTABLE_RANGE_X = 50.0      # token-side liquidity whose largest daily reading is 50x or more its smallest is not a stable number
 CIRCULAR_QUOTE_SHARE = 0.001  # main pool where the other side is under 0.1% of TVL: TVL is priced by the token itself
 
 
 def add_stability(rows, history):
-    """Mark numbers a skeptic should not lean on, using every daily run so far.
+    """Mark numbers a skeptic should not lean on, using every daily run so far. Two separate labels:
 
-    UNSTABLE: token-side liquidity ranged 100x or more across the days recorded.
+    UNSTABLE: the largest daily reading of token-side liquidity is 50x or more the smallest (zero readings ignored).
     CIRCULAR TVL: the main pool's reported TVL is almost all the token itself (its other side is under 0.1%),
-    so the pool's dollar value comes from the token's own price.
+    so the pool's dollar value comes from the token's own price. This says nothing about day-to-day movement,
+    so it does not set `unstable`; `circular_tvl` is its own field.
     """
     for r in rows:
         series = [p for p in (history or {}).get(r["address"], []) if p.get("reserve") is not None]
@@ -957,23 +1131,38 @@ def add_stability(rows, history):
         r["reserve_max"] = max(res) if res else None
         r["gap_min"] = min(gaps) if gaps else None
         r["gap_max"] = max(gaps) if gaps else None
-        reasons = []
-        if len(res) >= 2 and min(res) > 0 and max(res) / min(res) >= UNSTABLE_RANGE_X:
-            reasons.append("token-side liquidity ranged %s to %s over %d daily runs" % (
-                _usd(min(res)), _usd(max(res)), len(res)))
+        reasons, circular = [], []
+        pos = [x for x in res if x > 0]
+        ratio = (max(pos) / min(pos)) if len(pos) >= 2 else None
+        r["reserve_range_x"] = ratio
+        if ratio is not None and ratio >= UNSTABLE_RANGE_X:
+            reasons.append("token-side liquidity ranged %s to %s (%s) over %d daily runs" % (
+                _usd(min(pos)), _usd(max(pos)), _xx(ratio), len(res)))
         tvl, quo = r.get("main_pool_tvl_usd"), r.get("main_pool_quote_side_usd")
         if tvl and tvl >= 1e5 and quo is not None and quo < CIRCULAR_QUOTE_SHARE * tvl:
-            reasons.append("its main pool's %s TVL is almost all the token itself (other side %s), "
-                           "so that TVL is priced by the token's own price" % (_usd(tvl), _usd(quo)))
+            circular.append("its main pool's %s TVL is almost all the token itself (other side %s), "
+                            "so that TVL is priced by the token's own price" % (_usd(tvl), _usd(quo)))
         r["unstable"] = bool(reasons)
         r["unstable_reasons"] = reasons
+        r["circular_tvl"] = bool(circular)
+        r["circular_reasons"] = circular
         fl = [f for f in (r.get("flags") or "").split(" | ") if f]
         if len(reasons) and any("ranged" in x for x in reasons) and "UNSTABLE" not in fl:
             fl.append("UNSTABLE")
-        if any("TVL is priced" in x for x in reasons) and "CIRCULAR TVL" not in fl:
+        if circular and "CIRCULAR TVL" not in fl:
             fl.append("CIRCULAR TVL")
         r["flags"] = " | ".join(fl)
     return rows
+
+
+def _xx(v):
+    if v is None:
+        return "n/a"
+    if v >= 1e6:
+        return "%.1fM\u00d7" % (v / 1e6)
+    if v >= 1e3:
+        return "%.1fk\u00d7" % (v / 1e3)
+    return "%.1f\u00d7" % v                   # one decimal, so a 99.6x swing never reads "100x"
 
 
 def _usd(v):
@@ -982,6 +1171,24 @@ def _usd(v):
         if a >= div:
             return "$%.1f%s" % (v / div, suf)
     return "$%.2f" % v
+
+
+def _usd2(v):
+    """Same rounding as the page's usd(): 2 decimals for M/B/T, 1 for k."""
+    if v is None:
+        return "n/a"
+    a = abs(v)
+    if a >= 1e12:
+        return "$%.2fT" % (v / 1e12)
+    if a >= 1e9:
+        return "$%.2fB" % (v / 1e9)
+    if a >= 1e6:
+        return "$%.2fM" % (v / 1e6)
+    if a >= 1e3:
+        return "$%.1fk" % (v / 1e3)
+    if a >= 1 or a == 0:
+        return "$%.2f" % v
+    return "$%.3g" % v
 
 
 def pools_by_mint(pools):
@@ -1174,6 +1381,17 @@ def main(argv=None):
         page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history, trust_res)
     if site:
         write_blink_data(os.path.join(site, "blink-data.json"), rows, looks, trust_res, meta)
+        if os.path.abspath(site) == os.path.join(HERE, "docs") and modename == "live":
+            rp = os.path.join(HERE, "README.md")
+            try:
+                hp = os.path.join(site, "index.html")
+                with open(hp, encoding="utf-8") as f:
+                    hs = f.read()
+                payload = json.loads(hs.split('type="application/json">')[1].split("</script>")[0])
+                if update_readme(rp, payload):
+                    print("README.md findings block updated from the published page data.")
+            except (OSError, ValueError, IndexError) as e:
+                print("README.md not updated: %s" % e)
     if trust_res:
         nf = sum(1 for v in trust_res.values() if v.get("red_flags"))
         print("Trust signals: %d tokens checked on-chain, %d with red flags" % (len(trust_res), nf))
