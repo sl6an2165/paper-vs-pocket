@@ -1,8 +1,15 @@
 # Read-only Solana Action (Blink)
 
-**Status: code ready, hosting pending.** There are two implementations. `blink/server.py` (Python, local) and `worker/` (Cloudflare Worker, ready to deploy with the exact commands in [DEPLOY.md](DEPLOY.md)). Neither is publicly hosted yet.
+**Status: live as of 7 Dec 2026, 17:31 Dubai time (UTC+4).** The Cloudflare Worker in `worker/` hosts the public Action. The Python server in `blink/server.py` is still available for local use.
 
-`blink/server.py` is a working, spec-following [Solana Action](https://solana.com/docs/advanced/actions) that never asks anyone to sign anything. It runs locally today. To be used as a public Blink it needs a public HTTPS host, which is **not** set up yet (see "Hosting" below).
+- Action URL: https://paper-vs-pocket.paper-vs-pocket.workers.dev/api/actions/liquidity-check
+- Manifest: https://paper-vs-pocket.paper-vs-pocket.workers.dev/actions.json
+- Try it: https://dial.to/?action=solana-action:https%3A%2F%2Fpaper-vs-pocket.paper-vs-pocket.workers.dev%2Fapi%2Factions%2Fliquidity-check
+- Inspector: paste the Action URL into https://www.blinks.xyz/inspector
+
+Deploy and redeploy steps are in [DEPLOY.md](DEPLOY.md).
+
+`blink/server.py` is a working, spec-following [Solana Action](https://solana.com/docs/advanced/actions) that never asks anyone to sign anything. It runs locally. The public HTTPS host is the Worker above (GitHub Pages cannot host it, because Actions need POST).
 
 ## Endpoints
 
@@ -27,11 +34,13 @@ curl -s -X POST "localhost:8787/api/actions/liquidity-check?mint=8dusxw3ypZFFQ8C
 
 The token check works with no key, from the latest `docs/index.html` snapshot. Live lookups for other mints, and the wallet check, need `COINGECKO_DEMO_API_KEY` on the server.
 
-Tested on 5 Dec 2026 against the local server: the metadata, both POST types and the OPTIONS CORS headers.
+Tested on 5 Dec 2026 against the local server: the metadata, both POST types and the OPTIONS CORS headers. Tested on 7 Dec 2026 against the live Worker: health, metadata, USDC token POST, and a wallet POST with a public account; nothing to sign, and no secret in the response.
 
-## Hosting (not done)
+## Hosting
 
-The recommended route is the Cloudflare Worker in `worker/`: see [DEPLOY.md](DEPLOY.md). The steps below are for hosting the Python server instead.
+The public host is the Cloudflare Worker in `worker/`: see [DEPLOY.md](DEPLOY.md).
+
+The steps below are only if you want to host the Python server instead.
 
 Any small Python host or serverless function with HTTPS works. Steps:
 1. Deploy `blink/server.py` with `COINGECKO_DEMO_API_KEY` set as a server secret, and `PVP_PUBLIC_URL` pointing at the GitHub Pages site (for `icon.png`).

@@ -44,8 +44,8 @@ These numbers describe public data at one moment. A gap or a red flag is a reaso
 6. **Shareable links.** `#token=<mint>` opens a token card and `#wallet=<address>` opens a wallet result. `?section=wallet` (or `case`, `lookalike`, `gaps`, `history`) shows one section only, for embeds.
 7. **Unstable-number labels.** **UNSTABLE** means a token's pool liquidity ranged 100× or more across daily runs. **CIRCULAR TVL** means the main pool's other side is under 0.1% of its TVL. The case file ranks gaps that persist for two or more days first and shows the range.
 8. **On-chain trust signals (red flags).** For flagged, lookalike and case-file tokens (up to 15 per run), it reads the mint account from Solana RPC (SPL Token and Token-2022) to see whether the **mint authority** (more can be created) or **freeze authority** (balances can be frozen) is still set. It measures **top-holder concentration** with `getTokenLargestAccounts` ÷ supply, falling back to CoinGecko's `/tokens/{mint}/info` holder distribution when the public RPC rate-limits. It also checks **Pyth** price feeds by symbol: Pyth has no mint field, so the page only says "real USDT has a Pyth feed; this mint is not the canonical one" and never claims a feed covers a mint. Results are cached for 12 hours. The wording is "red flags", never a verdict.
-9. **Read-only Solana Action (Blink): code ready, hosting pending.** `blink/server.py` (local) and a Cloudflare Worker (`worker/`) serve a spec-compliant Action with two buttons, *Check token* and *Check my wallet*. It uses the `post` type, so nothing is ever signed. See [BLINK.md](BLINK.md).
-10. **Hosted keyless check: code ready, hosting pending.** `worker/` proxies CoinGecko with a server-side key (allow-listed paths, edge cache, 30 requests a minute per IP) and relays read-only RPC. When a Worker URL is configured, the page's wallet box needs no key. See [DEPLOY.md](DEPLOY.md).
+9. **Read-only Solana Action (Blink), live.** The Cloudflare Worker serves a spec-compliant Action with two buttons, *Check token* and *Check my wallet*. It uses the `post` type, so nothing is ever signed. Try it on [dial.to](https://dial.to/?action=solana-action:https%3A%2F%2Fpaper-vs-pocket.paper-vs-pocket.workers.dev%2Fapi%2Factions%2Fliquidity-check). `blink/server.py` still runs locally. See [BLINK.md](BLINK.md).
+10. **Hosted keyless check, live.** The Cloudflare Worker at https://paper-vs-pocket.paper-vs-pocket.workers.dev proxies CoinGecko with a server-side key (allow-listed paths, edge cache, 30 requests a minute per IP) and relays read-only RPC. The page's wallet box needs no key. See [DEPLOY.md](DEPLOY.md).
 
 | Wallet check | Shareable token card | Mobile |
 |---|---|---|
@@ -78,7 +78,7 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **Budget.** A full live run uses about 15 CoinGecko calls, and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
 
-**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
+**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
 
 ## How CoinGecko API is used
 
@@ -100,7 +100,7 @@ Attribution: "Data provided by CoinGecko" appears in the header badge, next to e
 - **Onchain wallet data.** `getBalance` and `getTokenAccountsByOwner` for both SPL Token (`Tokenkeg…`) and Token-2022 (`Tokenz…`), in base64. The account layout is decoded in Python (`wallet.py`) and in the browser (BigInt base58). Native SOL is scored as wrapped SOL.
 - **Every token is a Solana mint**, every pool is a Solana DEX pool (Raydium, Orca, Meteora, PumpSwap and others), and canonical mints are Solana platform addresses.
 - **On-chain trust signals.** `getAccountInfo` on each flagged mint, decoded byte by byte in `trust.py` (mint authority COption at 0–36, supply at 36–44, decimals at 44, freeze authority at 46–82; identical for Token-2022), plus `getTokenLargestAccounts` for top-holder concentration. Pyth Hermes (`/v2/price_feeds`) is matched by symbol only.
-- **Solana Action / Blink.** A read-only Action (`blink/server.py`, `actions.json`) that returns the result as an inline `completed` action. "Check my wallet" uses the `account` field the Blink client sends, so the user's wallet checks itself without signing anything.
+- **Solana Action / Blink.** A read-only Action, live at https://paper-vs-pocket.paper-vs-pocket.workers.dev/api/actions/liquidity-check (`blink/server.py` locally), that returns the result as an inline `completed` action. "Check my wallet" uses the `account` field the Blink client sends, so the user's wallet checks itself without signing anything.
 - No private key, seed phrase or signature is ever requested.
 
 ## Methodology (short)
@@ -115,7 +115,7 @@ wallet.py         Solana RPC reader + paper-vs-pocket scoring
 lookalike.py      Unicode skeletons + canonical-mint classification
 page.py           the self-contained public page (no external scripts or fonts)
 trust.py          on-chain red flags: mint/freeze authority, holder concentration, Pyth feed check
-worker/           Cloudflare Worker: keyless CoinGecko proxy, read-only RPC relay, Blink (DEPLOY.md)
+worker/           live Cloudflare Worker: keyless CoinGecko proxy, read-only RPC relay, Blink (DEPLOY.md)
 blink/server.py   read-only Solana Action
 docs/             GitHub Pages output (index.html, icon.png, og.png)
 history/          one CSV per daily live run

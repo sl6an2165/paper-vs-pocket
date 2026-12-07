@@ -1,5 +1,7 @@
 # Paper vs Pocket. Standard library Python 3.9+ only; nothing to install.
 PY ?= python3
+# Public Worker URL (not a secret). Daily `make live` bakes this into docs/ so the page can check wallets with no key.
+PVP_PROXY_URL ?= https://paper-vs-pocket.paper-vs-pocket.workers.dev
 
 .PHONY: demo test live wallet blink check-secrets
 
@@ -14,10 +16,10 @@ test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) pvp.py --test --out report-test
 
 live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/
-	$(PY) pvp.py --live --include-trending
+	$(PY) pvp.py --live --include-trending --proxy-url $(PVP_PROXY_URL)
 
 wallet:          ## make wallet ADDR=<solana address>  (read-only; needs COINGECKO_DEMO_API_KEY)
-	$(PY) pvp.py --live --include-trending --max-calls 80 --wallet $(ADDR)
+	$(PY) pvp.py --live --include-trending --max-calls 80 --wallet $(ADDR) --proxy-url $(PVP_PROXY_URL)
 
 blink:           ## run the read-only Solana Action locally on http://127.0.0.1:8787
 	$(PY) blink/server.py --port 8787
