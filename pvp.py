@@ -689,10 +689,11 @@ the canonical Solana mint CoinGecko lists for that asset in <code>/coins/list?in
 daily runs recorded, and CIRCULAR TVL when its main pool's other side is under 0.1% of the reported TVL (so the pool's dollar value
 comes from the token's own price). The case file ranks tokens whose gap was 1,000&times; or more on two or more days first, then by the
 smallest gap seen, and shows the full range.</p>
-<p><b>On-chain red flags.</b> For every lookalike token and the biggest flagged gaps (up to 20 per run), we read from Solana RPC, with
+<p><b>On-chain red flags.</b> For every lookalike token and the biggest flagged gaps (up to 15 per run), we read from Solana RPC, with
 no key: the mint account (SPL Token or Token-2022) for whether <i>mint authority</i> (more supply can be created) and <i>freeze
 authority</i> (holders' accounts can be frozen) are still set; <code>getTokenLargestAccounts</code> divided by supply for top-holder
-concentration, checking whether the largest account is the vault of one of the token's known pools; and Pyth's public Hermes feed list
+concentration, checking whether the largest account is the vault of one of the token's known pools (when the public RPC rate-limits that call,
+the holder count and top-10 share come from CoinGecko's <code>/onchain/networks/solana/tokens/{mint}/info</code> instead); and Pyth's public Hermes feed list
 by ticker. Pyth's list names assets, not Solana mints, so a Pyth feed is never treated as belonging to a mint. Results are cached for
 12 hours and calls are spaced out for the public RPC. These are red flags, reasons to look closer, not verdicts.</p>
 <p><b>Limits you must know about:</b></p>
