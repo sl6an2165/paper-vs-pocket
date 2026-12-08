@@ -205,10 +205,30 @@ class ReadmeBlockTests(unittest.TestCase):
         self.assertTrue(md.rstrip().endswith(pvp.README_END))
         lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))[0]
         self.assertIn(pvp._usd2(lk["valuation_usd"]), md)
-        self.assertIn(pvp._usd2(lk["token_side_reserve_all_pools_usd"]), md)
+        self.assertIn(pvp.pools_headline(lk)[0], md)
         dub, utc = pvp._dubai(p["meta"]["generated"])
         self.assertIn(dub, md)
         self.assertIn("honest note on unstable numbers", md)
+
+    def test_unstable_headline_leads_with_lowest_reading_not_latest(self):
+        mint = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
+        x = {"address": mint, "symbol": "USDT?", "looks_like": "USDT", "severity": 3, "valuation_usd": 8.27e10,
+             "valuation_basis": "fdv", "token_side_reserve_all_pools_usd": 8.4186e8, "unstable": True,
+             "reserve_min": 6588.0, "reserve_max": 8.4186e8, "days_seen": 4, "reserve_range_x": 127800.0}
+        head, sub = pvp.pools_headline(x)
+        self.assertEqual(head, "as little as $6.6k")
+        self.assertIn("range $6.6k to $841.86M over 4 daily runs, latest $841.86M", sub)
+        self.assertIn("the latest reading is the lowest", pvp.pools_headline(dict(x, token_side_reserve_all_pools_usd=6588.0))[1])
+        md = pvp.readme_findings({"meta": {"generated": "2026-12-08 12:00"}, "lookalikes": [x], "cases": []})
+        tour = [l for l in md.splitlines() if l.startswith("1. ")][0]
+        self.assertIn("with as little as $6.6k in its pools (UNSTABLE", tour)
+        self.assertLess(tour.index("$6.6k"), tour.index("$841.86M"))
+        row = [l for l in md.splitlines() if l.startswith("| \"")][0]
+        self.assertIn("| **as little as $6.6k** (range", row)
+        self.assertNotIn("| **$841.86M** |", row)
+        # stable numbers keep the latest reading as the headline
+        y = dict(x, unstable=False)
+        self.assertEqual(pvp.pools_headline(y), ("$841.86M", ""))
 
     def test_update_readme_replaces_only_marked_block(self):
         with tempfile.TemporaryDirectory() as d:

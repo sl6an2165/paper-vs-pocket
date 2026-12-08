@@ -892,7 +892,18 @@ def load_wallets(wallets_dir):
 
 
 BLINK_KEYS = ("address", "symbol", "valuation_usd", "token_side_reserve_all_pools_usd", "gap_ratio",
-              "sell_1k_loss_pct_main", "sell_10k_loss_pct_main", "flags")
+              "sell_1k_loss_pct_main", "sell_10k_loss_pct_main", "flags",
+              "unstable", "reserve_min", "reserve_max", "days_seen", "gap_min", "gap_max")
+
+
+def pools_headline(x):
+    """Headline for 'token held in its pools'. UNSTABLE numbers lead with the lowest daily reading and the range,
+    never the latest reading on its own (a single day's reading for these tokens can be off by orders of magnitude)."""
+    if x.get("unstable") and x.get("reserve_min") is not None and x.get("reserve_max"):
+        lo, last = _usd2(x["reserve_min"]), _usd2(x.get("token_side_reserve_all_pools_usd"))
+        return "as little as %s" % lo, "range %s to %s over %d daily runs, %s" % (
+            lo, _usd2(x["reserve_max"]), x.get("days_seen") or 0, "the latest reading is the lowest" if last == lo else "latest " + last)
+    return _usd2(x.get("token_side_reserve_all_pools_usd")), ""
 
 
 README_START = "<!-- AUTO:FINDINGS START (rewritten by `make live` from the published page data; do not edit by hand) -->"
@@ -939,8 +950,9 @@ def readme_findings(payload):
     n = 1
     if lk:
         x = lk[0]
-        L.append("%d. **A token worth %s on paper with %s in its pools:** [open the card](%s#token=%s). The ticker reads as %s but is not CoinGecko's canonical %s mint. The card shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number." % (
-            n, _usd2(x.get("valuation_usd")), _usd2(x.get("token_side_reserve_all_pools_usd")), SITE, x["address"], x.get("looks_like") or "a major asset", x.get("looks_like") or "asset"))
+        head, sub = pools_headline(x)
+        L.append("%d. **A token worth %s on paper with %s in its pools%s:** [open the card](%s#token=%s). The ticker reads as %s but is not CoinGecko's canonical %s mint. The card shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number." % (
+            n, _usd2(x.get("valuation_usd")), head, (" (UNSTABLE: %s)" % sub) if sub else "", SITE, x["address"], x.get("looks_like") or "a major asset", x.get("looks_like") or "asset"))
         n += 1
     elif cases:
         c = cases[0]
@@ -972,7 +984,7 @@ def readme_findings(payload):
             out.append("**UNSTABLE**")
         if x.get("circular_tvl") or "CIRCULAR TVL" in (x.get("flags") or ""):
             out.append("**CIRCULAR TVL**")
-        return out
+        return [" + ".join(out)] if out else []
 
     seen = set()
     table = []
@@ -980,6 +992,7 @@ def readme_findings(payload):
         sc = _scripts(x.get("letters"))
         desc = "\"%s\" `%s`: reads as %s%s, not the canonical mint" % (x.get("symbol"), _short_mint(x["address"]), x.get("looks_like"), (", uses " + ", ".join(sc) + " letters") if sc else "")
         extra = labels(x)
+        extra += list(x.get("circular_reasons") or [])
         r = rng(x)
         if r:
             extra.append(r)
@@ -1010,7 +1023,8 @@ def readme_findings(payload):
         basis = "FDV" if x.get("valuation_basis") == "fdv" else "market cap"
         parts = [e.rstrip(".") for e in extra if e]
         cell = " ".join((e + ":" if e.startswith("**") else e[0].upper() + e[1:] + ".") for e in parts)
-        L.append("| %s | **%s** (%s) | **%s** | %s |" % (desc, _usd2(x.get("valuation_usd")), basis, _usd2(x.get("token_side_reserve_all_pools_usd")), cell))
+        head, sub = pools_headline(x)
+        L.append("| %s | **%s** (%s) | **%s**%s | %s |" % (desc, _usd2(x.get("valuation_usd")), basis, head, (" (%s)" % sub) if sub else "", cell))
     if trust:
         nf = sum(1 for v in trust.values() if v.get("red_flags"))
         mint_a = sum(1 for v in trust.values() if any("Mint authority still set" in f for f in v.get("red_flags") or []))

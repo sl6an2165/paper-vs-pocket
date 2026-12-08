@@ -5,6 +5,7 @@
 Wallets and screeners show *price × balance* and *FDV*. Neither tells you what a sale would pay. Paper vs Pocket uses CoinGecko onchain data to compare every token's headline valuation with the token-side liquidity in **all** of its pools, estimates the cost of exiting $1k and $10k, flags tokens whose ticker imitates a major asset (USDT, USDC, SOL, JUP and others), and checks any Solana wallet read-only: *paper value vs pocket value*.
 
 - **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
+- **Demo video (under 3 minutes):** VIDEO LINK: pending upload
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
 
@@ -12,27 +13,27 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 
 <!-- AUTO:FINDINGS START (rewritten by `make live` from the published page data; do not edit by hand) -->
 
-## 30-second tour (figures from the live page, snapshot 8 Dec 2026, 10:10 Dubai time (UTC+4) / 06:10 UTC)
+## 30-second tour (figures from the live page, snapshot 8 Dec 2026, 16:44 Dubai time (UTC+4) / 12:44 UTC)
 
-1. **A token worth $97.68B on paper with $689.33M in its pools:** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD). The ticker reads as USDT but is not CoinGecko's canonical USDT mint. The card shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number.
+1. **A token worth $83.21B on paper with as little as $6.6k in its pools (UNSTABLE: range $6.6k to $769.20M over 4 daily runs, the latest reading is the lowest):** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv). The ticker reads as USDT but is not CoinGecko's canonical USDT mint. The card shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number.
 2. **A real wallet, paper vs pocket:** [toly.sol](https://sl6an2165.github.io/paper-vs-pocket/#wallet=86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY) holds $1.05M on paper, with about $159.2k estimated if it sold into the pools (saved check, 5 Dec 2026, 15:57 Dubai time (UTC+4)). Tick "Exclude native SOL" to see the rest.
 3. **Fake "USDT" tickers:** [the lookalike alert](https://sl6an2165.github.io/paper-vs-pocket/#lookalike) lists 2 tokens whose ticker reads as a major stablecoin but whose mint is not the canonical one.
 
-## What it found (live page snapshot 8 Dec 2026, 10:10 Dubai time (UTC+4) / 06:10 UTC)
+## What it found (live page snapshot 8 Dec 2026, 16:44 Dubai time (UTC+4) / 12:44 UTC)
 
 The page is rebuilt from a live CoinGecko run each day, and this block is rewritten from the same data. Every number on the page links to GeckoTerminal so you can check it.
 
 | Case | On paper | Token held in all its pools | What else the data shows |
 |---|---|---|---|
-| "ՍЅᎠТ" `6FUsoD…AuJjD`: reads as USDT, uses Armenian, Cyrillic, Cherokee letters, not the canonical mint | **$97.68B** (FDV) | **$689.33M** | **UNSTABLE**: Its pool liquidity ranged $12.25M to $1.22B over 4 daily runs (99.6×). Top 10 holders own 95.8% of supply across 158 holders (one of them may be a pool). Gap above 1,000× on 1 of 4 days. |
-| "ՍЅᎠТ" `8dusxw…3DzFv`: reads as USDT, uses Armenian, Cyrillic, Cherokee letters, not the canonical mint | **$82.75B** (FDV) | **$841.86M** | **UNSTABLE**: Its pool liquidity ranged $6.6k to $841.86M over 4 daily runs (127.8k×). Top 10 holders own 99.3% of supply across 136 holders (one of them may be a pool). Gap above 1,000× on 1 of 4 days. |
-| MONERO `2HeAfX…VtUg7` (an unrelated Solana token that shares the name); 2 other mints share this name | **$1.91B** (FDV) | **$722.0k** | **CIRCULAR TVL**: Its main pool's $1.9B TVL is almost all the token itself (other side $179.9k), so that TVL is priced by the token's own price. Its pool liquidity ranged $708.3k to $736.6k over 3 daily runs (1.0×). |
+| "ՍЅᎠТ" `8dusxw…3DzFv`: reads as USDT, uses Armenian, Cyrillic, Cherokee letters, not the canonical mint | **$83.21B** (FDV) | **as little as $6.6k** (range $6.6k to $769.20M over 4 daily runs, the latest reading is the lowest) | **UNSTABLE**: Its pool liquidity ranged $6.6k to $769.20M over 4 daily runs (116.8k×). Top 10 holders own 99.3% of supply across 136 holders (one of them may be a pool). Gap above 1,000× on 2 of 4 days. |
+| "ՍЅᎠТ" `6FUsoD…AuJjD`: reads as USDT, uses Armenian, Cyrillic, Cherokee letters, not the canonical mint | **$83.03B** (FDV) | **as little as $17.30** (range $17.30 to $1.22B over 4 daily runs, the latest reading is the lowest) | **UNSTABLE** + **CIRCULAR TVL**: Its main pool's $646.5M TVL is almost all the token itself (other side $4.26), so that TVL is priced by the token's own price. Its pool liquidity ranged $17.30 to $1.22B over 4 daily runs (70.6M×). Top 10 holders own 95.8% of supply across 158 holders (one of them may be a pool). Gap above 1,000× on 2 of 4 days. |
+| MONERO `2HeAfX…VtUg7` (an unrelated Solana token that shares the name); 1 other mint shares this name | **$1.92B** (FDV) | **$724.8k** | **CIRCULAR TVL**: Its main pool's $1.9B TVL is almost all the token itself (other side $180.7k), so that TVL is priced by the token's own price. Its pool liquidity ranged $708.3k to $736.6k over 3 daily runs (1.0×). |
 
-On-chain trust signals: 14 lookalike and case-file tokens were checked. **12 show at least one red flag**. Mint authority still set: 3. Freeze authority still set: 3. Holder concentration comes from Solana RPC or, when it rate-limits, CoinGecko's onchain token info.
+On-chain trust signals: 15 lookalike and case-file tokens were checked. **13 show at least one red flag**. Mint authority still set: 3. Freeze authority still set: 3. Holder concentration comes from Solana RPC or, when it rate-limits, CoinGecko's onchain token info.
 
 Wallet check on **toly.sol** (`86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY`, saved check 5 Dec 2026, 15:57 Dubai time (UTC+4)): **$1.05M on paper vs about $159.2k estimated if each holding were sold into its pools (15%)**. Leave out its native SOL and it's $953.5k on paper vs about $65.5k. 953 of its 1,112 tokens have no CoinGecko price.
 
-**An honest note on unstable numbers.** UNSTABLE this snapshot (largest daily reading of pool liquidity at least 50× the smallest): ՍЅᎠТ `6FUsoD…AuJjD` (pool liquidity $12.25M to $1.22B over 4 runs, 99.6×); ՍЅᎠТ `8dusxw…3DzFv` (pool liquidity $6.6k to $841.86M over 4 runs, 127.8k×). CIRCULAR TVL, a separate label (the main pool's TVL is priced by the token's own price): MONERO `2HeAfX…VtUg7`, MONERO `Fcpfwb…MvvCy`, MONERO `AWY23G…homMp`. CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value can swing by orders of magnitude from one day to the next. We do not hide those days: we show the range and rank the case file by gaps that held on two or more days.
+**An honest note on unstable numbers.** UNSTABLE this snapshot (largest daily reading of pool liquidity at least 50× the smallest): ՍЅᎠТ `8dusxw…3DzFv` (pool liquidity $6.6k to $769.20M over 4 runs, 116.8k×); ՍЅᎠТ `6FUsoD…AuJjD` (pool liquidity $17.30 to $1.22B over 4 runs, 70.6M×). CIRCULAR TVL, a separate label (the main pool's TVL is priced by the token's own price): ՍЅᎠТ `6FUsoD…AuJjD`, MONERO `2HeAfX…VtUg7`, MONERO `Asm6dQ…HrDZp`. CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value can swing by orders of magnitude from one day to the next. We do not hide those days: we show the range and rank the case file by gaps that held on two or more days.
 
 These numbers describe public data at one moment. A gap or a red flag is a reason to look closer, not proof that anyone did anything wrong.
 
@@ -64,7 +65,7 @@ git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
-make test        # 38 Python unit tests + synthetic test mode (cd worker && npm test: 10 more)
+make test        # 46 Python unit tests + synthetic test mode (cd worker && npm test: 11 more)
 ```
 
 For live data you need your own free CoinGecko Demo key ([get one here](https://www.coingecko.com/en/api/pricing)). Put it in your shell, not in a file:

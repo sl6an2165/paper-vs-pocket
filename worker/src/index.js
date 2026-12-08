@@ -222,6 +222,18 @@ async function walletCheck(env, owner, ctx) {
 }
 /* Latest published numbers, read at request time (10 min edge cache) so no redeploy is needed after the daily run.
  * 1) docs/blink-data.json (small, written by pvp.py)  2) the page's embedded JSON  3) null: the caller asks CoinGecko live. */
+// UNSTABLE numbers lead with the lowest daily reading and the range, never the latest reading alone.
+export function headline(r) {
+  const xr = (v) => (v ? Math.round(v).toLocaleString("en-US") + "x" : "n/a");
+  if (r.unstable && r.reserve_min !== null && r.reserve_min !== undefined && r.reserve_max) {
+    return {
+      pools: "as little as " + fmtUsd(r.reserve_min) + " in pools (UNSTABLE)",
+      lead: "UNSTABLE: pool liquidity ranged " + fmtUsd(r.reserve_min) + " to " + fmtUsd(r.reserve_max) + " over " + (r.days_seen || "several") + " daily runs (latest " + fmtUsd(r.token_side_reserve_all_pools_usd) + "), so no single reading is reliable. ",
+      gap: (r.gap_min && r.gap_max) ? xr(r.gap_min) + " to " + xr(r.gap_max) : xr(r.gap_ratio),
+    };
+  }
+  return { pools: fmtUsd(r.token_side_reserve_all_pools_usd) + " in pools", lead: "", gap: r.gap_ratio ? Math.round(r.gap_ratio) + "x" : "n/a" };
+}
 export function parseSnapshot(d) {
   const rows = {};
   (d.rows || []).forEach((x) => { rows[x.address] = x; });
@@ -269,9 +281,10 @@ async function tokenAction(env, mint, ctx) {
       sell_1k_loss_pct_main: R >= 1 ? (100 * 1000) / (R + 1000) : null, sell_10k_loss_pct_main: R >= 1 ? (100 * 10000) / (R + 10000) : null };
     src = "live CoinGecko data";
   }
-  const title = (r.symbol || mint.slice(0, 6)) + ": " + fmtUsd(r.valuation_usd) + " on paper, " + fmtUsd(r.token_side_reserve_all_pools_usd) + " in pools";
+  const h = headline(r);
+  const title = (r.symbol || mint.slice(0, 6)) + ": " + fmtUsd(r.valuation_usd) + " on paper, " + h.pools;
   const pc = (x) => (x === null || x === undefined ? "n/a" : x.toFixed(2) + "%");
-  let desc = "Gap " + (r.gap_ratio ? Math.round(r.gap_ratio) + "x" : "n/a") + ". Estimated loss selling $1k: " + pc(r.sell_1k_loss_pct_main) + "; selling $10k: " + pc(r.sell_10k_loss_pct_main) + "." + NOTE + " (" + src + ")";
+  let desc = h.lead + "Gap " + h.gap + ". Estimated loss selling $1k: " + pc(r.sell_1k_loss_pct_main) + "; selling $10k: " + pc(r.sell_10k_loss_pct_main) + "." + NOTE + " (" + src + ")";
   const t = snap.trust[mint];
   if (t && (t.red_flags || []).length) desc = "On-chain red flags: " + t.red_flags.join(" ") + " " + desc;
   if (r.flags) desc = "Flags: " + r.flags + ". " + desc;

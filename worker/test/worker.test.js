@@ -1,7 +1,7 @@
 // Offline tests: run with `node --test test/` (no key, no network; fetch is mocked).
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { allowedCgPath, allowedRpc, takeToken, scoreWallet, b58, fmtUsd, prioritizeMints, parseSnapshot } from "../src/index.js";
+import worker, { allowedCgPath, allowedRpc, takeToken, scoreWallet, b58, fmtUsd, prioritizeMints, parseSnapshot, headline } from "../src/index.js";
 
 const M = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv";
 const TOLY = "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY";
@@ -155,4 +155,18 @@ test("Blink freshness: reads docs/blink-data.json first, then the page, then goe
   assert.match(a.title, /LIVE: \$2\.00M on paper/);
   assert.match(a.description, /live CoinGecko data/);
   assert.equal(parseSnapshot({ rows: [], meta: { generated: "x" } }).when, "x");
+});
+
+test("UNSTABLE tokens lead with the lowest reading and the range, not the latest reading", async () => {
+  const h = headline({ unstable: true, reserve_min: 6600, reserve_max: 8.4186e8, days_seen: 4, token_side_reserve_all_pools_usd: 8.4186e8, gap_ratio: 98, gap_min: 98, gap_max: 1.3e7 });
+  assert.equal(h.pools, "as little as $6.60k in pools (UNSTABLE)");
+  assert.match(h.lead, /ranged \$6\.60k to \$841\.86M over 4 daily runs \(latest \$841\.86M\)/);
+  assert.equal(h.gap, "98x to 13,000,000x");
+  assert.equal(headline({ token_side_reserve_all_pools_usd: 5e6, gap_ratio: 20 }).pools, "$5.00M in pools");
+  const env = { SITE_URL: SITE };
+  const payload = JSON.stringify({ generated: "2026-12-08 12:00", rows: [{ address: M, symbol: "USDT", valuation_usd: 8.3e10, token_side_reserve_all_pools_usd: 8.4186e8, unstable: true, reserve_min: 6600, reserve_max: 8.4186e8, days_seen: 4, gap_ratio: 98, gap_min: 98, gap_max: 1.3e7 }] });
+  globalThis.fetch = async () => new Response(payload);
+  const j = await (await worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + M, { method: "POST", body: "{}" }), env, {})).json();
+  assert.match(j.links.next.action.title, /as little as \$6\.60k in pools \(UNSTABLE\)/);
+  assert.doesNotMatch(j.links.next.action.title, /841/);
 });

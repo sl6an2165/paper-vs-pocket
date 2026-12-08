@@ -90,11 +90,21 @@ def token_result(mint):
             return None, "CoinGecko has no onchain data for this mint."
         r = pvp.build_rows(t, p)[0]
         src = "live CoinGecko data"
-    title = "%s: %s on paper, %s in pools" % (r.get("symbol") or mint[:6], fmt_usd(r.get("valuation_usd")),
-                                            fmt_usd(r.get("token_side_reserve_all_pools_usd")))
+    lead = ""
     gap = r.get("gap_ratio")
-    desc = ("Gap %s. Estimated loss selling $1k: %s; selling $10k: %s.%s (%s)" % (
-        ("%.0fx" % gap) if gap else "n/a",
+    gap_s = ("%.0fx" % gap) if gap else "n/a"
+    if r.get("unstable") and r.get("reserve_min") is not None and r.get("reserve_max"):
+        # UNSTABLE numbers lead with the lowest daily reading and the range, never the latest reading alone.
+        pools = "as little as %s in pools (UNSTABLE)" % fmt_usd(r["reserve_min"])
+        lead = "UNSTABLE: pool liquidity ranged %s to %s over %s daily runs (latest %s), so no single reading is reliable. " % (
+            fmt_usd(r["reserve_min"]), fmt_usd(r["reserve_max"]), r.get("days_seen") or "several", fmt_usd(r.get("token_side_reserve_all_pools_usd")))
+        if r.get("gap_min") and r.get("gap_max"):
+            gap_s = "{:,.0f}x to {:,.0f}x".format(r["gap_min"], r["gap_max"])
+    else:
+        pools = "%s in pools" % fmt_usd(r.get("token_side_reserve_all_pools_usd"))
+    title = "%s: %s on paper, %s" % (r.get("symbol") or mint[:6], fmt_usd(r.get("valuation_usd")), pools)
+    desc = lead + ("Gap %s. Estimated loss selling $1k: %s; selling $10k: %s.%s (%s)" % (
+        gap_s,
         ("%.2f%%" % r["sell_1k_loss_pct_main"]) if r.get("sell_1k_loss_pct_main") is not None else "n/a",
         ("%.2f%%" % r["sell_10k_loss_pct_main"]) if r.get("sell_10k_loss_pct_main") is not None else "n/a",
         NOTE, src))
