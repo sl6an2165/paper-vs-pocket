@@ -58,6 +58,61 @@ Checked for flagged, lookalike and case-file tokens (up to 15 per run, cached 12
 - **Top-1 holder ≥ 20% or top-10 ≥ 80% of supply.** One of these accounts may be a liquidity pool.
 - **Pyth**: Pyth price-feed metadata has no mint address, so feeds are matched by symbol. For a lookalike or non-canonical mint the page says the real asset has a Pyth feed and that the feed does not describe this mint.
 
+## Liquidity trust meter
+
+A rule-based 0–100 data-quality score, built only from checks the tool already makes. It is not a verdict, a prediction or a
+recommendation, and a high score is not a reason to buy anything. **Educational, not investment advice.** The page, the README findings block, the Blink
+(Python server and Cloudflare Worker) and the wallet check all show the same score, from one rule table (`trustmeter.py`; a JavaScript twin in
+`worker/src/trustmeter.js` is pinned to it by `tests/trust_meter_cases.json`).
+
+**How it is calculated.** Start at 100. Subtract the points below for each flag that applies. Clamp to 0–100. Every card lists the flags that moved the score and by how
+many points, with a plain-English chip coloured red, amber or green (each chip also carries a symbol and the number, so colour is never the only signal).
+
+| Rule | Points |
+|---|---|
+| Lookalike of a major token | −35 |
+| Pool liquidity not counted | −50 |
+| Pool value is circular | −20 |
+| Liquidity swings wildly | −20 |
+| Paired with another lookalike | −10 |
+| Top pool is mostly the other token | −10 |
+| Mint authority still set | −10 |
+| Freeze authority still set | −10 |
+| Concentrated-liquidity pool | −5 |
+| Valuation 100,000×+ the money in pools | −30 |
+| Valuation 1,000×+ the money in pools | −20 |
+| Valuation 100×+ the money in pools | −10 |
+| Selling $10k loses 50%+ | −20 |
+| Selling $10k loses 10%+ | −10 |
+| Mint authority revoked | 0 (shown as a green check) |
+| No freeze authority | 0 (shown as a green check) |
+| Valuation under 100× the pools | 0 (shown as a green check) |
+| Selling $10k loses under 10% | 0 (shown as a green check) |
+
+Bands: 80–100 Higher; 50–79 Mixed; 25–49 Low; 0–24 Very low.
+
+Only the largest valuation-gap tier and the largest exit-cost tier apply. Mint and freeze rows appear only for tokens we read on-chain (every lookalike and the biggest flagged
+gaps, up to 15 per run); other tokens are scored on pool data only and the card says so. Established issuers (for example Circle for USDC) keep mint and freeze authority by design,
+so a deduction there is a data-quality note, not an accusation.
+
+**Hard cap.** A lookalike or impostor mint (ticker reads as a major asset, mint is not the one CoinGecko lists) can never score above 24, which is inside the red band, however much liquidity it shows.
+
+**Liquidity only earns credit when it can be trusted.** The valuation-gap and exit-cost rows are only used when pool liquidity is credited. It is *not* credited, and one flat
+"Pool liquidity not counted" deduction replaces those rows, when any of these is true:
+
+1. the mint is a lookalike;
+2. the other side of its main pool is another lookalike (that side is not money a seller could receive);
+3. the main pool's TVL is circular (CIRCULAR TVL);
+4. the other side of its main pool is not a real asset (SOL, USDC, USDT, or any Solana token CoinGecko lists in `/coins/list?include_platform=true`) *and* that pool holds at least half of the token's token-side liquidity across all pools (if that share is unknown, it is treated as holding most of it).
+
+Because of this, a fake token with $500M of apparent liquidity scores below a genuine token with little (`tests/test_trustmeter.py` pins this case).
+
+**Not scored.** A token whose pool partner is unknown (and that has no lookalike or circular flag), or for which nothing could be measured, shows "Not scored". A missing score is never shown as 100.
+The Blink only scores tokens that are in the latest published snapshot; its live fallback for other mints does not show a score.
+
+**What it is not.** It does not look at holders, team, audits, social signals or price direction, and the thresholds are the author's arbitrary starting points, not industry standards.
+A low score means "check the mint and the pools before relying on any number here", not "this is a scam".
+
 ## Which holdings get priced first (wallet check)
 
 CoinGecko prices at most 30 tokens per call, and a big wallet can hold over a thousand mostly worthless airdrops. So the wallet check prices native SOL first (scored as wrapped SOL), then the mints with the largest raw balances, until its limit (Python 1,500; the page 600 through the hosted proxy; the Blink 300). Raw balance is a heuristic: it ignores decimals and price. On toly.sol's 1,114 tokens the 150 largest balances held 86% of the value from a full check, and the 300 largest 90%. Holdings past the limit are listed as "not priced (limit)" and counted as $0, so the totals can only be understated. Before 7 Dec 2026 the cut was made in account order, which dropped native SOL and most of the value of long wallets.

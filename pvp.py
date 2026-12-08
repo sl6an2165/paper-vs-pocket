@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 
 import lookalike
 import trust
+import trustmeter
 import page
 import wallet
 
@@ -701,6 +702,19 @@ concentration, checking whether the largest account is the vault of one of the t
 the holder count and top-10 share come from CoinGecko's <code>/onchain/networks/solana/tokens/{mint}/info</code> instead); and Pyth's public Hermes feed list
 by ticker. Pyth's list names assets, not Solana mints, so a Pyth feed is never treated as belonging to a mint. Results are cached for
 12 hours and calls are spaced out for the public RPC. These are red flags, reasons to look closer, not verdicts.</p>
+<p><b id="trustmeter">Liquidity trust meter.</b> A rule-based 0&ndash;100 data-quality score built only from the checks above: start at 100, subtract the
+points below for each flag that applies, clamp to 0&ndash;100. The card shows which flags moved the score and by how much. It is not a verdict
+and not a prediction, and a high score is not a recommendation. <b>Educational, not investment advice.</b></p>
+<ul>
+<li><b>A lookalike or impostor mint is hard-capped inside the red band</b> (at most __CAP__), however much liquidity it shows.</li>
+<li><b>Liquidity only earns credit when it can be trusted.</b> It earns none (the valuation-gap and exit-cost checks are replaced by one flat
+deduction) when the mint is a lookalike, when the other side of its main pool is another lookalike, when that pool's TVL is circular, or when the other side is
+not a real asset (SOL, USDC, USDT or a Solana token CoinGecko lists) while that pool holds at least half of the token's liquidity.</li>
+<li>Mint and freeze checks only exist for the tokens we read on-chain (lookalikes and the biggest flagged gaps); others are scored on pool data only and the card says so.
+Established issuers keep these authorities by design.</li>
+<li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100.</li>
+</ul>
+__TRUSTRULES__
 <p><b>Limits you must know about:</b></p>
 <ul>
 <li>Pool fees, network fees, MEV and later price moves are ignored, so real losses are usually higher than shown.</li>
@@ -711,7 +725,7 @@ by ticker. Pyth's list names assets, not Solana mints, so a Pyth feed is never t
 <li>Flag thresholds (gap above __GAP__x, 10k loss above __LOSS__%, pool TVL under $__THIN__, liquidity down more than __DROP__% since the last snapshot) are arbitrary starting points chosen by the author, not industry standards.</li>
 </ul>
 <p>This page describes data. It is not advice and does not tell anyone to buy, sell or hold anything.</p>
-"""
+""".replace("__CAP__", str(trustmeter.LOOKALIKE_CAP)).replace("__TRUSTRULES__", trustmeter.rules_html())
 
 
 def json_for_html(obj):
@@ -792,14 +806,17 @@ LOOKALIKE_SEARCH_SYMBOLS = ("USDT", "USDC")
 COINS_LIST_TTL_S = 7 * 24 * 3600
 
 
-def scan_lookalikes(api, rows, tokens, pools, search=True):
-    """Return (lookalike_rows, canonical). Each lookalike row is a screener row plus why it was flagged."""
+def scan_lookalikes(api, rows, tokens, pools, search=True, listed_out=None):
+    """Return (lookalike_rows, canonical). Each lookalike row is a screener row plus why it was flagged.
+    If `listed_out` is a set it is filled with every Solana mint CoinGecko lists (used to tell a real asset from an unknown one)."""
     try:
         coins = api.get("/coins/list", {"include_platform": "true"}, ttl=COINS_LIST_TTL_S)
     except PvpError as e:
         print("Lookalike scan: coin list unavailable (%s); using built-in canonical mints." % e)
         coins = []
     canonical, listed = lookalike.canonical_from_coins_list(coins)
+    if listed_out is not None:
+        listed_out.update(listed)
     known = {r["address"]: r for r in rows}
     extra_mints = []
     if search:
@@ -897,7 +914,9 @@ def load_wallets(wallets_dir):
 
 BLINK_KEYS = ("address", "symbol", "valuation_usd", "token_side_reserve_all_pools_usd", "gap_ratio",
               "sell_1k_loss_pct_main", "sell_10k_loss_pct_main", "flags",
-              "unstable", "reserve_min", "reserve_max", "days_seen", "gap_min", "gap_max")
+              "unstable", "reserve_min", "reserve_max", "days_seen", "gap_min", "gap_max",
+              # inputs of the liquidity trust meter (trustmeter.py)
+              "circular_tvl", "main_pool_other_real", "main_pool_other_is_lookalike", "main_pool_token_side_usd")
 
 
 def pools_headline(x):
@@ -941,6 +960,20 @@ def _scripts(letters):
     return out
 
 
+def trust_phrase(payload, x):
+    """'Liquidity trust meter (0/100, Very low)' for the README tour; the same score the page and the Blink show."""
+    s = trustmeter.score_for(payload, x)
+    return ("Liquidity trust meter (%d/100, %s)" % (s["score"], s["band"])) if s["scored"] else "Liquidity trust meter (not scored)"
+
+
+def trust_cell(payload, x):
+    s = trustmeter.score_for(payload, x)
+    if not s["scored"]:
+        return ""
+    moved = "; ".join("%s %s%d" % (i["label"].lower(), trustmeter.MINUS, -i["points"]) for i in s["items"] if i["points"] < 0)
+    return "**Liquidity trust %d/100 (%s)**%s." % (s["score"], s["band"], (": " + moved) if moved else "")
+
+
 def readme_findings(payload):
     """Markdown for the README tour + 'What it found', built from the same payload the page embeds."""
     meta = payload.get("meta") or {}
@@ -955,8 +988,9 @@ def readme_findings(payload):
     if lk:
         x = lk[0]
         head, sub = pools_headline(x)
-        L.append("%d. **A token worth %s on paper with %s in its pools%s:** [open the card](%s#token=%s). The ticker reads as %s but is not CoinGecko's canonical %s mint. The card shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number." % (
-            n, _usd2(x.get("valuation_usd")), head, (" (UNSTABLE: %s)" % sub) if sub else "", SITE, x["address"], x.get("looks_like") or "a major asset", x.get("looks_like") or "asset"))
+        L.append("%d. **A token worth %s on paper with %s in its pools%s:** [open the card](%s#token=%s). The ticker reads as %s but is not CoinGecko's canonical %s mint. The card leads with its %s, then shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number." % (
+            n, _usd2(x.get("valuation_usd")), head, (" (UNSTABLE: %s)" % sub) if sub else "", SITE, x["address"], x.get("looks_like") or "a major asset", x.get("looks_like") or "asset",
+            trust_phrase(payload, x)))
         n += 1
     elif cases:
         c = cases[0]
@@ -1027,8 +1061,12 @@ def readme_findings(payload):
         basis = "FDV" if x.get("valuation_basis") == "fdv" else "market cap"
         parts = [e.rstrip(".") for e in extra if e]
         cell = " ".join((e + ":" if e.startswith("**") else e[0].upper() + e[1:] + ".") for e in parts)
+        tp = trust_cell(payload, x)
+        if tp:
+            cell = tp + (" " + cell if cell else "")
         head, sub = pools_headline(x)
         L.append("| %s | **%s** (%s) | **%s**%s | %s |" % (desc, _usd2(x.get("valuation_usd")), basis, head, (" (%s)" % sub) if sub else "", cell))
+    L += ["", "Liquidity trust is a rule-based 0\u2013100 data-quality score (100 minus listed deductions; lookalike mints are capped inside the red band; liquidity earns no credit next to another lookalike, a circular TVL or an unknown asset). The points table is in [METHODOLOGY.md](METHODOLOGY.md#liquidity-trust-meter). %s" % trustmeter.DISCLAIMER]
     if trust:
         nf = sum(1 for v in trust.values() if v.get("red_flags"))
         mint_a = sum(1 for v in trust.values() if any("Mint authority still set" in f for f in v.get("red_flags") or []))
@@ -1094,7 +1132,10 @@ def write_blink_data(path, rows, looks, trust_res, meta):
     data = {"generated": meta.get("generated", ""),
             "rows": [slim(r) for r in rows],
             "lookalikes": [slim(r) for r in looks],
-            "trust": {m: {"red_flags": v.get("red_flags") or []} for m, v in (trust_res or {}).items() if v.get("red_flags")}}
+            "trust": {m: {"red_flags": v.get("red_flags") or [], "mint_authority_set": v.get("mint_authority_set"),
+                          "freeze_authority_set": v.get("freeze_authority_set")}
+                      for m, v in (trust_res or {}).items()
+                      if v.get("red_flags") or v.get("mint_authority_set") is not None or v.get("freeze_authority_set") is not None}}
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"), default=str)
 
@@ -1183,6 +1224,22 @@ def mark_other_side_lookalike(rows, looks):
     for r in rows:
         o = r.get("main_pool_other_mint") or ""
         r["main_pool_other_is_lookalike"] = bool(o and o != r.get("address") and o in lk)
+    return rows
+
+
+def mark_other_side_real(rows, looks, real_mints, have_list=True):
+    """Set `main_pool_other_real`: True when the other token in the main pool is a real asset (SOL, USDC, USDT or a Solana
+    token CoinGecko lists) and is not itself a lookalike; False when it is not; None when the pool's other side is unknown.
+    The liquidity trust meter only credits liquidity when this is True (see trustmeter.py)."""
+    lk = {x["address"] for x in looks or []}
+    for r in rows:
+        o = r.get("main_pool_other_mint") or ""
+        if not o:
+            r["main_pool_other_real"] = None
+        elif o in real_mints and o not in lk and o != r.get("address"):
+            r["main_pool_other_real"] = True
+        else:
+            r["main_pool_other_real"] = False if (have_list or o in lk or o == r.get("address")) else None
     return rows
 
 
@@ -1340,10 +1397,11 @@ def main(argv=None):
             raise PvpError("No tokens found in the pool lists.")
         tokens, pools = fetch_token_batches(api, mints)
         rows = build_rows(tokens, pools, previous)
+        listed_mints = set()
         if args.no_lookalike:
             looks, canonical = [], dict(lookalike.FALLBACK_CANONICAL)
         else:
-            looks, canonical = scan_lookalikes(api, rows, tokens, pools, search=not args.test)
+            looks, canonical = scan_lookalikes(api, rows, tokens, pools, search=not args.test, listed_out=listed_mints)
         trust_res = {}
         if not args.no_trust and modename != "test":
             trust_offline = modename == "demo" and not args.trust_online
@@ -1395,6 +1453,7 @@ def main(argv=None):
     add_stability(rows, history)
     add_stability(looks, history)
     mark_other_side_lookalike(rows + [x for x in looks if x.get("_extra")], looks)
+    mark_other_side_real(rows + [x for x in looks if x.get("_extra")], looks, set(listed_mints) | set(canonical.values()), have_list=bool(listed_mints))
     days = sorted({p["date"] for ser in history.values() for p in ser})
     method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))

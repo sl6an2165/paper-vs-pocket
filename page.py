@@ -1,6 +1,7 @@
 """Public page for Paper vs Pocket (self-contained HTML: no external scripts, fonts or images)."""
 import html
 import json
+import os
 from datetime import datetime, timezone
 
 ATTRIBUTION_URL = "https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral"
@@ -28,13 +29,18 @@ def clean_rows(rows, keys=None):
     return out
 
 
-def annotate_other_side(payload):
-    """Add `main_pool_other_mint` / `main_pool_other_is_lookalike` to every payload row, case and lookalike.
+def annotate_other_side(payload, real_mints=None):
+    """Add `main_pool_other_mint` / `main_pool_other_is_lookalike` / `main_pool_other_real` to every payload row, case and lookalike.
 
     Live runs store the other mint of the main pool. Older snapshots don't, so it is inferred when another analysed
     token names the same main pool (a pool has two sides). The other side counts as a lookalike when that mint is on
-    the lookalike list."""
+    the lookalike list. It counts as a real asset (`main_pool_other_real`) when it is a canonical mint or in `real_mints`
+    (every Solana mint CoinGecko lists) and is not a lookalike. Without a list of real mints, an other side that is not a
+    canonical mint is unknown (None), never guessed."""
     lk = {x.get("address") for x in payload.get("lookalikes") or []}
+    canon = set(((payload.get("meta") or {}).get("canonical") or {}).values())
+    have_list = bool(real_mints)
+    real = set(real_mints or ()) | canon
     groups = [payload.get("rows") or [], payload.get("lookalikes") or [], payload.get("cases") or []]
     by_pool = {}
     for g in groups:
@@ -55,6 +61,22 @@ def annotate_other_side(payload):
                     o = others.pop()
             r["main_pool_other_mint"] = o
             r["main_pool_other_is_lookalike"] = bool(o and o != r.get("address") and o in lk)
+            if r.get("main_pool_other_real") is None:
+                if not o:
+                    r["main_pool_other_real"] = None
+                elif o != r.get("address") and o in real and o not in lk:
+                    r["main_pool_other_real"] = True
+                elif o in lk or o == r.get("address") or have_list:
+                    r["main_pool_other_real"] = False
+                else:
+                    r["main_pool_other_real"] = None
+
+
+def real_mints_from_coins_list(coins):
+    """Every Solana mint CoinGecko lists (plus the canonical mints), from a /coins/list?include_platform=true response."""
+    import lookalike
+    canonical, listed = lookalike.canonical_from_coins_list(coins)
+    return set(listed) | set(canonical.values())
 
 
 def pick_cases(rows, lookalikes, n=3):
@@ -83,7 +105,8 @@ def pick_cases(rows, lookalikes, n=3):
             "main_pool_quote_side_usd", "volume_24h_usd", "buys_24h", "sells_24h", "sell_10k_loss_pct_main",
             "sell_1k_loss_pct_main", "pool_age_days", "flags", "price_usd", "days_seen", "gap_days_1000",
             "reserve_min", "reserve_max", "gap_min", "gap_max", "unstable", "unstable_reasons",
-            "circular_tvl", "circular_reasons", "reserve_range_x", "main_pool_other_mint", "main_pool_other_is_lookalike")}
+            "circular_tvl", "circular_reasons", "reserve_range_x", "main_pool_other_mint", "main_pool_other_is_lookalike",
+            "main_pool_other_real")}
         if r["address"] in look:
             c["lookalike"] = look[r["address"]]
         cases.append(c)
@@ -103,11 +126,24 @@ def write_page(path, rows, summary, meta, method_html, disclaimer, lookalikes=()
     for x in payload["lookalikes"]:
         x.pop("_extra", None)
     annotate_other_side(payload)
-    out = (TEMPLATE.replace("__DISCLAIMER__", html.escape(disclaimer))
-           .replace("__ATTR__", ATTRIBUTION_URL).replace("__GT__", GT_URL).replace("__METHOD__", method_html)
-           .replace("__GENERATED__", html.escape(generated)).replace("__SITE__", SITE_URL).replace("__PAYLOAD__", json_for_html(payload)))
+    out = render(payload, method_html, disclaimer, generated)
     with open(path, "w", encoding="utf-8") as f:
         f.write(out)
+
+
+def trust_js():
+    """The liquidity trust scorer for the page: worker/src/trustmeter.js (the Worker's ES module) without its `export`s."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "worker", "src", "trustmeter.js"), encoding="utf-8") as f:
+        return f.read().replace("export ", "")
+
+
+def render(payload, method_html, disclaimer, generated):
+    """The page HTML for an (annotated) payload. Shared by pvp.py and rerender.py."""
+    return (TEMPLATE.replace("__TRUSTJS__", trust_js()).replace("__DISCLAIMER__", html.escape(disclaimer))
+            .replace("__ATTR__", ATTRIBUTION_URL).replace("__GT__", GT_URL).replace("__METHOD__", method_html)
+            .replace("__GENERATED__", html.escape(generated)).replace("__SITE__", SITE_URL)
+            .replace("__PAYLOAD__", json_for_html(payload)))
 
 
 def _clean_trust(trust):
@@ -293,6 +329,33 @@ details.discmore div{margin-top:4px}
  .rt tr.mopen td.msum{border-bottom:1px dashed var(--line);margin-bottom:4px}
  .rt td.mtoggle{display:block;color:var(--link);font-weight:600;font-size:13px;cursor:pointer;padding:4px 0}.rt td.mtoggle:before{content:none}
  .rt tr:not(.mopen) td.mx{display:none}}
+
+/* liquidity trust meter */
+.tm{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#f8fafc}
+.tm.tm-red{border-color:#fecaca;background:#fff7f7}.tm.tm-amber{border-color:#fed7aa;background:#fffaf3}.tm.tm-green{border-color:#bbf7d0;background:#f4fdf8}.tm.tm-grey{background:#f8fafc}
+.tmhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.tmtitle{font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:#334155;font-weight:700}
+.tmscore{display:flex;align-items:baseline;gap:4px}.tmscore b{font-size:30px;line-height:1;letter-spacing:-.8px}.tmscore small{color:var(--mut);font-size:13px}
+.tmband{margin-left:6px;font-weight:700;font-size:14px;padding:1px 9px;border-radius:999px;border:1.5px solid currentColor}
+.tm-red .tmband,.tm-red .tmscore b{color:var(--bad)}.tm-amber .tmband,.tm-amber .tmscore b{color:var(--warn)}.tm-green .tmband,.tm-green .tmscore b{color:#15803d}.tm-grey .tmband{color:#475569}
+.tmbar{position:relative;height:10px;border-radius:999px;background:#e2e8f0;margin:8px 0 4px;overflow:hidden}
+.tmbar i{display:block;height:100%;border-radius:999px;min-width:3px}
+.tm-red .tmbar i{background:repeating-linear-gradient(135deg,#dc2626 0 6px,#ef4444 6px 12px)}.tm-amber .tmbar i{background:#d97706}.tm-green .tmbar i{background:#16a34a}
+.tmbar b{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.9}
+.tmscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin:0 0 6px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.tchip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12.5px;line-height:1.3;border:1.5px solid;cursor:help}
+.tchip.red{background:var(--badbg);color:var(--bad);border-color:#fca5a5}.tchip.amber{background:var(--warnbg);color:#9a3412;border-color:#fdba74}.tchip.green{background:var(--okbg);color:#166534;border-color:#86efac}
+.tchip:focus{outline:2px solid var(--link);outline-offset:1px}
+.tmdisc{font-size:12px;color:#475569;margin:6px 0 0;font-weight:600}
+.tm details{border:0;background:none;padding:0;margin:6px 0 0}.tm details summary{font-size:13px;color:var(--link);font-weight:600}
+table.tmtbl{width:100%;font-size:13px;margin-top:6px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+table.tmtbl td{padding:5px 8px;white-space:normal;text-align:left;vertical-align:top}table.tmtbl td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+table.tmtbl tr.tot td{background:#f1f5f9;font-weight:800}
+table.tmtbl small{display:block;color:var(--mut);font-size:12px}
+.tmini{display:inline-block;font-weight:700;font-size:12.5px;border-radius:8px;padding:2px 8px;border:1.5px solid;white-space:nowrap}
+.tmini.red{color:var(--bad);background:var(--badbg);border-color:#fca5a5}.tmini.amber{color:#9a3412;background:var(--warnbg);border-color:#fdba74}.tmini.green{color:#166534;background:var(--okbg);border-color:#86efac}.tmini.grey{color:#475569;background:#f1f5f9;border-color:#cbd5e1}
+@media (max-width:700px){.tchip{padding:6px 11px;font-size:13px}.tmscore b{font-size:26px}.tm{padding:10px}.rt td .tchips{margin:2px 0}}
 </style></head><body>
 <header class="top"><div class="wrapw">
 <h1>Paper vs Pocket</h1>
@@ -375,6 +438,8 @@ var MINT_RE=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 function $(id){return document.getElementById(id);}
 function el(t,txt,cls){var e=document.createElement(t);if(txt!==undefined&&txt!==null)e.textContent=txt;if(cls)e.className=cls;return e;}
 function nz(v){return v===null||v===undefined||v==='';}
+/* liquidity trust scorer: inlined from worker/src/trustmeter.js (same file the Worker uses) */
+__TRUSTJS__
 // UNSTABLE numbers lead with the lowest daily reading and the range, never the latest reading alone.
 function unst(r){return !!(r&&r.unstable&&!nz(r.reserve_min)&&!nz(r.reserve_max));}
 function poolsTxt(r){return unst(r)?'as little as '+usd(r.reserve_min):usd(r.token_side_reserve_all_pools_usd);}
@@ -463,11 +528,49 @@ function tipAway(){if(FLAGTIP){FLAGTIP.remove();FLAGTIP=null;}document.removeEve
 function tipEsc(e){if(e.key==='Escape')tipAway();}
 function flagsCell(td,v){(v?v.split(' | '):[]).forEach(function(f){td.appendChild(flagChip(f));});}
 Array.prototype.forEach.call(document.querySelectorAll('.legendbox'),function(b){b.appendChild(legendBox());});
+
+/* liquidity trust meter UI */
+var LKSET={};LK.forEach(function(x){LKSET[x.address]=1;});
+var ROWBY={};rows.forEach(function(r){ROWBY[r.address]=r;});LK.forEach(function(r){if(!ROWBY[r.address])ROWBY[r.address]=r;});
+function trustFor(r){return trustScore(r,TRUST[r.address],!!LKSET[r.address]);}
+var TMGLYPH={red:'\u2715',amber:'\u25B2',green:'\u2713'},TMWORD={red:'Red flag',amber:'Caution',green:'Check passed'};
+function tmHelp(it){return (it.flag?flagHelp(it.flag):it.help)+(it.detail?' Here: '+it.detail+'.':'');}
+function tmChip(it){var h=tmHelp(it);var s=el('span',TMGLYPH[it.level]+' '+it.label+(it.points?' \u2212'+(-it.points):''),'tchip '+it.level);
+ s.title=h;s.setAttribute('tabindex','0');s.setAttribute('role','button');
+ s.setAttribute('aria-label',TMWORD[it.level]+': '+it.label+(it.points?', '+(-it.points)+' points deducted':', no points deducted')+'. '+h+' (tap for details)');
+ s.addEventListener('click',function(e){e.stopPropagation();showFlagTip(s,it.label,h);});
+ s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();showFlagTip(s,it.label,h);}});return s;}
+function tmTop(res,n){var neg=res.items.filter(function(i){return i.points<0;});return (neg.length?neg:res.items).slice(0,n);}
+function tmChips(res,n){var d=el('div',undefined,'tchips');tmTop(res,n).forEach(function(i){d.appendChild(tmChip(i));});return d;}
+function tmBreakdown(res){var d=el('details');d.appendChild(el('summary','How this score was made'));var t=el('table',undefined,'tmtbl');t.setAttribute('aria-label','Liquidity trust score breakdown');
+ function row(a,b,cls,sub){var tr=el('tr',undefined,cls);var c=el('td',a);if(sub)c.appendChild(el('small',sub));tr.appendChild(c);tr.appendChild(el('td',b));t.appendChild(tr);}
+ row('Start','100');res.items.forEach(function(i){row(TMGLYPH[i.level]+' '+i.label,i.points?'\u2212'+(-i.points):'0','',i.detail?'Because '+i.detail+'.':'');});
+ if(res.capped)row('Capped: a lookalike mint can never score above '+LOOKALIKE_CAP,String(LOOKALIKE_CAP));
+ row('Liquidity trust',res.score+'/100 ('+res.band+')','tot');d.appendChild(t);
+ var n=el('p','Bands: 80\u2013100 Higher, 50\u201379 Mixed, 25\u201349 Low, 0\u201324 Very low. Rule-based and fully shown: nothing here is hidden or weighted by a model. '+(res.onchain?'':'On-chain mint/freeze checks were not run for this token. ')+'See the methodology below.','note');d.appendChild(n);return d;}
+function tmMeter(res,opts){opts=opts||{};var box=el('div',undefined,'tm tm-'+res.level);box.setAttribute('role','group');
+ box.setAttribute('aria-label',res.line.replace(' '+TRUST_DISCLAIMER,''));
+ var head=el('div',undefined,'tmhead');head.appendChild(el('span','Liquidity trust','tmtitle'));box.appendChild(head);
+ if(!res.scored){head.appendChild(el('span','Not scored','tmband'));box.appendChild(el('p','Not enough data for this token: its pool partner is unknown or nothing could be measured. A missing score is not a good score.','note'));
+  box.appendChild(el('p',TRUST_DISCLAIMER,'tmdisc'));return box;}
+ var sc=el('div',undefined,'tmscore');sc.appendChild(el('b',String(res.score)));sc.appendChild(el('small','/100'));sc.appendChild(el('span',res.band,'tmband'));head.appendChild(sc);
+ var bar=el('div',undefined,'tmbar');bar.setAttribute('role','meter');bar.setAttribute('aria-label','Liquidity trust score');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');
+ bar.setAttribute('aria-valuenow',String(res.score));bar.setAttribute('aria-valuetext',res.score+' out of 100, '+res.band);
+ var fi=el('i');fi.style.width=res.score+'%';bar.appendChild(fi);[25,50,80].forEach(function(t){var b=el('b');b.style.left=t+'%';bar.appendChild(b);});box.appendChild(bar);
+ var sl=el('div',undefined,'tmscale');sl.setAttribute('aria-hidden','true');['0','25','50','80','100'].forEach(function(x){sl.appendChild(el('span',x));});box.appendChild(sl);
+ box.appendChild(tmChips(res,opts.chips||3));
+ if(res.capped)box.appendChild(el('p','Capped at '+LOOKALIKE_CAP+': a lookalike mint can never score above this, however much liquidity it shows.','note'));
+ if(!res.onchain)box.appendChild(el('p','On-chain mint/freeze checks not run for this token.','note'));
+ box.appendChild(tmBreakdown(res));box.appendChild(el('p',TRUST_DISCLAIMER,'tmdisc'));return box;}
+function tmMini(res){var s=res.scored?el('span',TMGLYPH[res.level]+' '+res.score+'/100 \u00b7 '+res.band,'tmini '+res.level):el('span','Not scored','tmini grey');
+ s.setAttribute('aria-label',res.scored?'Liquidity trust '+res.score+' out of 100, '+res.band:'Liquidity trust not scored');return s;}
+rows.forEach(function(r){var t=trustFor(r);r._tm=t.score;r._tmres=t;});
 /* case file */
 (function(){var box=$('cases');if(!CASES.length){box.appendChild(el('p','No token in this snapshot crossed the case-file bar (valuation of $1M or more and a gap above 1,000×).','note'));return;}
  var groups=[],gmap={};CASES.forEach(function(c){var k=(c.symbol||'')+'\u0000'+(c.name||'');if(!gmap[k]){gmap[k]={main:c,others:[]};groups.push(gmap[k]);}else gmap[k].others.push(c);});
  groups.forEach(function(g){var c=g.main;var d=el('div',undefined,'case');d.appendChild(el('h3',c.symbol+' · '+c.name));d.appendChild(el('div',c.address,'mint'));
   if((c.symbol||'').toUpperCase()==='MONERO')d.appendChild(el('div','An unrelated Solana token that shares the name \u201cMONERO\u201d; not Monero (XMR) itself.','note'));
+  d.appendChild(tmMeter(trustFor(c)));
   var pv=el('div',undefined,'pvp');var a=el('div',undefined,'paper');a.appendChild(el('small','On paper ('+(c.valuation_basis==='fdv'?'FDV':'market cap')+')'));var ab=el('b');ab.appendChild(vlink(gtToken(c.address),usd(c.valuation_usd)));a.appendChild(ab);
   var b=el('div',undefined,'pocket');b.appendChild(el('small',unst(c)?'Token held in all its pools (lowest daily reading)':'Token held in all its pools'));var bb=el('b');bb.appendChild(vlink(gtToken(c.address),poolsTxt(c)));b.appendChild(bb);if(unst(c))b.appendChild(el('small',unstSub(c),'rng'));pv.appendChild(a);pv.appendChild(b);d.appendChild(pv);rangeNote(c,d);
   var ul=el('ul');function li(t){ul.appendChild(el('li',t));}
@@ -498,9 +601,9 @@ Array.prototype.forEach.call(document.querySelectorAll('.legendbox'),function(b)
  card(nz(sum.median_loss_10k)?'–':pct(sum.median_loss_10k),'median estimated loss on a $10k sale');card(String(LK.length),'lookalike or same-ticker tokens flagged');})();
 /* lookalike table */
 (function(){var th=document.querySelector('#lktbl thead'),tb=document.querySelector('#lktbl tbody');var tr=el('tr');
- [['Ticker shown','l'],['Mint','l'],['Valuation',''],['Token in pools',''],['Gap',''],['On-chain red flags','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);
+ [['Ticker shown','l'],['Mint','l'],['Valuation',''],['Token in pools',''],['Gap',''],['Liquidity trust','l w'],['On-chain red flags','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);
  var list=LK.slice().sort(function(a,b){return (b.severity-a.severity)||((b.valuation_usd||0)-(a.valuation_usd||0));});
- if(!list.length){var r=el('tr');var td=el('td','No lookalikes found in this snapshot.','l');td.colSpan=6;r.appendChild(td);tb.appendChild(r);}
+ if(!list.length){var r=el('tr');var td=el('td','No lookalikes found in this snapshot.','l');td.colSpan=7;r.appendChild(td);tb.appendChild(r);}
  list.forEach(function(x){var r=el('tr',undefined,'clickable');r.addEventListener('click',function(e){if(e.target.tagName!=='A')openToken(x.address);});
   var c0=el('td',undefined,'l');c0.appendChild(el('b',x.symbol+' → reads as '+x.looks_like));var fl=el('span',x.level,'flag'+(x.severity>=3?' r':''));var sm=el('small');sm.appendChild(fl);c0.appendChild(sm);
   if(x.letters&&x.letters.length)c0.appendChild(el('small',x.letters.join(' · ')));r.appendChild(c0);
@@ -508,6 +611,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.legendbox'),function(b)
   var c2=el('td');c2.appendChild(vlink(gtToken(x.address),usd(x.valuation_usd)));r.appendChild(c2);
   var c3=el('td');c3.appendChild(vlink(gtToken(x.address),poolsTxt(x)));if(x.unstable)c3.appendChild(flagChip('UNSTABLE'));if(x.circular_tvl)c3.appendChild(flagChip('CIRCULAR TVL'));if((x.days_seen||0)>=2&&!nz(x.reserve_min)&&!nz(x.reserve_max))c3.appendChild(el('small','range '+usd(x.reserve_min)+' – '+usd(x.reserve_max)+' over '+x.days_seen+' runs','rng'));r.appendChild(c3);
   r.appendChild(el('td',gapTxt(x)));
+  var ct=el('td',undefined,'l w');var tres=trustFor(x);ct.appendChild(tmMini(tres));ct.appendChild(tmChips(tres,2));r.appendChild(ct);
   var c5=el('td',undefined,'l w');var t=TRUST[x.address];if(t){var rf=t.red_flags||[];c5.appendChild(el('b',rf.length?rf.length+' red flag'+(rf.length>1?'s':''):'none found'));
    rf.slice(0,3).forEach(function(f){c5.appendChild(el('small','• '+f.split(':')[0]));});if(t.pyth&&t.pyth.status==='canonical_has_feed')c5.appendChild(el('small','• Real '+x.looks_like+' has a Pyth feed; this mint is not it'));}
   else c5.appendChild(el('small','not checked this run'));r.appendChild(c5);tb.appendChild(r);});
@@ -516,7 +620,7 @@ Array.prototype.forEach.call(document.querySelectorAll('.legendbox'),function(b)
 /* gap table */
 var COLS=[['symbol','Token','l',null],['valuation_usd','Valuation',null,usd],['token_side_reserve_all_pools_usd','Token in pools',null,usd],
 ['gap_ratio','Gap',null,xx],['sell_1k_loss_pct_main','Loss $1k',null,pct],['sell_10k_loss_pct_main','Loss $10k',null,pct],
-['volume_24h_usd','24h volume',null,usd],['liq_change_pct_vs_prev_snapshot','Liq. vs prev.',null,pct],['flags','Flags','l w',null]];
+['volume_24h_usd','24h volume',null,usd],['liq_change_pct_vs_prev_snapshot','Liq. vs prev.',null,pct],['_tm','Liquidity trust','l',null],['flags','Flags','l w',null]];
 var sortKey='gap_ratio',sortDir=-1;
 (function(){var tr=el('tr');COLS.forEach(function(c){var th=el('th',c[1],c[2]);th.addEventListener('click',function(){if(sortKey===c[0])sortDir=-sortDir;else{sortKey=c[0];sortDir=-1;}render();});tr.appendChild(th);});document.querySelector('#tbl thead').appendChild(tr);})();
 
@@ -526,6 +630,7 @@ function render(){var q=$('q').value.toLowerCase(),minT=parseFloat($('minTvl').v
  var tb=document.querySelector('#tbl tbody');tb.textContent='';
  list.forEach(function(r){var tr=el('tr',undefined,'clickable');tr.addEventListener('click',function(e){if(e.target.tagName!=='A')openToken(r.address);});
   COLS.forEach(function(c){var v=r[c[0]],td=el('td',undefined,c[2]);if(c[0]==='flags'){flagsCell(td,v);var tt=TRUST[r.address];if(tt&&(tt.red_flags||[]).length)td.appendChild(el('span',tt.red_flags.length+' on-chain red flag'+(tt.red_flags.length>1?'s':''),'flag r'));}
+   else if(c[0]==='_tm'){td.appendChild(tmMini(r._tmres));}
    else if(c[0]==='symbol'){td.appendChild(el('b',r.symbol));td.appendChild(el('small',r.name&&r.name!==r.symbol?r.name:short(r.address)));}
    else if(c[0]==='token_side_reserve_all_pools_usd'&&unst(r)){td.appendChild(vlink(gtToken(r.address),poolsTxt(r)));td.appendChild(flagChip('UNSTABLE'));}
    else if(c[0]==='gap_ratio'&&unst(r)&&!nz(r.gap_min)){td.textContent=gapTxt(r);td.className='hi';}
@@ -539,7 +644,7 @@ function render(){var q=$('q').value.toLowerCase(),minT=parseFloat($('minTvl').v
   function tog(e){e.stopPropagation();var o=tr.classList.toggle('mopen');tg.textContent=o?'Hide details ▴':'Show all details ▾';tg.setAttribute('aria-expanded',o?'true':'false');}
   tg.addEventListener('click',tog);tg.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();tog(e);}});
   tr.appendChild(tg);
-  var keep={'symbol':1},k=0;
+  var keep={'symbol':1,'_tm':1},k=0;
   Array.prototype.forEach.call(tr.children,function(cell){if(cell===ms||cell===tg)return;var c=COLS[k++];if(c&&!keep[c[0]])cell.classList.add('mx');});
   tb.appendChild(tr);});
  labelize(document.getElementById('tbl'));$('count').textContent=list.length+' of '+rows.length+' shown';}
@@ -582,7 +687,7 @@ function lineChart(series,dates,key,title){var W=1000,H=260,L=64,R=16,T=18,B=34;
 /* token drawer */
 function openToken(m){var r=null,i;for(i=0;i<rows.length;i++)if(rows[i].address===m)r=rows[i];var lk=null;for(i=0;i<LK.length;i++)if(LK[i].address===m)lk=LK[i];
  if(!r&&lk)r=lk;if(!r)return;var p=$('dpanel');p.textContent='';var close=el('button','Close','ghost');close.style.float='right';close.addEventListener('click',closeDrawer);p.appendChild(close);
- p.appendChild(el('h2',r.symbol+' · '+r.name));p.appendChild(el('div',r.address,'mono'));
+ p.appendChild(el('h2',r.symbol+' · '+r.name));p.appendChild(el('div',r.address,'mono'));p.appendChild(tmMeter(trustFor(r),{chips:4}));
  var pv=el('div',undefined,'pvp');var a=el('div',undefined,'paper');a.appendChild(el('small','On paper'));var ab=el('b');ab.appendChild(vlink(gtToken(m),usd(r.valuation_usd)));a.appendChild(ab);
  var b=el('div',undefined,'pocket');b.appendChild(el('small',unst(r)?'Token in all pools (lowest daily reading)':'Token in all pools'));var bb=el('b');bb.appendChild(vlink(gtToken(m),poolsTxt(r)));b.appendChild(bb);if(unst(r))b.appendChild(el('small',unstSub(r),'rng'));pv.appendChild(a);pv.appendChild(b);p.appendChild(pv);rangeNote(r,p);(r.unstable_reasons||[]).forEach(function(t){p.appendChild(el('p','Unstable number: '+t+'.','note'));});redFlags(m,p);
  var kv=el('div',undefined,'kv');function k(n,v){kv.appendChild(el('div',n));kv.appendChild(el('div',v));}
@@ -612,11 +717,13 @@ function renderWallet(w,box){CURW=w;box.textContent='';var nos=$('nosol').checke
  cell(nz(KP)?'–':pct(KP),'of the paper value you could get out');box.appendChild(s);
  if(!nz(KP)){var bar=el('div',undefined,'kept');var i=el('i');i.style.width=Math.max(0,Math.min(100,KP))+'%';bar.appendChild(i);box.appendChild(bar);}
  var tw=el('div',undefined,'tablew');var t=el('table');t.className='rt';var th=el('thead');var tr=el('tr');
- ['Token','Amount','Paper value','Token in pools','Est. you get','Lost','Loss $1k','Status'].forEach(function(x,j){tr.appendChild(el('th',x,j===0?'l':(j===7?'l w':'')));});th.appendChild(tr);t.appendChild(th);
+ ['Token','Amount','Paper value','Token in pools','Est. you get','Lost','Loss $1k','Liquidity trust','Status'].forEach(function(x,j){tr.appendChild(el('th',x,j===0?'l':(j>=7?'l w':'')));});th.appendChild(tr);t.appendChild(th);
  var tb=el('tbody');(w.holdings||[]).forEach(function(x){if(nos&&x.mint==='So11111111111111111111111111111111111111112')return;var r=el('tr');var c0=el('td',undefined,'l');c0.appendChild(el('b',x.symbol||short(x.mint)));c0.appendChild(el('div',short(x.mint),'note mono'));r.appendChild(c0);
   r.appendChild(el('td',nz(x.amount)?'–':(x.amount>=1e6?(x.amount/1e6).toFixed(2)+'M':x.amount.toLocaleString('en-US',{maximumFractionDigits:4}))));r.appendChild(el('td',usd(x.paper_usd)));
   r.appendChild(el('td',usd(x.reserve_usd)));r.appendChild(el('td',usd(x.pocket_usd)));var lt=el('td',pct(x.loss_pct));if(!nz(x.loss_pct))lt.className=x.loss_pct>50?'hi':(x.loss_pct>10?'mid':'');r.appendChild(lt);
-  r.appendChild(el('td',pct(x.loss_1k_pct)));var st=el('td',undefined,'l w');st.appendChild(el('span',x.status,'note'));if(x.flags){st.appendChild(el('br'));flagsCell(st,x.flags);}r.appendChild(st);tb.appendChild(r);});
+  r.appendChild(el('td',pct(x.loss_1k_pct)));
+  var tt=el('td',undefined,'l w');var wr=ROWBY[x.mint];if(wr){var wres=trustFor(wr);tt.appendChild(tmMini(wres));tt.appendChild(tmChips(wres,2));}else tt.appendChild(el('small','not in the daily snapshot','note'));r.appendChild(tt);
+  var st=el('td',undefined,'l w');st.appendChild(el('span',x.status,'note'));if(x.flags){st.appendChild(el('br'));flagsCell(st,x.flags);}r.appendChild(st);tb.appendChild(r);});
  t.appendChild(tb);tw.appendChild(t);labelize(t);box.appendChild(tw);
  if(w.not_priced_over_limit>0)box.appendChild(el('p','Only native SOL and the largest balances were checked ('+fmtN(w.not_priced_over_limit)+' smaller balances were not checked), so the totals can only be higher.','note'));
  if(w.holdings_hidden)box.appendChild(el('p',w.holdings_hidden+' smaller holdings not shown here (full list in wallets/'+w.owner+'.csv).','note'));
