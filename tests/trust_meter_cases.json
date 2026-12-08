@@ -2,7 +2,7 @@
  "about": "Shared fixture: trustmeter.py and worker/src/trustmeter.js must both return `expect` for every case.",
  "cases": [
   {
-   "name": "clean_established",
+   "name": "clean_checked_established_token",
    "row": {
     "main_pool_other_real": true,
     "main_pool_other_is_lookalike": false,
@@ -13,17 +13,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": {
     "mint_authority_set": false,
-    "freeze_authority_set": false
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
    },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 100,
-    "band": "Higher",
+    "band": "Lower concern",
     "level": "green",
     "items": [
      {
@@ -64,8 +66,61 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
-    "line": "Liquidity trust: 100/100 (Higher). No deductions. Educational, not investment advice."
+    "unchecked": false,
+    "line": "Liquidity trust: 100/100 (Lower concern). No deductions. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "clean_but_unchecked_is_capped_at_mixed",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 79,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": true,
+    "cap": 79,
+    "cap_reason": "unchecked",
+    "onchain": false,
+    "unchecked": true,
+    "line": "Liquidity trust: 79/100 (Mixed). No deductions. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
    }
   },
   {
@@ -80,11 +135,13 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 12,
     "main_pool_token_side_usd": 20000.0,
-    "token_side_reserve_all_pools_usd": 30000.0
+    "token_side_reserve_all_pools_usd": 30000.0,
+    "pool_age_days": 30.0
    },
    "trust": {
     "mint_authority_set": false,
-    "freeze_authority_set": true
+    "freeze_authority_set": true,
+    "top10_pct": 30.0
    },
    "is_lookalike": false,
    "expect": {
@@ -99,7 +156,7 @@
       "points": -10,
       "level": "amber",
       "flag": "",
-      "help": "Balances can still be frozen by the authority. Established issuers keep this by design; it matters most for unknown tokens.",
+      "help": "Balances can still be frozen by the authority. Needs the on-chain check.",
       "detail": ""
      },
      {
@@ -140,7 +197,10 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
+    "unchecked": false,
     "line": "Liquidity trust: 65/100 (Mixed). Moved by: freeze authority still set −10; valuation 100×+ the money in pools −10; selling $10k loses 10%+ −10; concentrated-liquidity pool −5. Educational, not investment advice."
    }
   },
@@ -156,17 +216,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.1,
     "main_pool_token_side_usd": 500000000.0,
-    "token_side_reserve_all_pools_usd": 600000000.0
+    "token_side_reserve_all_pools_usd": 600000000.0,
+    "pool_age_days": 30.0
    },
    "trust": {
     "mint_authority_set": false,
-    "freeze_authority_set": false
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
    },
    "is_lookalike": true,
    "expect": {
     "scored": true,
     "score": 15,
-    "band": "Very low",
+    "band": "Very high concern",
     "level": "red",
     "items": [
      {
@@ -175,7 +237,7 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "this mint is a lookalike"
      },
      {
@@ -207,8 +269,11 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
-    "line": "Liquidity trust: 15/100 (Very low). Moved by: pool liquidity not counted −50; lookalike of a major token −35. Educational, not investment advice."
+    "unchecked": false,
+    "line": "Liquidity trust: 15/100 (Very high concern). Moved by: pool liquidity not counted −50; lookalike of a major token −35. Educational, not investment advice."
    }
   },
   {
@@ -218,22 +283,24 @@
     "main_pool_other_is_lookalike": true,
     "unstable": true,
     "circular_tvl": false,
-    "flags": "UNSTABLE | SUSPECT TOP POOL",
+    "flags": "UNSTABLE | SUSPECT TOP POOL | UNUSUAL SYMBOL",
     "gap_ratio": 12600000.0,
     "gap_max": 12980000.0,
     "sell_10k_loss_pct_main": 60.18,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": {
     "mint_authority_set": false,
-    "freeze_authority_set": false
+    "freeze_authority_set": false,
+    "top10_pct": 99.3
    },
    "is_lookalike": true,
    "expect": {
     "scored": true,
     "score": 0,
-    "band": "Very low",
+    "band": "Very high concern",
     "level": "red",
     "items": [
      {
@@ -242,7 +309,7 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "this mint is a lookalike"
      },
      {
@@ -257,10 +324,19 @@
      {
       "key": "UNSTABLE",
       "label": "Liquidity swings wildly",
-      "points": -20,
+      "points": -25,
       "level": "red",
       "flag": "UNSTABLE",
       "help": "",
+      "detail": ""
+     },
+     {
+      "key": "TOP10",
+      "label": "Top 10 holders own 90%+",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Ten wallets hold at least 90% of the supply (one of them may be a pool). Needs the on-chain holder check.",
       "detail": ""
      },
      {
@@ -282,6 +358,15 @@
       "detail": ""
      },
      {
+      "key": "UNUSUAL",
+      "label": "Ticker uses unusual letters",
+      "points": -10,
+      "level": "amber",
+      "flag": "UNUSUAL SYMBOL",
+      "help": "",
+      "detail": ""
+     },
+     {
       "key": "MINT_OK",
       "label": "Mint authority revoked",
       "points": 0,
@@ -301,8 +386,11 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
-    "line": "Liquidity trust: 0/100 (Very low). Moved by: pool liquidity not counted −50; lookalike of a major token −35; liquidity swings wildly −20; paired with another lookalike −10; top pool is mostly the other token −10. Educational, not investment advice."
+    "unchecked": false,
+    "line": "Liquidity trust: 0/100 (Very high concern). Moved by: pool liquidity not counted −50; lookalike of a major token −35; liquidity swings wildly −25; top 10 holders own 90%+ −10; paired with another lookalike −10; top pool is mostly the other token −10; ticker uses unusual letters −10. Educational, not investment advice."
    }
   },
   {
@@ -317,14 +405,15 @@
     "gap_max": 4800000000.0,
     "sell_10k_loss_pct_main": 99.83,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": null,
    "is_lookalike": true,
    "expect": {
     "scored": true,
     "score": 0,
-    "band": "Very low",
+    "band": "Very high concern",
     "level": "red",
     "items": [
      {
@@ -333,7 +422,7 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "this mint is a lookalike"
      },
      {
@@ -346,20 +435,20 @@
       "detail": ""
      },
      {
+      "key": "UNSTABLE",
+      "label": "Liquidity swings wildly",
+      "points": -25,
+      "level": "red",
+      "flag": "UNSTABLE",
+      "help": "",
+      "detail": ""
+     },
+     {
       "key": "CIRCULAR",
       "label": "Pool value is circular",
       "points": -20,
       "level": "red",
       "flag": "CIRCULAR TVL",
-      "help": "",
-      "detail": ""
-     },
-     {
-      "key": "UNSTABLE",
-      "label": "Liquidity swings wildly",
-      "points": -20,
-      "level": "red",
-      "flag": "UNSTABLE",
       "help": "",
       "detail": ""
      },
@@ -374,12 +463,15 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": false,
-    "line": "Liquidity trust: 0/100 (Very low). Moved by: pool liquidity not counted −50; lookalike of a major token −35; pool value is circular −20; liquidity swings wildly −20; paired with another lookalike −10. On-chain authority checks not run. Educational, not investment advice."
+    "unchecked": true,
+    "line": "Liquidity trust: 0/100 (Very high concern). Moved by: pool liquidity not counted −50; lookalike of a major token −35; liquidity swings wildly −25; pool value is circular −20; paired with another lookalike −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
    }
   },
   {
-   "name": "circular_with_real_other_side_MONERO_like",
+   "name": "circular_top10_100_MONERO_like",
    "row": {
     "main_pool_other_real": true,
     "main_pool_other_is_lookalike": false,
@@ -390,17 +482,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 1.36,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": {
     "mint_authority_set": false,
-    "freeze_authority_set": false
+    "freeze_authority_set": false,
+    "top10_pct": 100.0
    },
    "is_lookalike": false,
    "expect": {
     "scored": true,
-    "score": 25,
-    "band": "Low",
+    "score": 15,
+    "band": "Very high concern",
     "level": "red",
     "items": [
      {
@@ -409,7 +503,7 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "its main pool's TVL is circular"
      },
      {
@@ -419,6 +513,15 @@
       "level": "red",
       "flag": "CIRCULAR TVL",
       "help": "",
+      "detail": ""
+     },
+     {
+      "key": "TOP10",
+      "label": "Top 10 holders own 90%+",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Ten wallets hold at least 90% of the supply (one of them may be a pool). Needs the on-chain holder check.",
       "detail": ""
      },
      {
@@ -450,12 +553,15 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
-    "line": "Liquidity trust: 25/100 (Low). Moved by: pool liquidity not counted −50; pool value is circular −20; concentrated-liquidity pool −5. Educational, not investment advice."
+    "unchecked": false,
+    "line": "Liquidity trust: 15/100 (Very high concern). Moved by: pool liquidity not counted −50; pool value is circular −20; top 10 holders own 90%+ −10; concentrated-liquidity pool −5. Educational, not investment advice."
    }
   },
   {
-   "name": "shared_pool_with_unlisted_token_SOL_like",
+   "name": "shared_pool_with_unlisted_token_checked",
    "row": {
     "main_pool_other_real": false,
     "main_pool_other_is_lookalike": false,
@@ -466,14 +572,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.0,
     "main_pool_token_side_usd": 227.0,
-    "token_side_reserve_all_pools_usd": 16000000000.0
+    "token_side_reserve_all_pools_usd": 16000000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 85,
-    "band": "Higher",
+    "band": "Lower concern",
     "level": "green",
     "items": [
      {
@@ -495,6 +606,24 @@
       "detail": ""
      },
      {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
       "key": "GAP_OK",
       "label": "Valuation under 100× the pools",
       "points": 0,
@@ -514,8 +643,11 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 85/100 (Higher). Moved by: top pool is mostly the other token −10; concentrated-liquidity pool −5. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 85/100 (Lower concern). Moved by: top pool is mostly the other token −10; concentrated-liquidity pool −5. Educational, not investment advice."
    }
   },
   {
@@ -530,9 +662,14 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 2,
     "main_pool_token_side_usd": 90000.0,
-    "token_side_reserve_all_pools_usd": 100000.0
+    "token_side_reserve_all_pools_usd": 100000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
@@ -546,13 +683,34 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "the other side of its main pool is not a real asset and that pool holds most of its liquidity"
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 50/100 (Mixed). Moved by: pool liquidity not counted −50. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 50/100 (Mixed). Moved by: pool liquidity not counted −50. Educational, not investment advice."
    }
   },
   {
@@ -567,9 +725,14 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": null,
-    "token_side_reserve_all_pools_usd": null
+    "token_side_reserve_all_pools_usd": null,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
@@ -583,13 +746,995 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "the other side of its main pool is not a real asset and that pool holds most of its liquidity"
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 50/100 (Mixed). Moved by: pool liquidity not counted −50. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_500m_fake_with_real_USDC_pair_unchecked_new_pool",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 0.8,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.1,
+    "main_pool_token_side_usd": 500000000.0,
+    "token_side_reserve_all_pools_usd": 500000000.0,
+    "pool_age_days": 2.0
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 40,
+    "band": "High concern",
+    "level": "red",
+    "items": [
+     {
+      "key": "NOT_CREDITED",
+      "label": "Pool liquidity not counted",
+      "points": -50,
+      "level": "red",
+      "flag": "",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
+      "detail": "its main pool is under 7 days old, so the liquidity is untested"
+     },
+     {
+      "key": "YOUNG",
+      "label": "Main pool under 7 days old",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "The main pool was created less than 7 days ago, so its liquidity has not been tested by time. New pools can be filled and drained quickly. Deducted when this is why liquidity is not counted.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": false,
-    "line": "Liquidity trust: 50/100 (Mixed). Moved by: pool liquidity not counted −50. On-chain authority checks not run. Educational, not investment advice."
+    "unchecked": true,
+    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; main pool under 7 days old −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_500m_fake_with_real_USDC_pair_unchecked_old_unflagged_is_capped",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 0.8,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.1,
+    "main_pool_token_side_usd": 500000000.0,
+    "token_side_reserve_all_pools_usd": 500000000.0,
+    "pool_age_days": 90.0
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 79,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": true,
+    "cap": 79,
+    "cap_reason": "unchecked",
+    "onchain": false,
+    "unchecked": true,
+    "line": "Liquidity trust: 79/100 (Mixed). No deductions. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_fake_with_mint_freeze_active_and_top10_99",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 0.8,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.1,
+    "main_pool_token_side_usd": 500000000.0,
+    "token_side_reserve_all_pools_usd": 500000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": true,
+    "freeze_authority_set": true,
+    "top10_pct": 99.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 70,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "TOP10",
+      "label": "Top 10 holders own 90%+",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Ten wallets hold at least 90% of the supply (one of them may be a pool). Needs the on-chain holder check.",
+      "detail": ""
+     },
+     {
+      "key": "MINT",
+      "label": "Mint authority still set",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "More of this token can still be created. Needs the on-chain check.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE",
+      "label": "Freeze authority still set",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Balances can still be frozen by the authority. Needs the on-chain check.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 70/100 (Mixed). Moved by: top 10 holders own 90%+ −10; mint authority still set −10; freeze authority still set −10. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_thin_rug_loses_60_percent_unchecked",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "THIN POOL | EXIT10k>10%",
+    "gap_ratio": 40,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 60.0,
+    "main_pool_token_side_usd": 15000.0,
+    "token_side_reserve_all_pools_usd": 15000.0,
+    "pool_age_days": 1.0
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 30,
+    "band": "High concern",
+    "level": "red",
+    "items": [
+     {
+      "key": "NOT_CREDITED",
+      "label": "Pool liquidity not counted",
+      "points": -50,
+      "level": "red",
+      "flag": "",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
+      "detail": "its main pool is under 7 days old, so the liquidity is untested"
+     },
+     {
+      "key": "THIN",
+      "label": "Thin main pool",
+      "points": -10,
+      "level": "amber",
+      "flag": "THIN POOL",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "YOUNG",
+      "label": "Main pool under 7 days old",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "The main pool was created less than 7 days ago, so its liquidity has not been tested by time. New pools can be filled and drained quickly. Deducted when this is why liquidity is not counted.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": false,
+    "unchecked": true,
+    "line": "Liquidity trust: 30/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10; main pool under 7 days old −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_thin_rug_loses_60_percent_checked_old",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "THIN POOL | EXIT10k>10%",
+    "gap_ratio": 40,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 60.0,
+    "main_pool_token_side_usd": 15000.0,
+    "token_side_reserve_all_pools_usd": 15000.0,
+    "pool_age_days": 60.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 40,
+    "band": "High concern",
+    "level": "red",
+    "items": [
+     {
+      "key": "NOT_CREDITED",
+      "label": "Pool liquidity not counted",
+      "points": -50,
+      "level": "red",
+      "flag": "",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
+      "detail": "its main pool holds under $50,000 (THIN POOL)"
+     },
+     {
+      "key": "THIN",
+      "label": "Thin main pool",
+      "points": -10,
+      "level": "amber",
+      "flag": "THIN POOL",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_unstable_with_real_pair_unchecked",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": true,
+    "circular_tvl": false,
+    "flags": "UNSTABLE",
+    "gap_ratio": 3,
+    "gap_max": 40,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 75,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "UNSTABLE",
+      "label": "Liquidity swings wildly",
+      "points": -25,
+      "level": "red",
+      "flag": "UNSTABLE",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": false,
+    "unchecked": true,
+    "line": "Liquidity trust: 75/100 (Mixed). Moved by: liquidity swings wildly −25. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_unstable_with_real_pair_checked",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": true,
+    "circular_tvl": false,
+    "flags": "UNSTABLE",
+    "gap_ratio": 3,
+    "gap_max": 40,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 75,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "UNSTABLE",
+      "label": "Liquidity swings wildly",
+      "points": -25,
+      "level": "red",
+      "flag": "UNSTABLE",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 75/100 (Mixed). Moved by: liquidity swings wildly −25. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "regress_SATINU_like_young_thin_unchecked",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "GAP>100x | EXIT10k>10% | THIN POOL",
+    "gap_ratio": 900,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 35.0,
+    "main_pool_token_side_usd": 30000.0,
+    "token_side_reserve_all_pools_usd": 30000.0,
+    "pool_age_days": 0.5
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 30,
+    "band": "High concern",
+    "level": "red",
+    "items": [
+     {
+      "key": "NOT_CREDITED",
+      "label": "Pool liquidity not counted",
+      "points": -50,
+      "level": "red",
+      "flag": "",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
+      "detail": "its main pool is under 7 days old, so the liquidity is untested"
+     },
+     {
+      "key": "THIN",
+      "label": "Thin main pool",
+      "points": -10,
+      "level": "amber",
+      "flag": "THIN POOL",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "YOUNG",
+      "label": "Main pool under 7 days old",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "The main pool was created less than 7 days ago, so its liquidity has not been tested by time. New pools can be filled and drained quickly. Deducted when this is why liquidity is not counted.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": false,
+    "unchecked": true,
+    "line": "Liquidity trust: 30/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10; main pool under 7 days old −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "unusual_symbol_only",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "UNUSUAL SYMBOL",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 90,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "UNUSUAL",
+      "label": "Ticker uses unusual letters",
+      "points": -10,
+      "level": "amber",
+      "flag": "UNUSUAL SYMBOL",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 90/100 (Lower concern). Moved by: ticker uses unusual letters −10. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "top10_boundary_89_9",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 89.9
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 100,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 100/100 (Lower concern). No deductions. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "top10_boundary_90",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 90.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 90,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "TOP10",
+      "label": "Top 10 holders own 90%+",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Ten wallets hold at least 90% of the supply (one of them may be a pool). Needs the on-chain holder check.",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 90/100 (Lower concern). Moved by: top 10 holders own 90%+ −10. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "pool_age_boundary_7_days",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 7.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 100,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 100/100 (Lower concern). No deductions. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "pool_age_boundary_6_99_days",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 6.99
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 40,
+    "band": "High concern",
+    "level": "red",
+    "items": [
+     {
+      "key": "NOT_CREDITED",
+      "label": "Pool liquidity not counted",
+      "points": -50,
+      "level": "red",
+      "flag": "",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
+      "detail": "its main pool is under 7 days old, so the liquidity is untested"
+     },
+     {
+      "key": "YOUNG",
+      "label": "Main pool under 7 days old",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "The main pool was created less than 7 days ago, so its liquidity has not been tested by time. New pools can be filled and drained quickly. Deducted when this is why liquidity is not counted.",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; main pool under 7 days old −10. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "pool_age_unknown_is_not_penalised",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": ""
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 100,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 100/100 (Lower concern). No deductions. Educational, not investment advice."
    }
   },
   {
@@ -604,20 +1749,25 @@
     "gap_max": 1500,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
-    "score": 60,
+    "score": 55,
     "band": "Mixed",
     "level": "amber",
     "items": [
      {
       "key": "UNSTABLE",
       "label": "Liquidity swings wildly",
-      "points": -20,
+      "points": -25,
       "level": "red",
       "flag": "UNSTABLE",
       "help": "",
@@ -633,6 +1783,24 @@
       "detail": ""
      },
      {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
       "key": "EXIT_OK",
       "label": "Selling $10k loses under 10%",
       "points": 0,
@@ -643,8 +1811,11 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 60/100 (Mixed). Moved by: liquidity swings wildly −20; valuation 1,000×+ the money in pools −20. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 55/100 (Mixed). Moved by: liquidity swings wildly −25; valuation 1,000×+ the money in pools −20. Educational, not investment advice."
    }
   },
   {
@@ -659,14 +1830,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 90,
-    "band": "Higher",
+    "band": "Lower concern",
     "level": "green",
     "items": [
      {
@@ -676,6 +1852,24 @@
       "level": "amber",
       "flag": "GAP>",
       "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
       "detail": ""
      },
      {
@@ -689,8 +1883,11 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 90/100 (Higher). Moved by: valuation 100×+ the money in pools −10. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 90/100 (Lower concern). Moved by: valuation 100×+ the money in pools −10. Educational, not investment advice."
    }
   },
   {
@@ -705,16 +1902,39 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 100,
-    "band": "Higher",
+    "band": "Lower concern",
     "level": "green",
     "items": [
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
      {
       "key": "GAP_OK",
       "label": "Valuation under 100× the pools",
@@ -735,8 +1955,11 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 100/100 (Higher). No deductions. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 100/100 (Lower concern). No deductions. Educational, not investment advice."
    }
   },
   {
@@ -751,14 +1974,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 80,
-    "band": "Higher",
+    "band": "Lower concern",
     "level": "green",
     "items": [
      {
@@ -768,6 +1996,24 @@
       "level": "red",
       "flag": "GAP>",
       "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
       "detail": ""
      },
      {
@@ -781,8 +2027,11 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 80/100 (Higher). Moved by: valuation 1,000×+ the money in pools −20. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 80/100 (Lower concern). Moved by: valuation 1,000×+ the money in pools −20. Educational, not investment advice."
    }
   },
   {
@@ -797,23 +2046,46 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
-    "score": 70,
+    "score": 75,
     "band": "Mixed",
     "level": "amber",
     "items": [
      {
       "key": "GAP_100000",
       "label": "Valuation 100,000×+ the money in pools",
-      "points": -30,
+      "points": -25,
       "level": "red",
       "flag": "GAP>",
       "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
       "detail": ""
      },
      {
@@ -827,8 +2099,11 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 70/100 (Mixed). Moved by: valuation 100,000×+ the money in pools −30. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 75/100 (Mixed). Moved by: valuation 100,000×+ the money in pools −25. Educational, not investment advice."
    }
   },
   {
@@ -843,14 +2118,19 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 10,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
-   "trust": null,
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 90,
-    "band": "Higher",
+    "band": "Lower concern",
     "level": "green",
     "items": [
      {
@@ -863,49 +2143,21 @@
       "detail": ""
      },
      {
-      "key": "GAP_OK",
-      "label": "Valuation under 100× the pools",
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
       "points": 0,
       "level": "green",
-      "flag": "GAP>",
-      "help": "",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
       "detail": ""
-     }
-    ],
-    "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 90/100 (Higher). Moved by: selling $10k loses 10%+ −10. On-chain authority checks not run. Educational, not investment advice."
-   }
-  },
-  {
-   "name": "exit_boundary_50",
-   "row": {
-    "main_pool_other_real": true,
-    "main_pool_other_is_lookalike": false,
-    "unstable": false,
-    "circular_tvl": false,
-    "flags": "",
-    "gap_ratio": 5.0,
-    "gap_max": null,
-    "sell_10k_loss_pct_main": 50,
-    "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
-   },
-   "trust": null,
-   "is_lookalike": false,
-   "expect": {
-    "scored": true,
-    "score": 80,
-    "band": "Higher",
-    "level": "green",
-    "items": [
+     },
      {
-      "key": "EXIT_50",
-      "label": "Selling $10k loses 50%+",
-      "points": -20,
-      "level": "red",
-      "flag": "EXIT10k>",
-      "help": "",
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
       "detail": ""
      },
      {
@@ -919,8 +2171,155 @@
      }
     ],
     "capped": false,
-    "onchain": false,
-    "line": "Liquidity trust: 80/100 (Higher). Moved by: selling $10k loses 50%+ −20. On-chain authority checks not run. Educational, not investment advice."
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 90/100 (Lower concern). Moved by: selling $10k loses 10%+ −10. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "exit_boundary_50_cannot_reach_top_band",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 50,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 75,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "EXIT_50",
+      "label": "Selling $10k loses 50%+",
+      "points": -25,
+      "level": "red",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 75/100 (Mixed). Moved by: selling $10k loses 50%+ −25. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "worst_credited_case_costs_no_more_than_not_credited",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 1000000.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 90,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
+   },
+   "trust": {
+    "mint_authority_set": false,
+    "freeze_authority_set": false,
+    "top10_pct": 40.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 50,
+    "band": "Mixed",
+    "level": "amber",
+    "items": [
+     {
+      "key": "GAP_100000",
+      "label": "Valuation 100,000×+ the money in pools",
+      "points": -25,
+      "level": "red",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_50",
+      "label": "Selling $10k loses 50%+",
+      "points": -25,
+      "level": "red",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "MINT_OK",
+      "label": "Mint authority revoked",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Supply is fixed: no more of this token can be created.",
+      "detail": ""
+     },
+     {
+      "key": "FREEZE_OK",
+      "label": "No freeze authority",
+      "points": 0,
+      "level": "green",
+      "flag": "",
+      "help": "Nobody can freeze balances of this token.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 50/100 (Mixed). Moved by: valuation 100,000×+ the money in pools −25; selling $10k loses 50%+ −25. Educational, not investment advice."
    }
   },
   {
@@ -935,7 +2334,8 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": null,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": null,
    "is_lookalike": false,
@@ -946,12 +2346,15 @@
     "level": "grey",
     "items": [],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": false,
+    "unchecked": false,
     "line": "Liquidity trust: not scored (not enough data for this token). Educational, not investment advice."
    }
   },
   {
-   "name": "mint_and_freeze_set_established_issuer",
+   "name": "mint_and_freeze_set_unknown_token",
    "row": {
     "main_pool_other_real": true,
     "main_pool_other_is_lookalike": false,
@@ -962,26 +2365,37 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": {
     "mint_authority_set": true,
-    "freeze_authority_set": true
+    "freeze_authority_set": true,
+    "top10_pct": 99.0
    },
    "is_lookalike": false,
    "expect": {
     "scored": true,
-    "score": 80,
-    "band": "Higher",
-    "level": "green",
+    "score": 70,
+    "band": "Mixed",
+    "level": "amber",
     "items": [
+     {
+      "key": "TOP10",
+      "label": "Top 10 holders own 90%+",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Ten wallets hold at least 90% of the supply (one of them may be a pool). Needs the on-chain holder check.",
+      "detail": ""
+     },
      {
       "key": "MINT",
       "label": "Mint authority still set",
       "points": -10,
       "level": "amber",
       "flag": "",
-      "help": "More of this token can still be created. Established issuers (for example Circle for USDC) keep this by design; it matters most for unknown tokens.",
+      "help": "More of this token can still be created. Needs the on-chain check.",
       "detail": ""
      },
      {
@@ -990,7 +2404,7 @@
       "points": -10,
       "level": "amber",
       "flag": "",
-      "help": "Balances can still be frozen by the authority. Established issuers keep this by design; it matters most for unknown tokens.",
+      "help": "Balances can still be frozen by the authority. Needs the on-chain check.",
       "detail": ""
      },
      {
@@ -1013,8 +2427,11 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
-    "line": "Liquidity trust: 80/100 (Higher). Moved by: mint authority still set −10; freeze authority still set −10. Educational, not investment advice."
+    "unchecked": false,
+    "line": "Liquidity trust: 70/100 (Mixed). Moved by: top 10 holders own 90%+ −10; mint authority still set −10; freeze authority still set −10. Educational, not investment advice."
    }
   },
   {
@@ -1032,8 +2449,222 @@
     "level": "grey",
     "items": [],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": false,
+    "unchecked": false,
     "line": "Liquidity trust: not scored (not enough data for this token). Educational, not investment advice."
+   }
+  },
+  {
+   "name": "established_USDC_unchecked_waived",
+   "row": {
+    "main_pool_other_real": null,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "CONCENTRATED | SUSPECT TOP POOL",
+    "gap_ratio": 28.4,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.003,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0,
+    "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 85,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "SUSPECT",
+      "label": "Top pool is mostly the other token",
+      "points": -10,
+      "level": "amber",
+      "flag": "SUSPECT TOP POOL",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "CONCENTRATED",
+      "label": "Concentrated-liquidity pool",
+      "points": -5,
+      "level": "amber",
+      "flag": "CONCENTRATED",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "ISSUER_OK",
+      "label": "Stablecoin issuer keeps authority by design",
+      "points": 0,
+      "level": "grey",
+      "flag": "",
+      "help": "The issuer keeps mint and freeze authority by design (as Circle does for USDC and Tether for USDT), so these are not penalised and the on-chain check is not needed.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": false,
+    "unchecked": false,
+    "line": "Liquidity trust: 85/100 (Lower concern). Moved by: top pool is mostly the other token −10; concentrated-liquidity pool −5. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "established_USDT_with_authorities_set_waived",
+   "row": {
+    "main_pool_other_real": true,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "",
+    "gap_ratio": 5.0,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.4,
+    "main_pool_token_side_usd": 9000000.0,
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0,
+    "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+   },
+   "trust": {
+    "mint_authority_set": true,
+    "freeze_authority_set": true,
+    "top10_pct": 60.0
+   },
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 100,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "ISSUER_OK",
+      "label": "Stablecoin issuer keeps authority by design",
+      "points": 0,
+      "level": "grey",
+      "flag": "",
+      "help": "The issuer keeps mint and freeze authority by design (as Circle does for USDC and Tether for USDT), so these are not penalised and the on-chain check is not needed.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": true,
+    "unchecked": false,
+    "line": "Liquidity trust: 100/100 (Lower concern). No deductions. Educational, not investment advice."
+   }
+  },
+  {
+   "name": "established_SOL_native",
+   "row": {
+    "main_pool_other_real": false,
+    "main_pool_other_is_lookalike": false,
+    "unstable": false,
+    "circular_tvl": false,
+    "flags": "CONCENTRATED",
+    "gap_ratio": 0.05,
+    "gap_max": null,
+    "sell_10k_loss_pct_main": 0.0,
+    "main_pool_token_side_usd": 227.0,
+    "token_side_reserve_all_pools_usd": 16000000000.0,
+    "pool_age_days": 30.0,
+    "address": "So11111111111111111111111111111111111111112"
+   },
+   "trust": null,
+   "is_lookalike": false,
+   "expect": {
+    "scored": true,
+    "score": 95,
+    "band": "Lower concern",
+    "level": "green",
+    "items": [
+     {
+      "key": "CONCENTRATED",
+      "label": "Concentrated-liquidity pool",
+      "points": -5,
+      "level": "amber",
+      "flag": "CONCENTRATED",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "GAP_OK",
+      "label": "Valuation under 100× the pools",
+      "points": 0,
+      "level": "green",
+      "flag": "GAP>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "EXIT_OK",
+      "label": "Selling $10k loses under 10%",
+      "points": 0,
+      "level": "green",
+      "flag": "EXIT10k>",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "NATIVE_OK",
+      "label": "Native asset, no mint or freeze authority",
+      "points": 0,
+      "level": "grey",
+      "flag": "",
+      "help": "Wrapped SOL is the native asset: its mint has no mint authority and no freeze authority by design, so the on-chain check is not needed.",
+      "detail": ""
+     }
+    ],
+    "capped": false,
+    "cap": null,
+    "cap_reason": "",
+    "onchain": false,
+    "unchecked": false,
+    "line": "Liquidity trust: 95/100 (Lower concern). Moved by: concentrated-liquidity pool −5. Educational, not investment advice."
    }
   },
   {
@@ -1048,14 +2679,15 @@
     "gap_max": null,
     "sell_10k_loss_pct_main": 0,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 30.0
    },
    "trust": null,
    "is_lookalike": true,
    "expect": {
     "scored": true,
     "score": 15,
-    "band": "Very low",
+    "band": "Very high concern",
     "level": "red",
     "items": [
      {
@@ -1064,7 +2696,7 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "this mint is a lookalike"
      },
      {
@@ -1078,8 +2710,11 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": false,
-    "line": "Liquidity trust: 15/100 (Very low). Moved by: pool liquidity not counted −50; lookalike of a major token −35. On-chain authority checks not run. Educational, not investment advice."
+    "unchecked": true,
+    "line": "Liquidity trust: 15/100 (Very high concern). Moved by: pool liquidity not counted −50; lookalike of a major token −35. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
    }
   },
   {
@@ -1089,22 +2724,24 @@
     "main_pool_other_is_lookalike": false,
     "unstable": true,
     "circular_tvl": true,
-    "flags": "UNSTABLE | CIRCULAR TVL | SUSPECT TOP POOL | CONCENTRATED",
+    "flags": "UNSTABLE | CIRCULAR TVL | SUSPECT TOP POOL | CONCENTRATED | THIN POOL | UNUSUAL SYMBOL",
     "gap_ratio": 5.0,
     "gap_max": null,
     "sell_10k_loss_pct_main": 0.4,
     "main_pool_token_side_usd": 9000000.0,
-    "token_side_reserve_all_pools_usd": 10000000.0
+    "token_side_reserve_all_pools_usd": 10000000.0,
+    "pool_age_days": 1.0
    },
    "trust": {
     "mint_authority_set": true,
-    "freeze_authority_set": true
+    "freeze_authority_set": true,
+    "top10_pct": 99.0
    },
    "is_lookalike": false,
    "expect": {
     "scored": true,
     "score": 0,
-    "band": "Very low",
+    "band": "Very high concern",
     "level": "red",
     "items": [
      {
@@ -1113,8 +2750,17 @@
       "points": -50,
       "level": "red",
       "flag": "",
-      "help": "Liquidity only counts when the other side of the pool is a real asset and the pool value is not circular. Here it is not, so the gap and exit-cost checks get no credit.",
+      "help": "Liquidity only counts when it can be trusted: a real other side, a pool that is not circular, thin or brand new. Here it is not, so the gap and exit-cost checks get no credit.",
       "detail": "its main pool's TVL is circular"
+     },
+     {
+      "key": "UNSTABLE",
+      "label": "Liquidity swings wildly",
+      "points": -25,
+      "level": "red",
+      "flag": "UNSTABLE",
+      "help": "",
+      "detail": ""
      },
      {
       "key": "CIRCULAR",
@@ -1126,12 +2772,12 @@
       "detail": ""
      },
      {
-      "key": "UNSTABLE",
-      "label": "Liquidity swings wildly",
-      "points": -20,
-      "level": "red",
-      "flag": "UNSTABLE",
-      "help": "",
+      "key": "TOP10",
+      "label": "Top 10 holders own 90%+",
+      "points": -10,
+      "level": "amber",
+      "flag": "",
+      "help": "Ten wallets hold at least 90% of the supply (one of them may be a pool). Needs the on-chain holder check.",
       "detail": ""
      },
      {
@@ -1144,12 +2790,30 @@
       "detail": ""
      },
      {
+      "key": "THIN",
+      "label": "Thin main pool",
+      "points": -10,
+      "level": "amber",
+      "flag": "THIN POOL",
+      "help": "",
+      "detail": ""
+     },
+     {
+      "key": "UNUSUAL",
+      "label": "Ticker uses unusual letters",
+      "points": -10,
+      "level": "amber",
+      "flag": "UNUSUAL SYMBOL",
+      "help": "",
+      "detail": ""
+     },
+     {
       "key": "MINT",
       "label": "Mint authority still set",
       "points": -10,
       "level": "amber",
       "flag": "",
-      "help": "More of this token can still be created. Established issuers (for example Circle for USDC) keep this by design; it matters most for unknown tokens.",
+      "help": "More of this token can still be created. Needs the on-chain check.",
       "detail": ""
      },
      {
@@ -1158,7 +2822,7 @@
       "points": -10,
       "level": "amber",
       "flag": "",
-      "help": "Balances can still be frozen by the authority. Established issuers keep this by design; it matters most for unknown tokens.",
+      "help": "Balances can still be frozen by the authority. Needs the on-chain check.",
       "detail": ""
      },
      {
@@ -1172,8 +2836,11 @@
      }
     ],
     "capped": false,
+    "cap": null,
+    "cap_reason": "",
     "onchain": true,
-    "line": "Liquidity trust: 0/100 (Very low). Moved by: pool liquidity not counted −50; pool value is circular −20; liquidity swings wildly −20; top pool is mostly the other token −10; mint authority still set −10; freeze authority still set −10; concentrated-liquidity pool −5. Educational, not investment advice."
+    "unchecked": false,
+    "line": "Liquidity trust: 0/100 (Very high concern). Moved by: pool liquidity not counted −50; liquidity swings wildly −25; pool value is circular −20; top 10 holders own 90%+ −10; top pool is mostly the other token −10; thin main pool −10; ticker uses unusual letters −10; mint authority still set −10; freeze authority still set −10; concentrated-liquidity pool −5. Educational, not investment advice."
    }
   }
  ]

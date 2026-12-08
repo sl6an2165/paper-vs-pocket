@@ -11,7 +11,10 @@ def main(path="docs/index.html", coins_list=None, other_sides=None):
     real = None
     if coins_list:   # optional: a saved CoinGecko /coins/list?include_platform=true response (list, or a cache file with "body")
         data = json.load(open(coins_list, encoding="utf-8"))
-        real = page.real_mints_from_coins_list(data.get("body") if isinstance(data, dict) else data)
+        for g in (payload.get("rows") or [], payload.get("lookalikes") or [], payload.get("cases") or []):
+            for x in g:
+                x["main_pool_other_real"] = None   # derived: recomputed below from the coins list and market caps
+        real = page.real_mints_from_coins_list(data.get("body") if isinstance(data, dict) else data, payload.get("rows") or [])
     if other_sides:   # optional backfill for a snapshot recorded before the page stored each pool's other mint
         known = json.load(open(other_sides, encoding="utf-8"))
         for g in (payload.get("rows") or [], payload.get("lookalikes") or [], payload.get("cases") or []):

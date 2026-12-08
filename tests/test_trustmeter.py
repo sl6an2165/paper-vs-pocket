@@ -41,12 +41,12 @@ class Rules(unittest.TestCase):
             self.assertEqual(got, c["expect"], c["name"])
 
     def test_start_at_100_and_deduct(self):
-        res = score("clean_established")
+        res = score("clean_checked_established_token")
         self.assertEqual(res["score"], 100)
-        self.assertEqual(res["band"], "Higher")
-        res = score("unstable_uses_worst_gap")   # unstable -20, gap 1,000x+ -20
-        self.assertEqual(res["score"], 100 - 20 - 20)
-        self.assertEqual([(i["key"], i["points"]) for i in res["items"] if i["points"]], [("UNSTABLE", -20), ("GAP_1000", -20)])
+        self.assertEqual(res["band"], "Lower concern")
+        res = score("unstable_uses_worst_gap")   # unstable -25, gap 1,000x+ -20
+        self.assertEqual(res["score"], 100 - 25 - 20)
+        self.assertEqual([(i["key"], i["points"]) for i in res["items"] if i["points"]], [("UNSTABLE", -25), ("GAP_1000", -20)])
 
     def test_score_is_sum_of_shown_points_when_not_capped_or_clamped(self):
         for name, row, tr, lk in gen.CASES:
@@ -62,7 +62,10 @@ class Rules(unittest.TestCase):
 
     def test_bands(self):
         self.assertEqual([tm.band_of(s)[0] for s in (100, 80, 79, 50, 49, 25, 24, 0)],
-                         ["Higher", "Higher", "Mixed", "Mixed", "Low", "Low", "Very low", "Very low"])
+                         ["Lower concern", "Lower concern", "Mixed", "Mixed", "High concern", "High concern", "Very high concern", "Very high concern"])
+        for _, name, _ in tm.BANDS:   # neutral wording: no verdict words in any band name
+            for bad in ("safe", "buy", "avoid", "scam"):
+                self.assertNotIn(bad, name.lower())
         self.assertEqual(tm.band_of(30)[1], "red")
         self.assertEqual(tm.band_of(60)[1], "amber")
         self.assertEqual(tm.band_of(90)[1], "green")
@@ -74,7 +77,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(k("gap_boundary_1000")[0], "GAP_1000")
         self.assertEqual(k("gap_boundary_100000")[0], "GAP_100000")
         self.assertIn("EXIT_10", k("exit_boundary_10"))
-        self.assertIn("EXIT_50", k("exit_boundary_50"))
+        self.assertIn("EXIT_50", k("exit_boundary_50_cannot_reach_top_band"))
 
     def test_nothing_measured_or_unknown_other_side_is_not_scored(self):
         for n in ("nothing_measured_is_not_scored", "not_scored_when_other_side_unknown"):
@@ -94,9 +97,10 @@ class Rules(unittest.TestCase):
                 self.assertNotIn(bad, " " + (label + " " + hlp).lower() + " ")
 
     def test_line_lists_the_flags_that_moved_the_score(self):
-        line = score("circular_with_real_other_side_MONERO_like")["line"]
-        self.assertIn("25/100 (Low)", line)
+        line = score("circular_top10_100_MONERO_like")["line"]
+        self.assertIn("15/100 (Very high concern)", line)
         self.assertIn("pool value is circular \u221220", line)
+        self.assertIn("top 10 holders own 90%+ \u221210", line)
         self.assertIn("pool liquidity not counted \u221250", line)
 
 
@@ -147,25 +151,130 @@ class LookalikeAndLiquidity(unittest.TestCase):
         self.assertEqual(tm.band_of(tm.LOOKALIKE_CAP)[1], "red")
 
     def test_liquidity_does_not_count_next_to_another_lookalike_or_circular_tvl(self):
-        for n in ("fake_paired_with_fake_8dusxw_like", "fake_circular_6FUsoD_like", "circular_with_real_other_side_MONERO_like"):
+        for n in ("fake_paired_with_fake_8dusxw_like", "fake_circular_6FUsoD_like", "circular_top10_100_MONERO_like"):
             keys = [i["key"] for i in score(n)["items"]]
             self.assertIn("NOT_CREDITED", keys, n)
             self.assertFalse([k for k in keys if k.startswith(("GAP", "EXIT"))], n)
         # a non-lookalike token whose only pool partner is a lookalike
-        _, row, tr, _ = case("clean_established")
+        _, row, tr, _ = case("clean_checked_established_token")
         row = dict(row, main_pool_other_is_lookalike=True, main_pool_other_real=False)
         res = tm.trust_score(row, tr, False)
         self.assertIn("another lookalike", [i for i in res["items"] if i["key"] == "NOT_CREDITED"][0]["detail"])
 
     def test_liquidity_counts_when_other_side_is_real(self):
-        keys = [i["key"] for i in score("clean_established")["items"]]
+        keys = [i["key"] for i in score("clean_checked_established_token")["items"]]
         self.assertIn("GAP_OK", keys)
         self.assertNotIn("NOT_CREDITED", keys)
 
     def test_unreal_other_side_only_matters_when_that_pool_carries_the_liquidity(self):
-        self.assertNotIn("NOT_CREDITED", [i["key"] for i in score("shared_pool_with_unlisted_token_SOL_like")["items"]])
+        self.assertNotIn("NOT_CREDITED", [i["key"] for i in score("shared_pool_with_unlisted_token_checked")["items"]])
         self.assertIn("NOT_CREDITED", [i["key"] for i in score("other_side_unreal_and_holds_all_liquidity")["items"]])
         self.assertIn("NOT_CREDITED", [i["key"] for i in score("other_side_unreal_share_unknown")["items"]])
+
+    def test_young_and_thin_pools_get_no_liquidity_credit(self):
+        self.assertEqual(score("pool_age_boundary_7_days")["score"], 100)
+        young = score("pool_age_boundary_6_99_days")
+        self.assertEqual([(i["key"], i["points"]) for i in young["items"] if i["points"]], [("NOT_CREDITED", -50), ("YOUNG", -10)])
+        self.assertIn("under 7 days", [i for i in young["items"] if i["key"] == "NOT_CREDITED"][0]["detail"])
+        self.assertEqual(score("pool_age_unknown_is_not_penalised")["score"], 100)   # unknown age is not guessed
+        self.assertEqual({"THIN", "NOT_CREDITED"} - {i["key"] for i in score("regress_thin_rug_loses_60_percent_checked_old")["items"]}, set())
+
+    def test_a_young_or_thin_pool_only_counts_when_it_carries_the_tokens_liquidity(self):
+        # SOL's and USDC's "main pool" is young but holds a negligible share of their liquidity: not penalised
+        for n in ("established_SOL_native", "established_USDC_unchecked_waived"):
+            _, row, tr, lk = case(n)
+            res = tm.trust_score(dict(row, pool_age_days=0.5, flags=row["flags"] + " | THIN POOL", main_pool_token_side_usd=100.0,
+                                      token_side_reserve_all_pools_usd=1e9), tr, lk)
+            self.assertFalse({"YOUNG", "THIN", "NOT_CREDITED"} & {i["key"] for i in res["items"]}, n)
+
+    def test_top10_concentration_is_counted_at_90(self):
+        self.assertEqual(score("top10_boundary_89_9")["score"], 100)
+        self.assertEqual(score("top10_boundary_90")["score"], 90)
+
+    def test_credited_liquidity_never_costs_more_than_losing_the_credit(self):
+        """Monotonic: a token with terrible gap and exit numbers that still earns credit can never score below the same token with no credit."""
+        worst = score("worst_credited_case_costs_no_more_than_not_credited")
+        self.assertEqual(sum(i["points"] for i in worst["items"] if i["key"].startswith(("GAP", "EXIT"))), -50)
+        self.assertEqual(worst["score"], 100 + tm.RULE["NOT_CREDITED"][2])
+        for n in ("regress_thin_rug_loses_60_percent_checked_old",):
+            self.assertLessEqual(score(n)["score"], 100 + tm.RULE["NOT_CREDITED"][2])
+
+
+class AuditRegressions(unittest.TestCase):
+    """Auditor Bot's fuzz cases (audit of 2615aa0). Each used to read Higher or Mixed; each must now stay out of the top band."""
+    MIXED_OR_BELOW = 79
+
+    def test_500m_fake_with_a_real_usdc_pair_unchecked_was_100(self):
+        s = score("regress_500m_fake_with_real_USDC_pair_unchecked_new_pool")
+        self.assertLessEqual(s["score"], 49)       # High concern or worse
+        self.assertTrue(s["unchecked"])
+        # documented limit: the same token with an old pool and no flag at all is indistinguishable from a genuine large token, so it is capped at Mixed
+        old = score("regress_500m_fake_with_real_USDC_pair_unchecked_old_unflagged_is_capped")
+        self.assertEqual((old["score"], old["band"], old["capped"]), (tm.UNCHECKED_CAP, "Mixed", True))
+
+    def test_fake_with_mint_and_freeze_active_and_99_percent_top10_was_80(self):
+        s = score("regress_fake_with_mint_freeze_active_and_top10_99")
+        self.assertLessEqual(s["score"], self.MIXED_OR_BELOW)
+        self.assertEqual(s["band"], "Mixed")
+
+    def test_thin_rug_losing_60_percent_was_80(self):
+        for n in ("regress_thin_rug_loses_60_percent_unchecked", "regress_thin_rug_loses_60_percent_checked_old"):
+            self.assertLessEqual(score(n)["score"], 49, n)     # High concern or worse
+        self.assertEqual(score("regress_SATINU_like_young_thin_unchecked")["band"], "High concern")
+
+    def test_unstable_with_a_real_pair_was_80(self):
+        for n in ("regress_unstable_with_real_pair_unchecked", "regress_unstable_with_real_pair_checked"):
+            self.assertLessEqual(score(n)["score"], self.MIXED_OR_BELOW, n)
+            self.assertNotEqual(score(n)["band"], "Lower concern", n)
+
+    def test_losing_50_percent_or_more_on_10k_can_never_reach_the_top_band(self):
+        """Exhaustive: any token losing 50%+ on a $10k sale stays below 80, whatever else is clean."""
+        for loss, gap, age, tr in itertools.product([50.0, 60.0, 99.0], [None, 0.5, 5.0, 150.0, 1e6], [None, 1.0, 30.0], [None, {"mint_authority_set": False, "freeze_authority_set": False, "top10_pct": 10.0}]):
+            row = dict(main_pool_other_real=True, main_pool_other_is_lookalike=False, unstable=False, circular_tvl=False, flags="",
+                       gap_ratio=gap, gap_max=gap, sell_10k_loss_pct_main=loss, main_pool_token_side_usd=1e9, token_side_reserve_all_pools_usd=1e9,
+                       pool_age_days=age)
+            res = tm.trust_score(row, tr, False)
+            self.assertLess(res["score"], 80, row)
+
+    def test_no_unchecked_token_outside_the_established_trio_reaches_the_top_band(self):
+        n = 0
+        for name, row, tr, lk in gen.CASES:
+            res = tm.trust_score(row, tr, lk)
+            if res["scored"] and tr is None and row.get("address") not in tm.ESTABLISHED:
+                n += 1
+                self.assertLessEqual(res["score"], tm.UNCHECKED_CAP, name)
+                self.assertTrue(res["unchecked"], name)
+        self.assertGreater(n, 5)
+
+
+class EstablishedAssets(unittest.TestCase):
+    def test_usdc_usdt_and_sol_are_always_scored_and_never_penalised_for_authorities_by_design(self):
+        for n, mint in (("established_USDC_unchecked_waived", tm.USDC), ("established_USDT_with_authorities_set_waived", tm.USDT),
+                        ("established_SOL_native", tm.WSOL)):
+            s = score(n)
+            self.assertTrue(s["scored"], n)
+            keys = [i["key"] for i in s["items"]]
+            self.assertTrue({"ISSUER_OK", "NATIVE_OK"} & set(keys), n)
+            self.assertFalse({"MINT", "FREEZE"} & set(keys), n)
+            self.assertFalse(s["unchecked"], n)
+            self.assertIn(mint, tm.ESTABLISHED)
+        note = [i for i in score("established_USDT_with_authorities_set_waived")["items"] if i["key"] == "ISSUER_OK"][0]
+        self.assertIn("issuer keeps authority by design", note["label"] + " " + note["detail"])
+        self.assertEqual(note["points"], 0)
+
+    def test_a_lookalike_of_usdc_gets_no_established_treatment(self):
+        _, row, tr, _ = case("established_USDC_unchecked_waived")
+        res = tm.trust_score(dict(row, address="NotTheRealUSDCMint1111111111111111111111111", main_pool_other_real=None), None, True)
+        self.assertEqual(res["band"], "Very high concern")
+        self.assertLessEqual(res["score"], tm.LOOKALIKE_CAP)
+
+    def test_unchecked_tokens_are_marked_and_capped(self):
+        s = score("clean_but_unchecked_is_capped_at_mixed")
+        self.assertEqual((s["score"], s["band"], s["unchecked"], s["cap"]), (79, "Mixed", True, 79))
+        self.assertIn("Unchecked", s["line"])
+        c = score("clean_checked_established_token")
+        self.assertFalse(c["unchecked"])
+        self.assertEqual(c["score"], 100)
 
 
 class Docs(unittest.TestCase):
@@ -175,6 +284,16 @@ class Docs(unittest.TestCase):
         self.assertIn(tm.rules_markdown(), md)
         self.assertIn("hard cap", md.lower())
         self.assertIn("Educational, not investment advice", md)
+        import lookalike
+        self.assertIn("12 canonical tickers", md)
+        self.assertEqual(len(lookalike.PROTECTED), 12)
+        for tk in lookalike.PROTECTED:
+            self.assertIn(tk, md)
+        self.assertIn("$%s" % "{:,}".format(tm.OTHER_SIDE_MIN_MCAP_USD), md)
+        self.assertIn("arbitrary", md)
+        self.assertIn("unchecked", md.lower())
+        for name in ("Lower concern", "Mixed", "High concern", "Very high concern"):
+            self.assertIn(name, md)
 
 
 @unittest.skipUnless(HAVE_NODE, "node not installed")
@@ -192,10 +311,13 @@ class JsParity(unittest.TestCase):
                 [True, False, None], [True, False], [True, False], [True, False], [None, 0.0, 10.0, 49.9, 50.0, 99.0],
                 [None, 0.5, 99.99, 100.0, 1000.0, 99999.0, 1e5, 1e10], [None, 0.0, 0.3, 0.5, 1.0], [True, False]):
             row = dict(main_pool_other_real=other_real, main_pool_other_is_lookalike=other_lk, unstable=unstable, circular_tvl=circ,
-                       flags="CONCENTRATED | SUSPECT TOP POOL" if unstable else "", gap_ratio=gap, gap_max=None if gap is None else gap * 3,
+                       flags=("CONCENTRATED | SUSPECT TOP POOL" if unstable else "") + (" | THIN POOL | UNUSUAL SYMBOL" if circ and loss and loss > 40 else ""),
+                       pool_age_days=[None, 0.2, 6.99, 7.0, 90.0][int(1 + (gap or 0)) % 5],
+                       address=[tm.USDC, tm.WSOL, "x", "y"][int(1 + (loss or 0)) % 4], gap_ratio=gap, gap_max=None if gap is None else gap * 3,
                        sell_10k_loss_pct_main=loss, main_pool_token_side_usd=None if share is None else share * 1e6,
                        token_side_reserve_all_pools_usd=None if share is None else 1e6)
-            tr = {"mint_authority_set": bool(loss and loss > 20), "freeze_authority_set": False} if loss is not None else None
+            tr = ({"mint_authority_set": bool(loss and loss > 20), "freeze_authority_set": bool(gap and gap > 5e4), "top10_pct": [None, 30.0, 89.99, 90.0, 100.0][int(loss or 0) % 5]}
+                  if loss is not None else None)
             inputs.append([row, tr, lk])
             want.append(json.loads(json.dumps(tm.trust_score(row, tr, lk))))
         self.assertGreater(len(inputs), 5000)
@@ -269,12 +391,12 @@ class Integration(unittest.TestCase):
         pvp.mark_other_side_real(rows2, [], {"SOLMINT"}, have_list=False)   # no CoinGecko list: unknown, never guessed
         self.assertIsNone(rows2[0]["main_pool_other_real"])
 
-    def test_annotate_uses_listed_mints_and_canonical(self):
+    def test_annotate_uses_listed_mints_and_the_core_trio_only(self):
         import page
-        p = {"meta": {"canonical": {"USDC": "USDCMINT"}}, "lookalikes": [{"address": "FAKE", "main_pool_other_mint": ""}],
-             "rows": [{"address": "A", "main_pool_other_mint": "USDCMINT"}, {"address": "B", "main_pool_other_mint": "LISTED"},
+        p = {"meta": {"canonical": {"JUP": "JUPMINT"}}, "lookalikes": [{"address": "FAKE", "main_pool_other_mint": ""}],
+             "rows": [{"address": "A", "main_pool_other_mint": tm.USDC}, {"address": "B", "main_pool_other_mint": "LISTED"},
                       {"address": "C", "main_pool_other_mint": "NOBODY"}, {"address": "D", "main_pool_other_mint": "FAKE"}], "cases": []}
-        page.annotate_other_side(p)   # no list: only canonical mints are known to be real
+        page.annotate_other_side(p)   # no list: only SOL, USDC and USDT are known to be real; a canonical ticker mint alone is not
         self.assertEqual([r["main_pool_other_real"] for r in p["rows"]], [True, None, None, False])
         for r in p["rows"]:
             r["main_pool_other_real"] = None
@@ -293,8 +415,12 @@ class Integration(unittest.TestCase):
         import pvp
         p = self.payload()
         md = pvp.readme_findings(p)
-        self.assertIn("Liquidity trust 0/100 (Very low)", md)
-        self.assertIn("Liquidity trust meter (0/100, Very low)", md)
+        self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
+        self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
+        self.assertIn("ran on 15 of 60 tokens", md)
+        self.assertIn("unchecked", md)
+        for bad in (" safe", " buy ", "avoid"):
+            self.assertNotIn(bad, md.lower())
         self.assertIn("METHODOLOGY.md#liquidity-trust-meter", md)
         self.assertIn("Educational, not investment advice.", md)
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
@@ -318,8 +444,19 @@ class Integration(unittest.TestCase):
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
         monero = [x for x in p["rows"] if x["address"].startswith("2HeAfX")][0]
-        self.assertEqual(tm.score_for(p, monero)["score"], 25)
+        self.assertEqual((tm.score_for(p, monero)["score"], tm.score_for(p, monero)["band"]), (15, "Very high concern"))
         self.assertGreaterEqual(s("So1111")["score"], 80)
+        self.assertEqual(s("Es9vMF")["score"], 100)                 # USDT
+        self.assertTrue(s("EPjFWd")["scored"])                      # USDC is never "Not scored"
+        self.assertEqual(s("EPjFWd")["score"], 85)
+        for sym in ("SATINU", "MIM", "Poppy", "SANTAHAT"):         # the audit's young, thin, unchecked pools that lost 32-39% on $10k
+            for x in [x for x in p["rows"] if x["symbol"] == sym and x.get("pool_age_days") is not None and x["pool_age_days"] < 7]:
+                self.assertLess(tm.score_for(p, x)["score"], 50, sym)
+        scores = [tm.score_for(p, x) for x in p["rows"]]
+        self.assertTrue(all(s_["scored"] for s_ in scores))
+        unchecked = [x for x, s_ in zip(p["rows"], scores) if s_["unchecked"]]
+        self.assertEqual(len(unchecked), 42)
+        self.assertTrue(all(s_["score"] <= tm.UNCHECKED_CAP for s_ in scores if s_["unchecked"]))
 
 
 @unittest.skipUnless(HAVE_NODE, "node not installed")

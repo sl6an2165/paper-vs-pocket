@@ -61,57 +61,78 @@ Checked for flagged, lookalike and case-file tokens (up to 15 per run, cached 12
 ## Liquidity trust meter
 
 A rule-based 0–100 data-quality score, built only from checks the tool already makes. It is not a verdict, a prediction or a
-recommendation, and a high score is not a reason to buy anything. **Educational, not investment advice.** The page, the README findings block, the Blink
+recommendation, and a high score is not a reason to rely on any token. **Educational, not investment advice.** The page, the README findings block, the Blink
 (Python server and Cloudflare Worker) and the wallet check all show the same score, from one rule table (`trustmeter.py`; a JavaScript twin in
 `worker/src/trustmeter.js` is pinned to it by `tests/trust_meter_cases.json`).
 
 **How it is calculated.** Start at 100. Subtract the points below for each flag that applies. Clamp to 0–100. Every card lists the flags that moved the score and by how
-many points, with a plain-English chip coloured red, amber or green (each chip also carries a symbol and the number, so colour is never the only signal).
+many points, with a plain-English chip coloured red, amber, green or grey (each chip also carries a symbol and the number, so colour is never the only signal).
 
 | Rule | Points |
 |---|---|
 | Lookalike of a major token | −35 |
 | Pool liquidity not counted | −50 |
+| Liquidity swings wildly | −25 |
 | Pool value is circular | −20 |
-| Liquidity swings wildly | −20 |
+| Top 10 holders own 90%+ | −10 |
 | Paired with another lookalike | −10 |
 | Top pool is mostly the other token | −10 |
+| Thin main pool | −10 |
+| Main pool under 7 days old | −10 |
+| Ticker uses unusual letters | −10 |
 | Mint authority still set | −10 |
 | Freeze authority still set | −10 |
 | Concentrated-liquidity pool | −5 |
-| Valuation 100,000×+ the money in pools | −30 |
+| Valuation 100,000×+ the money in pools | −25 |
 | Valuation 1,000×+ the money in pools | −20 |
 | Valuation 100×+ the money in pools | −10 |
-| Selling $10k loses 50%+ | −20 |
+| Selling $10k loses 50%+ | −25 |
 | Selling $10k loses 10%+ | −10 |
 | Mint authority revoked | 0 (shown as a green check) |
 | No freeze authority | 0 (shown as a green check) |
 | Valuation under 100× the pools | 0 (shown as a green check) |
 | Selling $10k loses under 10% | 0 (shown as a green check) |
+| Stablecoin issuer keeps authority by design | 0 (grey note) |
+| Native asset, no mint or freeze authority | 0 (grey note) |
 
-Bands: 80–100 Higher; 50–79 Mixed; 25–49 Low; 0–24 Very low.
+Bands: 80–100 Lower concern; 50–79 Mixed; 25–49 High concern; 0–24 Very high concern.
 
-Only the largest valuation-gap tier and the largest exit-cost tier apply. Mint and freeze rows appear only for tokens we read on-chain (every lookalike and the biggest flagged
-gaps, up to 15 per run); other tokens are scored on pool data only and the card says so. Established issuers (for example Circle for USDC) keep mint and freeze authority by design,
-so a deduction there is a data-quality note, not an accusation.
+Only the largest valuation-gap tier and the largest exit-cost tier apply, and only when pool liquidity is credited (see below). Bands are neutral descriptions of how many data-quality flags a token has, not instructions.
 
 **Hard cap.** A lookalike or impostor mint (ticker reads as a major asset, mint is not the one CoinGecko lists) can never score above 24, which is inside the red band, however much liquidity it shows.
+Only **12 canonical tickers are checked for lookalikes**: USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP and PUMP. A scam that imitates any other token is not flagged as a lookalike here; the other rules still apply to it.
+
+**Unchecked tokens are capped at 79 (Mixed).** Mint authority, freeze authority and top-holder concentration are read on-chain only for every lookalike and the biggest flagged gaps (up to 15 per run), not for all tokens.
+A token without those reads is marked **unchecked** (a visible chip next to the score) and can never score above 79, so pool numbers alone cannot put it in the top band. Each run states how many tokens were checked (for example "15 of 60").
+Wrapped SOL, USDC and USDT are exempt from the cap and from the mint/freeze deductions: their authorities are known and by design (the issuer keeps authority; wrapped SOL has none), shown as a grey note worth 0 points
+("issuer keeps authority by design"). Because they are exempt, they are scored from pool data alone. The cap is a known limit: an old, large token with no flag and no on-chain read scores 79 whether it is genuine or not.
 
 **Liquidity only earns credit when it can be trusted.** The valuation-gap and exit-cost rows are only used when pool liquidity is credited. It is *not* credited, and one flat
-"Pool liquidity not counted" deduction replaces those rows, when any of these is true:
+"Pool liquidity not counted" deduction replaces those rows (that deduction is never smaller than the most the gap and exit rows can cost together, so losing the credit can never raise a score), when any of these is true:
 
 1. the mint is a lookalike;
 2. the other side of its main pool is another lookalike (that side is not money a seller could receive);
 3. the main pool's TVL is circular (CIRCULAR TVL);
-4. the other side of its main pool is not a real asset (SOL, USDC, USDT, or any Solana token CoinGecko lists in `/coins/list?include_platform=true`) *and* that pool holds at least half of the token's token-side liquidity across all pools (if that share is unknown, it is treated as holding most of it).
+4. the main pool is under 7 days old (a −10 "Main pool under 7 days old" row is added when this is the reason, so it is not stacked on reasons 1 to 3);
+5. the main pool is thin (the THIN POOL flag, TVL under $50,000; it also has its own −10 row);
+6. the other side of its main pool is not a real asset *and* that pool holds at least half of the token's token-side liquidity across all pools (if that share is unknown, it is treated as holding most of it).
 
-Because of this, a fake token with $500M of apparent liquidity scores below a genuine token with little (`tests/test_trustmeter.py` pins this case).
+Rows 4 to 6 only apply when the pool carries at least half of the token's liquidity (or the share is unknown): a token whose main pool is a young side-pool that holds a sliver of its liquidity (SOL, for example) is not penalised for it.
 
-**Not scored.** A token whose pool partner is unknown (and that has no lookalike or circular flag), or for which nothing could be measured, shows "Not scored". A missing score is never shown as 100.
+**What counts as a "real" other side.** Wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists (`/coins/list?include_platform=true`) with a market cap of at least **$10,000,000** (the token's FDV when CoinGecko has no market cap and we already analyse it; the rest come from one extra `/coins/markets` call per run).
+A listed token with no known market cap does not count, and without a CoinGecko list nothing outside SOL, USDC and USDT is guessed. The $10M threshold is **arbitrary**, like the other thresholds here: it was chosen so major listed tokens pass while a
+token a few hundred thousand dollars can move does not. It is not an industry standard; change `OTHER_SIDE_MIN_MCAP_USD` in `trustmeter.py` (and the JS twin) to test another value.
+
+Other rules added by the audit: a token whose top 10 holders own 90% or more of supply loses 10 points (read on-chain, so unchecked tokens never trigger it); the ticker flag UNUSUAL SYMBOL (letters from several scripts) loses 10.
+
+Because of all this, a fake token with $500M of apparent liquidity scores below a genuine token with little (`tests/test_trustmeter.py` pins this and the audit's fuzz cases).
+
+**Not scored.** A token whose pool partner is unknown (and that has no lookalike or circular flag and is not SOL, USDC or USDT), or for which nothing could be measured, shows a grey "Not scored" chip. A missing score is never shown as 100.
 The Blink only scores tokens that are in the latest published snapshot; its live fallback for other mints does not show a score.
 
-**What it is not.** It does not look at holders, team, audits, social signals or price direction, and the thresholds are the author's arbitrary starting points, not industry standards.
-A low score means "check the mint and the pools before relying on any number here", not "this is a scam".
+**What it is not.** It does not look at team, audits, social signals or price direction, and the thresholds are the author's arbitrary starting points, not industry standards.
+A lower score means "check the mint and the pools before relying on any number here", not "this is a scam".
+
 
 ## Which holdings get priced first (wallet check)
 

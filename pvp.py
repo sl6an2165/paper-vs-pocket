@@ -707,11 +707,12 @@ points below for each flag that applies, clamp to 0&ndash;100. The card shows wh
 and not a prediction, and a high score is not a recommendation. <b>Educational, not investment advice.</b></p>
 <ul>
 <li><b>A lookalike or impostor mint is hard-capped inside the red band</b> (at most __CAP__), however much liquidity it shows.</li>
+<li><b>No on-chain check, no top band.</b> A token whose mint and freeze authority and top holders were not read on-chain is marked <i>unchecked</i> and can never score above __UNCHK__ (Mixed). Only the lookalike tokens and the biggest flagged gaps (up to 15 per run) get that check, and the page says how many (for example 15 of 60). Wrapped SOL, USDC and USDT are exempt: their authorities are known by design (the issuer keeps them; wrapped SOL has none).</li>
 <li><b>Liquidity only earns credit when it can be trusted.</b> It earns none (the valuation-gap and exit-cost checks are replaced by one flat
-deduction) when the mint is a lookalike, when the other side of its main pool is another lookalike, when that pool's TVL is circular, or when the other side is
-not a real asset (SOL, USDC, USDT or a Solana token CoinGecko lists) while that pool holds at least half of the token's liquidity.</li>
-<li>Mint and freeze checks only exist for the tokens we read on-chain (lookalikes and the biggest flagged gaps); others are scored on pool data only and the card says so.
-Established issuers keep these authorities by design.</li>
+deduction that is never smaller than what those checks could cost) when the mint is a lookalike, when the other side of its main pool is another lookalike, when that pool's TVL is circular,
+when the pool is under __YOUNG__ days old or thin (under $__THINUSD__), or when the other side is not a real asset while that pool holds at least half of the token's liquidity.</li>
+<li><b>What counts as a real other side:</b> wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists with a market cap of at least $__MCAP__ (FDV when CoinGecko has no market cap, for tokens we already analyse; one <code>/coins/markets</code> call per run for the rest). A listed token with no known market cap does not count. The threshold is an arbitrary starting point like the other thresholds: low enough that SOL-class and major listed tokens pass, high enough that a token a few hundred thousand dollars can move does not.</li>
+<li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A scam that imitates any other token is not flagged as a lookalike; it is judged by the other rules only.</li>
 <li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100.</li>
 </ul>
 __TRUSTRULES__
@@ -725,7 +726,7 @@ __TRUSTRULES__
 <li>Flag thresholds (gap above __GAP__x, 10k loss above __LOSS__%, pool TVL under $__THIN__, liquidity down more than __DROP__% since the last snapshot) are arbitrary starting points chosen by the author, not industry standards.</li>
 </ul>
 <p>This page describes data. It is not advice and does not tell anyone to buy, sell or hold anything.</p>
-""".replace("__CAP__", str(trustmeter.LOOKALIKE_CAP)).replace("__TRUSTRULES__", trustmeter.rules_html())
+""".replace("__CAP__", str(trustmeter.LOOKALIKE_CAP)).replace("__UNCHK__", str(trustmeter.UNCHECKED_CAP)).replace("__YOUNG__", str(trustmeter.YOUNG_POOL_DAYS)).replace("__THINUSD__", "{:,}".format(trustmeter.THIN_POOL_USD)).replace("__MCAP__", "{:,}".format(trustmeter.OTHER_SIDE_MIN_MCAP_USD)).replace("__TICKERS__", "USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP, PUMP").replace("__TRUSTRULES__", trustmeter.rules_html())
 
 
 def json_for_html(obj):
@@ -916,7 +917,7 @@ BLINK_KEYS = ("address", "symbol", "valuation_usd", "token_side_reserve_all_pool
               "sell_1k_loss_pct_main", "sell_10k_loss_pct_main", "flags",
               "unstable", "reserve_min", "reserve_max", "days_seen", "gap_min", "gap_max",
               # inputs of the liquidity trust meter (trustmeter.py)
-              "circular_tvl", "main_pool_other_real", "main_pool_other_is_lookalike", "main_pool_token_side_usd")
+              "circular_tvl", "main_pool_other_real", "main_pool_other_is_lookalike", "main_pool_token_side_usd", "pool_age_days")
 
 
 def pools_headline(x):
@@ -963,7 +964,7 @@ def _scripts(letters):
 def trust_phrase(payload, x):
     """'Liquidity trust meter (0/100, Very low)' for the README tour; the same score the page and the Blink show."""
     s = trustmeter.score_for(payload, x)
-    return ("Liquidity trust meter (%d/100, %s)" % (s["score"], s["band"])) if s["scored"] else "Liquidity trust meter (not scored)"
+    return ("Liquidity trust meter (%d/100, %s%s)" % (s["score"], s["band"], ", unchecked on-chain" if s["unchecked"] else "")) if s["scored"] else "Liquidity trust meter (not scored)"
 
 
 def trust_cell(payload, x):
@@ -971,7 +972,7 @@ def trust_cell(payload, x):
     if not s["scored"]:
         return ""
     moved = "; ".join("%s %s%d" % (i["label"].lower(), trustmeter.MINUS, -i["points"]) for i in s["items"] if i["points"] < 0)
-    return "**Liquidity trust %d/100 (%s)**%s." % (s["score"], s["band"], (": " + moved) if moved else "")
+    return "**Liquidity trust %d/100 (%s%s)**%s." % (s["score"], s["band"], ", unchecked on-chain" if s["unchecked"] else "", (": " + moved) if moved else "")
 
 
 def readme_findings(payload):
@@ -1066,7 +1067,9 @@ def readme_findings(payload):
             cell = tp + (" " + cell if cell else "")
         head, sub = pools_headline(x)
         L.append("| %s | **%s** (%s) | **%s**%s | %s |" % (desc, _usd2(x.get("valuation_usd")), basis, head, (" (%s)" % sub) if sub else "", cell))
-    L += ["", "Liquidity trust is a rule-based 0\u2013100 data-quality score (100 minus listed deductions; lookalike mints are capped inside the red band; liquidity earns no credit next to another lookalike, a circular TVL or an unknown asset). The points table is in [METHODOLOGY.md](METHODOLOGY.md#liquidity-trust-meter). %s" % trustmeter.DISCLAIMER]
+    n_rows = len(payload.get("rows") or [])
+    L += ["", "Liquidity trust is a rule-based 0\u2013100 data-quality score (100 minus listed deductions). Lookalike mints are capped at %d (red band). Liquidity earns no credit next to another lookalike, a circular TVL, a thin or under-7-day-old pool, or an unknown asset. On-chain checks (mint/freeze authority, top holders) ran on %d of %d tokens this run; the rest are marked unchecked and cannot score above %d (Mixed), except SOL, USDC and USDT. Only 12 canonical tickers are checked for lookalikes. The points table is in [METHODOLOGY.md](METHODOLOGY.md#liquidity-trust-meter). %s" % (
+        trustmeter.LOOKALIKE_CAP, meta.get("trust_checked") if meta.get("trust_checked") is not None else len(trust), n_rows, trustmeter.UNCHECKED_CAP, trustmeter.DISCLAIMER)]
     if trust:
         nf = sum(1 for v in trust.values() if v.get("red_flags"))
         mint_a = sum(1 for v in trust.values() if any("Mint authority still set" in f for f in v.get("red_flags") or []))
@@ -1133,7 +1136,7 @@ def write_blink_data(path, rows, looks, trust_res, meta):
             "rows": [slim(r) for r in rows],
             "lookalikes": [slim(r) for r in looks],
             "trust": {m: {"red_flags": v.get("red_flags") or [], "mint_authority_set": v.get("mint_authority_set"),
-                          "freeze_authority_set": v.get("freeze_authority_set")}
+                          "freeze_authority_set": v.get("freeze_authority_set"), "top10_pct": v.get("top10_pct")}
                       for m, v in (trust_res or {}).items()
                       if v.get("red_flags") or v.get("mint_authority_set") is not None or v.get("freeze_authority_set") is not None}}
     with open(path, "w", encoding="utf-8") as f:
@@ -1227,9 +1230,35 @@ def mark_other_side_lookalike(rows, looks):
     return rows
 
 
+def other_side_mcaps(api, other_mints, listed, known_rows):
+    """Market cap (USD) of each pool-partner mint that is a CoinGecko-listed token other than SOL/USDC/USDT.
+    Tokens already analysed use their own valuation; the rest come from one /coins/markets call (skipped on failure)."""
+    out = {r["address"]: r["valuation_usd"] for r in known_rows if r.get("address") in other_mints and r.get("valuation_usd")}
+    need = {listed[m][0]: m for m in other_mints if m in listed and m not in out and m not in trustmeter.CORE_REAL_MINTS}
+    if need and api is not None:
+        try:
+            resp = api.get("/coins/markets", {"vs_currency": "usd", "ids": ",".join(sorted(need)), "per_page": 250})
+        except PvpError as e:
+            print("Pool-partner market caps skipped: %s" % e)
+            resp = []
+        for c in resp if isinstance(resp, list) else []:
+            m = need.get(c.get("id"))
+            if m and fnum(c.get("market_cap")):
+                out[m] = fnum(c.get("market_cap"))
+    return out
+
+
+def real_other_side_mints(listed, mcaps):
+    """Pool partners that count as a real asset: wrapped SOL, USDC, USDT, or a CoinGecko-listed Solana token whose market cap is at
+    least trustmeter.OTHER_SIDE_MIN_MCAP_USD. A listed token with no known market cap does not count."""
+    real = set(trustmeter.CORE_REAL_MINTS)
+    real.update(m for m in listed if (mcaps.get(m) or 0) >= trustmeter.OTHER_SIDE_MIN_MCAP_USD)
+    return real
+
+
 def mark_other_side_real(rows, looks, real_mints, have_list=True):
-    """Set `main_pool_other_real`: True when the other token in the main pool is a real asset (SOL, USDC, USDT or a Solana
-    token CoinGecko lists) and is not itself a lookalike; False when it is not; None when the pool's other side is unknown.
+    """Set `main_pool_other_real`: True when the other token in the main pool is a real asset (see real_other_side_mints: SOL, USDC,
+    USDT or a CoinGecko-listed Solana token above a minimum market cap) and is not itself a lookalike; False when it is not; None when the pool's other side is unknown.
     The liquidity trust meter only credits liquidity when this is True (see trustmeter.py)."""
     lk = {x["address"] for x in looks or []}
     for r in rows:
@@ -1397,7 +1426,7 @@ def main(argv=None):
             raise PvpError("No tokens found in the pool lists.")
         tokens, pools = fetch_token_batches(api, mints)
         rows = build_rows(tokens, pools, previous)
-        listed_mints = set()
+        listed_mints = {}
         if args.no_lookalike:
             looks, canonical = [], dict(lookalike.FALLBACK_CANONICAL)
         else:
@@ -1453,7 +1482,10 @@ def main(argv=None):
     add_stability(rows, history)
     add_stability(looks, history)
     mark_other_side_lookalike(rows + [x for x in looks if x.get("_extra")], looks)
-    mark_other_side_real(rows + [x for x in looks if x.get("_extra")], looks, set(listed_mints) | set(canonical.values()), have_list=bool(listed_mints))
+    scored_rows = rows + [x for x in looks if x.get("_extra")]
+    other_mints = {r.get("main_pool_other_mint") for r in scored_rows if r.get("main_pool_other_mint")}
+    mcaps = other_side_mcaps(api, other_mints, listed_mints, scored_rows)
+    mark_other_side_real(scored_rows, looks, real_other_side_mints(listed_mints, mcaps), have_list=bool(listed_mints))
     days = sorted({p["date"] for ser in history.values() for p in ser})
     method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))
