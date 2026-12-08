@@ -902,7 +902,7 @@ def pools_headline(x):
     if x.get("unstable") and x.get("reserve_min") is not None and x.get("reserve_max"):
         lo, last = _usd2(x["reserve_min"]), _usd2(x.get("token_side_reserve_all_pools_usd"))
         return "as little as %s" % lo, "range %s to %s over %d daily runs, %s" % (
-            lo, _usd2(x["reserve_max"]), x.get("days_seen") or 0, "the latest reading is the lowest" if last == lo else "latest " + last)
+            lo, _usd2(x["reserve_max"]), x.get("days_seen") or 0, "the latest reading is at the low end" if (x.get("token_side_reserve_all_pools_usd") or 0) <= 1.05 * x["reserve_min"] else "latest " + last)
     return _usd2(x.get("token_side_reserve_all_pools_usd")), ""
 
 

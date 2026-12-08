@@ -300,7 +300,7 @@ function nz(v){return v===null||v===undefined||v==='';}
 function unst(r){return !!(r&&r.unstable&&!nz(r.reserve_min)&&!nz(r.reserve_max));}
 function poolsTxt(r){return unst(r)?'as little as '+usd(r.reserve_min):usd(r.token_side_reserve_all_pools_usd);}
 function gapTxt(r){return unst(r)&&!nz(r.gap_min)&&!nz(r.gap_max)?xx(r.gap_min)+' to '+xx(r.gap_max):xx(r.gap_ratio);}
-function unstSub(r){return unst(r)?'UNSTABLE: ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+' over '+r.days_seen+' daily runs; latest reading '+usd(r.token_side_reserve_all_pools_usd)+'. Lead with the low end.':'';}
+function unstSub(r){return unst(r)?'UNSTABLE: ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+' over '+r.days_seen+' daily runs; latest reading '+usd(r.token_side_reserve_all_pools_usd)+'. The headline shows the lowest reading.':'';}
 function usd(v){if(nz(v))return '–';var a=Math.abs(v);
  if(a>=1e12)return '$'+(v/1e12).toFixed(2)+'T';if(a>=1e9)return '$'+(v/1e9).toFixed(2)+'B';if(a>=1e6)return '$'+(v/1e6).toFixed(2)+'M';
  if(a>=1e3)return '$'+(v/1e3).toFixed(1)+'k';if(a>=1)return '$'+v.toFixed(2);if(a===0)return '$0';return '$'+v.toPrecision(3);}

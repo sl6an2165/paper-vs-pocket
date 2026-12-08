@@ -218,7 +218,7 @@ class ReadmeBlockTests(unittest.TestCase):
         head, sub = pvp.pools_headline(x)
         self.assertEqual(head, "as little as $6.6k")
         self.assertIn("range $6.6k to $841.86M over 4 daily runs, latest $841.86M", sub)
-        self.assertIn("the latest reading is the lowest", pvp.pools_headline(dict(x, token_side_reserve_all_pools_usd=6588.0))[1])
+        self.assertIn("the latest reading is at the low end", pvp.pools_headline(dict(x, token_side_reserve_all_pools_usd=6588.0))[1])
         md = pvp.readme_findings({"meta": {"generated": "2026-12-08 12:00"}, "lookalikes": [x], "cases": []})
         tour = [l for l in md.splitlines() if l.startswith("1. ")][0]
         self.assertIn("with as little as $6.6k in its pools (UNSTABLE", tour)
