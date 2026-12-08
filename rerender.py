@@ -6,6 +6,7 @@ import page, pvp
 def main(path="docs/index.html"):
     src = open(path, encoding="utf-8").read()
     payload = json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', src, re.S).group(1))
+    page.annotate_other_side(payload)
     method = (pvp.METHOD_HTML.replace("__GAP__", str(int(pvp.GAP_FLAG))).replace("__LOSS__", str(int(pvp.LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(pvp.THIN_POOL_USD))).replace("__DROP__", str(abs(int(pvp.LIQ_DROP_FLAG)))))
     out = (page.TEMPLATE.replace("__DISCLAIMER__", html.escape(pvp.DISCLAIMER))

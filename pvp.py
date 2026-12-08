@@ -418,6 +418,9 @@ def build_rows(tokens, pools, previous=None, now=None):
         bonding = ungraduated and not usable(tvl, BONDING_TVL_MAX)
         concentrated = any(h in dex.lower() for h in CONCENTRATED_HINTS)
         same_asset = bool(base_mint and quote_mint and base_mint == quote_mint)
+        other_mint = (quote_mint if is_base else base_mint) if (base_mint or quote_mint) else None
+        if other_mint == addr:
+            other_mint = None
 
         reserve_all = reserve_raw if usable(reserve_raw) else None
         if reserve_all is None and usable(tok_side):
@@ -435,6 +438,7 @@ def build_rows(tokens, pools, previous=None, now=None):
             "valuation_basis": basis_name, "valuation_usd": basis,
             "token_side_reserve_all_pools_usd": reserve_all,
             "main_pool_tvl_usd": tvl, "main_pool_token_side_usd": tok_side, "main_pool_quote_side_usd": quo_side,
+            "main_pool_other_mint": other_mint or "",
             "gap_ratio": gap, "gap_ratio_fdv": gap_fdv,
             "volume_24h_usd": vol24, "buys_24h": tx24.get("buys"), "sells_24h": tx24.get("sells"),
         }
@@ -1169,6 +1173,19 @@ def add_stability(rows, history):
     return rows
 
 
+def mark_other_side_lookalike(rows, looks):
+    """Set `main_pool_other_is_lookalike` when the other token in a row's main pool is itself a flagged lookalike.
+
+    Then the pool's dollar TVL is priced by a lookalike's own price, and the other side is not money a seller could receive.
+    Example: the 8dusxw lookalike-USDT's main pool is 8dusxw / 6FUsoD, both fake "USDT" mints.
+    A lookalike that pairs with itself (SAME-ASSET POOL) does not count."""
+    lk = {x["address"] for x in looks or []}
+    for r in rows:
+        o = r.get("main_pool_other_mint") or ""
+        r["main_pool_other_is_lookalike"] = bool(o and o != r.get("address") and o in lk)
+    return rows
+
+
 def _xx(v):
     if v is None:
         return "n/a"
@@ -1377,6 +1394,7 @@ def main(argv=None):
         history = {m: ser for m, ser in history.items() if ser}
     add_stability(rows, history)
     add_stability(looks, history)
+    mark_other_side_lookalike(rows + [x for x in looks if x.get("_extra")], looks)
     days = sorted({p["date"] for ser in history.values() for p in ser})
     method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))

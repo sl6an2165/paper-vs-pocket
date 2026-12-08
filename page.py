@@ -28,6 +28,35 @@ def clean_rows(rows, keys=None):
     return out
 
 
+def annotate_other_side(payload):
+    """Add `main_pool_other_mint` / `main_pool_other_is_lookalike` to every payload row, case and lookalike.
+
+    Live runs store the other mint of the main pool. Older snapshots don't, so it is inferred when another analysed
+    token names the same main pool (a pool has two sides). The other side counts as a lookalike when that mint is on
+    the lookalike list."""
+    lk = {x.get("address") for x in payload.get("lookalikes") or []}
+    groups = [payload.get("rows") or [], payload.get("lookalikes") or [], payload.get("cases") or []]
+    by_pool = {}
+    for g in groups:
+        for r in g:
+            if r.get("main_pool") and r.get("address"):
+                by_pool.setdefault(r["main_pool"], set()).add(r["address"])
+    known = {}
+    for g in groups:
+        for r in g:
+            if r.get("main_pool_other_mint"):
+                known.setdefault(r.get("address"), r["main_pool_other_mint"])
+    for g in groups:
+        for r in g:
+            o = r.get("main_pool_other_mint") or known.get(r.get("address")) or ""
+            if not o and r.get("main_pool"):
+                others = by_pool.get(r["main_pool"], set()) - {r.get("address")}
+                if len(others) == 1:
+                    o = others.pop()
+            r["main_pool_other_mint"] = o
+            r["main_pool_other_is_lookalike"] = bool(o and o != r.get("address") and o in lk)
+
+
 def pick_cases(rows, lookalikes, n=3):
     """The most extreme 'paper vs pocket' examples, preferring gaps that persist across daily runs.
 
@@ -54,7 +83,7 @@ def pick_cases(rows, lookalikes, n=3):
             "main_pool_quote_side_usd", "volume_24h_usd", "buys_24h", "sells_24h", "sell_10k_loss_pct_main",
             "sell_1k_loss_pct_main", "pool_age_days", "flags", "price_usd", "days_seen", "gap_days_1000",
             "reserve_min", "reserve_max", "gap_min", "gap_max", "unstable", "unstable_reasons",
-            "circular_tvl", "circular_reasons", "reserve_range_x")}
+            "circular_tvl", "circular_reasons", "reserve_range_x", "main_pool_other_mint", "main_pool_other_is_lookalike")}
         if r["address"] in look:
             c["lookalike"] = look[r["address"]]
         cases.append(c)
@@ -73,6 +102,7 @@ def write_page(path, rows, summary, meta, method_html, disclaimer, lookalikes=()
     }
     for x in payload["lookalikes"]:
         x.pop("_extra", None)
+    annotate_other_side(payload)
     out = (TEMPLATE.replace("__DISCLAIMER__", html.escape(disclaimer))
            .replace("__ATTR__", ATTRIBUTION_URL).replace("__GT__", GT_URL).replace("__METHOD__", method_html)
            .replace("__GENERATED__", html.escape(generated)).replace("__SITE__", SITE_URL).replace("__PAYLOAD__", json_for_html(payload)))
@@ -349,6 +379,9 @@ function nz(v){return v===null||v===undefined||v==='';}
 function unst(r){return !!(r&&r.unstable&&!nz(r.reserve_min)&&!nz(r.reserve_max));}
 function poolsTxt(r){return unst(r)?'as little as '+usd(r.reserve_min):usd(r.token_side_reserve_all_pools_usd);}
 function gapTxt(r){return unst(r)&&!nz(r.gap_min)&&!nz(r.gap_max)?xx(r.gap_min)+' to '+xx(r.gap_max):xx(r.gap_ratio);}
+// The other token in the main pool, when it is itself a flagged lookalike: returns a short label, else ''.
+function otherLk(r){if(!r||!r.main_pool_other_is_lookalike||!r.main_pool_other_mint)return '';var o=LK.filter(function(x){return x.address===r.main_pool_other_mint;})[0];
+ return (o&&o.looks_like?'a lookalike '+o.looks_like+' ':'a lookalike ')+'('+short(r.main_pool_other_mint)+')';}
 function unstSub(r){return unst(r)?'UNSTABLE: ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+' over '+r.days_seen+' daily runs; latest reading '+usd(r.token_side_reserve_all_pools_usd)+'. The headline shows the lowest reading.':'';}
 function usd(v){if(nz(v))return '–';var a=Math.abs(v);
  if(a>=1e12)return '$'+(v/1e12).toFixed(2)+'T';if(a>=1e9)return '$'+(v/1e9).toFixed(2)+'B';if(a>=1e6)return '$'+(v/1e6).toFixed(2)+'M';
@@ -440,7 +473,9 @@ Array.prototype.forEach.call(document.querySelectorAll('.legendbox'),function(b)
   var ul=el('ul');function li(t){ul.appendChild(el('li',t));}
   li('Headline valuation is '+gapTxt(c)+' the token-side liquidity across all pools.');
   function lil(parts){var x=el('li');parts.forEach(function(q){x.appendChild(typeof q==='string'?document.createTextNode(q):q);});ul.appendChild(x);}
-  if(!nz(c.main_pool_tvl_usd))lil(['Its main pool reports ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.main_pool_tvl_usd)):usd(c.main_pool_tvl_usd),' TVL, of which ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.main_pool_quote_side_usd)):usd(c.main_pool_quote_side_usd),' is the other side of the pair (what a seller would actually receive).']);
+  if(!nz(c.main_pool_tvl_usd)){var olk=otherLk(c);
+   if(olk)lil(['Its main pool reports ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.main_pool_tvl_usd)):usd(c.main_pool_tvl_usd),' TVL, of which ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.main_pool_quote_side_usd)):usd(c.main_pool_quote_side_usd),' is the other side of the pair. That other side is ',olk,' with no real value, so a seller would not get that amount.']);
+   else lil(['Its main pool reports ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.main_pool_tvl_usd)):usd(c.main_pool_tvl_usd),' TVL, of which ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.main_pool_quote_side_usd)):usd(c.main_pool_quote_side_usd),' is the other side of the pair (what a seller would actually receive).']);}
   if(!nz(c.volume_24h_usd))lil(['Reported 24h volume: ',c.main_pool?vlink(gtPool(c.main_pool),usd(c.volume_24h_usd)):usd(c.volume_24h_usd),(nz(c.buys_24h)?'':' from '+c.buys_24h+' buys and '+c.sells_24h+' sells in the main pool')+'.']);
   if(!nz(c.sell_10k_loss_pct_main))li('Estimated loss on a $10k sale, even on the generous model: '+pct(c.sell_10k_loss_pct_main)+'.');
   if(c.lookalike){var L=c.lookalike;li((L.letters&&L.letters.length?'Ticker reads as '+L.looks_like+' but uses '+L.letters.length+' non-Latin lookalike letters':'Same ticker as '+L.looks_like+', but a different mint')+'; the canonical '+L.looks_like+' mint on CoinGecko is '+short(L.canonical_mint)+'.');}
@@ -553,7 +588,7 @@ function openToken(m){var r=null,i;for(i=0;i<rows.length;i++)if(rows[i].address=
  var kv=el('div',undefined,'kv');function k(n,v){kv.appendChild(el('div',n));kv.appendChild(el('div',v));}
  k('Gap (valuation ÷ token in pools)',gapTxt(r));k('Est. loss selling $1k',pct(r.sell_1k_loss_pct_main));k('Est. loss selling $10k',pct(r.sell_10k_loss_pct_main));
  k('Valuation basis',r.valuation_basis||'–');k('Price',usd(r.price_usd));function kl(n,href,v){kv.appendChild(el('div',n));var d=el('div');if(href&&v!=='–')d.appendChild(vlink(href,v));else d.textContent=v;kv.appendChild(d);}
- kl('Main pool TVL',r.main_pool&&gtPool(r.main_pool),usd(r.main_pool_tvl_usd));kl('Main pool other side',r.main_pool&&gtPool(r.main_pool),usd(r.main_pool_quote_side_usd));
+ kl('Main pool TVL',r.main_pool&&gtPool(r.main_pool),usd(r.main_pool_tvl_usd));var olk2=otherLk(r);kl(olk2?'Main pool other side: '+olk2.replace(/^a /,'')+', no real value':'Main pool other side',r.main_pool&&gtPool(r.main_pool),usd(r.main_pool_quote_side_usd));
  kl('24h volume',r.main_pool&&gtPool(r.main_pool),usd(r.volume_24h_usd));k('Main DEX',r.main_dex||'–');k('Pool age (days)',nz(r.pool_age_days)?'–':String(r.pool_age_days));k('Model',r.model_note||'–');p.appendChild(kv);
  if(r.flags){var f=el('p');flagsCell(f,r.flags);p.appendChild(f);}
  if(lk){p.appendChild(el('p','Lookalike: reads as '+lk.looks_like+' ('+lk.level+'). Canonical mint per CoinGecko: '+lk.canonical_mint+'.'+(lk.letters&&lk.letters.length?' Letters: '+lk.letters.join(', '):''),'note'));}

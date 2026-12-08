@@ -65,7 +65,7 @@ git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
-make test        # 46 Python unit tests + synthetic test mode (cd worker && npm test: 11 more)
+make test        # 49 Python unit tests + synthetic test mode (cd worker && npm test: 11 more)
 ```
 
 For live data you need your own free CoinGecko Demo key ([get one here](https://www.coingecko.com/en/api/pricing)). Put it in your shell, not in a file:

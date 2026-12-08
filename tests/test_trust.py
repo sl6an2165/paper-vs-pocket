@@ -1,5 +1,5 @@
 """On-chain trust signals and stability labels. Run: python3 tests/test_trust.py (no key, no network)"""
-import base64, os, struct, sys, tempfile, unittest
+import base64, json, os, struct, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
@@ -242,6 +242,40 @@ class ReadmeBlockTests(unittest.TestCase):
             self.assertTrue(t.endswith("\nafter\n"))
             self.assertNotIn("\nold\n", t)
             self.assertFalse(pvp.update_readme(rp, self._payload()))
+
+
+class OtherSideLookalikeTests(unittest.TestCase):
+    A, B, SOL = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv", "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD", "So11111111111111111111111111111111111111112"
+
+    def test_marker_uses_lookalike_list(self):
+        rows = [{"address": self.A, "main_pool_other_mint": self.B},
+                {"address": self.B, "main_pool_other_mint": self.A},
+                {"address": "M", "main_pool_other_mint": self.SOL},
+                {"address": "S", "main_pool_other_mint": "S"}]
+        pvp.mark_other_side_lookalike(rows, [{"address": self.A}, {"address": self.B}])
+        self.assertEqual([r["main_pool_other_is_lookalike"] for r in rows], [True, True, False, False])
+
+    def test_payload_infers_other_mint_from_shared_main_pool(self):
+        payload = {"rows": [{"address": "M", "main_pool": "P2"}],
+                   "lookalikes": [{"address": self.A, "main_pool": "P1", "looks_like": "USDT"},
+                                  {"address": self.B, "main_pool": "P1", "looks_like": "USDT"}],
+                   "cases": [{"address": self.A, "main_pool": "P1"}]}
+        page.annotate_other_side(payload)
+        c = payload["cases"][0]
+        self.assertEqual(c["main_pool_other_mint"], self.B)
+        self.assertTrue(c["main_pool_other_is_lookalike"])
+        self.assertFalse(payload["rows"][0].get("main_pool_other_is_lookalike"))
+
+    def test_page_wording_drops_seller_claim_for_lookalike_other_side(self):
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            h = f.read()
+        self.assertIn("function otherLk(r)", h)
+        self.assertIn("That other side is ',olk,' with no real value, so a seller would not get that amount.", h)
+        p = json.loads(h.split('type="application/json">')[1].split("</script>")[0])
+        case = [c for c in p["cases"] if c["address"] == self.A]
+        if case:  # the 8 Dec snapshot has 8dusxw in the case file, paired with the 6FUsoD lookalike
+            self.assertTrue(case[0]["main_pool_other_is_lookalike"])
+            self.assertEqual(case[0]["main_pool_other_mint"], self.B)
 
 
 if __name__ == "__main__":
