@@ -962,7 +962,7 @@ def _scripts(letters):
 
 
 def trust_phrase(payload, x):
-    """'Liquidity trust meter (0/100, Very low)' for the README tour; the same score the page and the Blink show."""
+    """'Liquidity trust meter (0/100, Very high concern)' for the README tour; the same score the page and the Blink show."""
     s = trustmeter.score_for(payload, x)
     return ("Liquidity trust meter (%d/100, %s%s)" % (s["score"], s["band"], ", unchecked on-chain" if s["unchecked"] else "")) if s["scored"] else "Liquidity trust meter (not scored)"
 
