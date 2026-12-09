@@ -723,7 +723,7 @@ function render(){var q=$('q').value.toLowerCase(),minT=parseFloat($('minTvl').v
   COLS.forEach(function(c){var v=r[c[0]],td=el('td',undefined,c[2]);if(c[0]==='_tm'){td.appendChild(tmMini(r._tmres));var tt=TRUST[r.address];var nrf=(tt&&tt.red_flags||[]).length;
     if(r.flags||nrf){var fd=el('details',undefined,'rowflags');fd.appendChild(el('summary','Flags ('+((r.flags?r.flags.split(' | ').length:0)+(nrf?1:0))+')'));var fl=el('div',undefined,'fl');flagsCell(fl,r.flags);if(nrf)fl.appendChild(el('span',nrf+' on-chain red flag'+(nrf>1?'s':''),'flag r'));fd.appendChild(fl);fd.addEventListener('click',function(e){e.stopPropagation();});td.appendChild(fd);}}
    else if(c[0]==='symbol'){td.appendChild(el('b',r.symbol));td.appendChild(el('small',(r.name&&r.name!==r.symbol?r.name:short(r.address))+(LKSET[r.address]?' \u00b7 lookalike':'')));}
-   else if(c[0]==='token_side_reserve_all_pools_usd'&&unst(r)){td.appendChild(vlink(gtToken(r.address),poolsTxt(r)));td.appendChild(flagChip('UNSTABLE'));}
+   else if(c[0]==='token_side_reserve_all_pools_usd'&&unst(r)){td.appendChild(vlink(gtToken(r.address),poolsTxt(r)));var uc=el('div',undefined,'chiprow');uc.appendChild(flagChip('UNSTABLE'));td.appendChild(uc);}
    else if(c[0]==='gap_ratio'&&unst(r)&&!nz(r.gap_min)){td.textContent=gapTxt(r);td.className='hi';}
    else if(c[0]==='valuation_usd'||c[0]==='token_side_reserve_all_pools_usd'){if(nz(v))td.textContent='–';else td.appendChild(vlink(gtToken(r.address),c[3](v)));}
    else if(c[0]==='volume_24h_usd'&&r.main_pool&&!nz(v)){td.appendChild(vlink(gtPool(r.main_pool),c[3](v)));}
