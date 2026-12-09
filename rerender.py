@@ -1,11 +1,17 @@
 """Re-render docs/index.html with the current page template, keeping its data payload unchanged, and rebuild the files
 derived from that payload (docs/blink-data.json and the README findings block). No network, no API calls.
-Usage: python3 rerender.py [docs/index.html [coins-list.json [other-sides.json]]]   (the optional coins list lets older snapshots
-tell real assets from unknown ones for the liquidity trust meter; other-sides.json backfills pool partners the snapshot did not store)"""
+Usage: python3 rerender.py [docs/index.html] coins-list.json [other-sides.json]
+
+coins-list.json is REQUIRED: a saved CoinGecko /coins/list?include_platform=true response (a list, or a cache file with "body").
+Without it, a pool partner that is not SOL, USDC or USDT cannot be told apart from an unknown asset, and tokens such as WBTC would
+show "Not scored" instead of a score. other-sides.json (optional) backfills pool partners the snapshot did not store."""
 import json, os, re, sys
 import page, pvp
 
 def main(path="docs/index.html", coins_list=None, other_sides=None):
+    if not coins_list:
+        sys.exit("rerender.py: the saved CoinGecko coins list is required (2nd argument), e.g. cache_data/4f44f1b27ef66a17c195db660acaf485d12dd2ae.json. "
+                 "Without it pool partners cannot be told apart from unknown assets and tokens such as WBTC would show 'Not scored'. Nothing was written.")
     src = open(path, encoding="utf-8").read()
     payload = json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', src, re.S).group(1))
     real = None

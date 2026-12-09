@@ -374,12 +374,11 @@ table.tmtbl tr.tmgrey td{color:#64748b;font-weight:400}
 details.cdet{border:0;background:none;padding:0;margin:8px 0 0}details.cdet>summary{font-size:13.5px;color:var(--link);font-weight:600;cursor:pointer}
 details.rowflags{margin:4px 0 0;padding:0;border:0;background:none}details.rowflags>summary{font-size:12px;color:var(--link);cursor:pointer;font-weight:600}
 details.rowflags .fl{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-details.lkl{margin:2px 0 0;padding:0;border:0;background:none}details.lkl>summary{font-size:12px;color:var(--link);cursor:pointer}details.lkl .lkletters{font-size:11.5px;color:#475569;margin-top:2px;max-width:260px}
+details.lkl{margin:2px 0 0;padding:0;border:0;background:none}details.lkl>summary{font-size:12px;color:var(--link);cursor:pointer}details.lkl .lkletters{font-size:11.5px;color:#475569;margin-top:2px;max-width:260px;white-space:normal;overflow-wrap:anywhere}
 .lklvl{color:var(--bad);font-size:12px}
 .chiprow{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;justify-content:flex-end}
 #lktbl td,#lktbl th{padding-left:6px;padding-right:6px}
 #tbl td,#tbl th{padding-left:7px;padding-right:7px}
-@media (min-width:701px){#tbl .tmini{white-space:normal;max-width:132px}}
 #lktbl td.l.w{max-width:210px;white-space:normal}
 @media (max-width:700px){#tourbox{display:none}.chiprow{justify-content:flex-start}}
 </style></head><body>
@@ -509,7 +508,7 @@ function redFlags(m,box){var t=TRUST[m];if(!t)return;var d=el('div',undefined,'r
  if(t.error_holders)ul.appendChild(el('li','Holder list could not be read this run (public RPC limit).','ok'));
  if(t.program)ul.appendChild(el('li','Token program: '+t.program+'.','ok'));
  d.appendChild(ul);box.appendChild(d);}
-function rangeNote(r,box){if(!r)return;if((r.days_seen||0)>=2){var t='Over '+r.days_seen+' daily runs: token in pools ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+'; gap '+xx(r.gap_min)+' to '+xx(r.gap_max)+(r.gap_days_1000?' (above 1,000× on '+r.gap_days_1000+' of '+r.days_seen+' days)':'')+'.';
+function rangeNote(r,box){if(!r)return;if((r.days_seen||0)>=2){var t='Over '+r.days_seen+' daily runs: token in pools ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+(r.gap_days_1000?' (gap above 1,000× on '+r.gap_days_1000+' of '+r.days_seen+' days)':'')+'.';
  box.appendChild(el('div',(r.unstable?'UNSTABLE: ':'')+t,'range'));}if(r.circular_tvl&&(r.circular_reasons||[]).length)box.appendChild(el('div','CIRCULAR TVL: '+r.circular_reasons.join('; '),'range'));}
 /* header + banner */
 $('updated').textContent=(meta.mode==='live'?'Last updated ':'Snapshot ')+dubai(meta.generated);

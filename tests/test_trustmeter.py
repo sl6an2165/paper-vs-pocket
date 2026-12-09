@@ -470,15 +470,42 @@ class PresentationCleanup(unittest.TestCase):
             return f.read()
 
     def test_scores_and_bands_unchanged_from_the_fix_pass(self):
+        """Pins the fix-pass scores on the shared fixture cases, not on docs/index.html, so a newer daily snapshot cannot break it.
+        (The 8 Dec snapshot gave 8dusxw 0, 6FUsoD 0, MONERO 15, SOL 95, USDT 100, USDC 85 and bands 4/17/30/9; those are checked by hand.)"""
+        want = {"fake_paired_with_fake_8dusxw_like": (0, "Very high concern"), "fake_circular_6FUsoD_like": (0, "Very high concern"),
+                "circular_top10_100_MONERO_like": (15, "Very high concern"), "established_SOL_native": (95, "Lower concern"),
+                "established_USDT_with_authorities_set_waived": (100, "Lower concern"), "established_USDC_unchecked_waived": (85, "Lower concern"),
+                "regress_SATINU_like_young_thin_unchecked": (30, "High concern"), "clean_but_unchecked_is_capped_at_mixed": (79, "Mixed")}
+        for name, (sc, band) in want.items():
+            res = score(name)
+            self.assertEqual((res["score"], res["band"]), (sc, band), name)
+
+    def test_rerender_refuses_to_run_without_the_coins_list(self):
+        import shutil, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "docs"))
+            shutil.copy(os.path.join(ROOT, "docs", "index.html"), os.path.join(d, "docs", "index.html"))
+            before = open(os.path.join(d, "docs", "index.html"), "rb").read()
+            out = subprocess.run([sys.executable, os.path.join(ROOT, "rerender.py"), os.path.join(d, "docs", "index.html")], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(out.returncode, 0)
+            self.assertIn("coins list is required", out.stderr)
+            self.assertEqual(open(os.path.join(d, "docs", "index.html"), "rb").read(), before)   # nothing written
+
+    def test_published_page_scores_are_self_consistent(self):
+        """Snapshot-independent invariants for whatever daily snapshot docs/index.html holds."""
         p = self.payload()
-        s = lambda pre: next(tm.score_for(p, x) for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre))
-        got = {k: s(pre)["score"] for k, pre in (("8dusxw", "8dusxw"), ("6FUsoD", "6FUsoD"), ("MONERO", "2HeAfX"), ("SOL", "So1111"),
-                                                  ("USDT", "Es9vMF"), ("USDC", "EPjFWd"))}
-        self.assertEqual(got, {"8dusxw": 0, "6FUsoD": 0, "MONERO": 15, "SOL": 95, "USDT": 100, "USDC": 85})
-        bands = [tm.score_for(p, x)["band"] for x in p["rows"]]
-        self.assertEqual([bands.count(b) for b in ("Lower concern", "Mixed", "High concern", "Very high concern")], [4, 17, 30, 9])
-        self.assertEqual(sum(1 for x in p["rows"] if tm.score_for(p, x)["onchain"]), 15)
-        self.assertEqual(len(p["rows"]), 60)
+        scores = [tm.score_for(p, x) for x in p["rows"]]
+        self.assertGreaterEqual(len(scores), 20)
+        for x in p["lookalikes"]:
+            s = tm.score_for(p, x)
+            if s["scored"]:
+                self.assertLessEqual(s["score"], tm.LOOKALIKE_CAP)
+        for x, s in zip(p["rows"], scores):
+            if s["scored"] and s["unchecked"] and x.get("address") not in tm.ESTABLISHED:
+                self.assertLessEqual(s["score"], tm.UNCHECKED_CAP, x.get("symbol"))
+        for x in p["rows"]:
+            if x.get("address") in tm.ESTABLISHED:
+                self.assertTrue(tm.score_for(p, x)["scored"], x.get("symbol"))   # SOL, USDC and USDT are never "Not scored"
 
     def test_young_pool_row_says_liquidity_untested(self):
         self.assertEqual(tm.RULE["YOUNG"][1], "Main pool under 7 days old (liquidity untested)")
@@ -566,6 +593,18 @@ class PageLayout(unittest.TestCase):
                     self.assertLessEqual(txt.upper().count("CIRCULAR TVL:"), 1)
                     self.assertLessEqual(len(card.query_selector_all(":scope > ul > li")), 3)
                     self.assertIn("Educational, not investment advice.", txt)
+                # the "Which letters?" toggle, when open, must stay inside its own cell
+                for tog in pg.query_selector_all("#lookalike details.lkl"):
+                    tog.evaluate("e=>e.open=true")
+                pg.wait_for_timeout(150)
+                for lk in pg.query_selector_all("#lookalike .lkletters"):
+                    cell = lk.evaluate_handle("e=>e.closest('td')")
+                    lb, cb = lk.bounding_box(), cell.as_element().bounding_box()
+                    self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d" % w)
+                self.assertGreater(len(pg.query_selector_all("#lookalike .lkletters")), 0)
+                # the trust mini chip never wraps its band name
+                for mini in pg.query_selector_all("#tbl .tmini"):
+                    self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")
                 self.assertEqual(pg.evaluate("document.querySelectorAll('#tbl thead th').length"), 9)   # Flags column merged away
                 pg.close()
             b.close()
