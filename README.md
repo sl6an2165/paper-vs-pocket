@@ -16,7 +16,7 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 ## 30-second tour (figures from the live page, snapshot 9 Dec 2026, 21:23 Dubai time (UTC+4) / 17:23 UTC)
 
 1. **A token worth $99.37B on paper with as little as $6.6k in its pools (UNSTABLE: range $6.6k to $769.20M over 5 daily runs, the latest reading is at the low end):** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv). The ticker reads as USDT but is not CoinGecko's canonical USDT mint. The card leads with its Liquidity trust meter (0/100, Very high concern), then shows the gap, the day-to-day range, the UNSTABLE / CIRCULAR TVL labels, on-chain red flags, and a GeckoTerminal link on every number.
-2. **A real wallet, paper vs pocket:** [toly.sol](https://sl6an2165.github.io/paper-vs-pocket/#wallet=86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY) holds $1.05M on paper, with about $159.2k estimated if it sold into the pools (saved check, 5 Dec 2026, 15:57 Dubai time (UTC+4)). Tick "Exclude native SOL" to see the rest.
+2. **A real wallet, paper vs pocket:** [toly.sol](https://sl6an2165.github.io/paper-vs-pocket/#wallet=86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY) holds $1.09M on paper, with about $167.0k estimated if it sold into the pools (saved check, 9 Dec 2026, 21:29 Dubai time (UTC+4)). Tick "Exclude native SOL" to see the rest.
 3. **Fake "USDT" tickers:** [the lookalike alert](https://sl6an2165.github.io/paper-vs-pocket/#lookalike) lists 2 tokens whose ticker reads as a major stablecoin but whose mint is not the canonical one.
 
 ## What it found (live page snapshot 9 Dec 2026, 21:23 Dubai time (UTC+4) / 17:23 UTC)
@@ -34,7 +34,7 @@ Liquidity trust is a rule-based 0–100 data-quality score (100 minus listed ded
 
 On-chain trust signals: 11 lookalike and case-file tokens were checked. **11 show at least one red flag**. Mint authority still set: 3. Freeze authority still set: 3. Holder concentration comes from Solana RPC or, when it rate-limits, CoinGecko's onchain token info.
 
-Wallet check on **toly.sol** (`86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY`, saved check 5 Dec 2026, 15:57 Dubai time (UTC+4)): **$1.05M on paper vs about $159.2k estimated if each holding were sold into its pools (15%)**. Leave out its native SOL and it's $953.5k on paper vs about $65.5k. 953 of its 1,112 tokens have no CoinGecko price.
+Wallet check on **toly.sol** (`86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY`, saved check 9 Dec 2026, 21:29 Dubai time (UTC+4)): **$1.09M on paper vs about $167.0k estimated if each holding were sold into its pools (15%)**. Leave out its native SOL and it's $978.7k on paper vs about $60.1k. 965 of its 1,114 tokens have no CoinGecko price.
 
 **An honest note on unstable numbers.** UNSTABLE this snapshot (largest daily reading of pool liquidity at least 50× the smallest): ՍЅᎠТ `8dusxw…3DzFv` (pool liquidity $6.6k to $769.20M over 5 runs, 116.8k×); ՍЅᎠТ `6FUsoD…AuJjD` (pool liquidity $5.50 to $1.22B over 5 runs, 221.8M×). CIRCULAR TVL, a separate label (the main pool's TVL is priced by the token's own price): ՍЅᎠТ `6FUsoD…AuJjD`, MONERO `EWnw36…oC2w4`, STELLAR `78kK7e…qjXLM`. CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value can swing by orders of magnitude from one day to the next. We do not hide those days: we show the range and rank the case file by gaps that held on two or more days.
 
