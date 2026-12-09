@@ -37,6 +37,15 @@ test("audit regressions: unchecked tokens stay at Mixed or below; the fuzz cases
   assert.equal(s("clean_but_unchecked_is_capped_at_mixed").unchecked, true);
 });
 
+test("young-pool row says the liquidity is untested, and the points did not move", () => {
+  const c = byName("pool_age_boundary_6_99_days");
+  const r = trustScore(c.row, c.trust, c.is_lookalike);
+  const y = r.items.find((i) => i.key === "YOUNG");
+  assert.equal(y.label, "Main pool under 7 days old (liquidity untested)");
+  assert.equal(y.points, -10);
+  assert.equal(r.score, 40);
+});
+
 test("Blink: a snapshot token's answer leads with the trust line; a token outside the snapshot says it is not scored", async () => {
   const M = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv", OTHER = "11111111111111111111111111111112";
   const c = byName("fake_paired_with_fake_8dusxw_like");

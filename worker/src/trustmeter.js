@@ -17,7 +17,7 @@ export const TRUST_RULES = [
   ["OTHER_LOOKALIKE", "Paired with another lookalike", -10, "", "The other token in its main pool is itself a lookalike with no real value, so that side is not money a seller could receive."],
   ["SUSPECT", "Top pool is mostly the other token", -10, "SUSPECT TOP POOL", ""],
   ["THIN", "Thin main pool", -10, "THIN POOL", ""],
-  ["YOUNG", "Main pool under 7 days old", -10, "", "The main pool was created less than 7 days ago, so its liquidity has not been tested by time. New pools can be filled and drained quickly. Deducted when this is why liquidity is not counted."],
+  ["YOUNG", "Main pool under 7 days old (liquidity untested)", -10, "", "The main pool was created less than 7 days ago, so its liquidity has not been tested by time. New pools can be filled and drained quickly. Deducted when this is why liquidity is not counted."],
   ["UNUSUAL", "Ticker uses unusual letters", -10, "UNUSUAL SYMBOL", ""],
   ["MINT", "Mint authority still set", -10, "", "More of this token can still be created. Needs the on-chain check."],
   ["FREEZE", "Freeze authority still set", -10, "", "Balances can still be frozen by the authority. Needs the on-chain check."],

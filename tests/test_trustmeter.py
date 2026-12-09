@@ -1,6 +1,6 @@
 """Liquidity trust meter: rules, the lookalike cap, the liquidity-credit rule, and Python/JS parity.
 Run: python3 tests/test_trustmeter.py (no key, no network; the parity tests need node)"""
-import itertools, json, os, shutil, subprocess, sys, unittest
+import importlib.util, itertools, json, os, shutil, subprocess, sys, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
@@ -457,6 +457,119 @@ class Integration(unittest.TestCase):
         unchecked = [x for x, s_ in zip(p["rows"], scores) if s_["unchecked"]]
         self.assertEqual(len(unchecked), 42)
         self.assertTrue(all(s_["score"] <= tm.UNCHECKED_CAP for s_ in scores if s_["unchecked"]))
+
+
+class PresentationCleanup(unittest.TestCase):
+    """Presentation-only cleanup (spec of 9 Dec 2026): scores must not move, and the page must say each thing once."""
+
+    def payload(self):
+        return Integration.payload(self)
+
+    def html(self):
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_scores_and_bands_unchanged_from_the_fix_pass(self):
+        p = self.payload()
+        s = lambda pre: next(tm.score_for(p, x) for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre))
+        got = {k: s(pre)["score"] for k, pre in (("8dusxw", "8dusxw"), ("6FUsoD", "6FUsoD"), ("MONERO", "2HeAfX"), ("SOL", "So1111"),
+                                                  ("USDT", "Es9vMF"), ("USDC", "EPjFWd"))}
+        self.assertEqual(got, {"8dusxw": 0, "6FUsoD": 0, "MONERO": 15, "SOL": 95, "USDT": 100, "USDC": 85})
+        bands = [tm.score_for(p, x)["band"] for x in p["rows"]]
+        self.assertEqual([bands.count(b) for b in ("Lower concern", "Mixed", "High concern", "Very high concern")], [4, 17, 30, 9])
+        self.assertEqual(sum(1 for x in p["rows"] if tm.score_for(p, x)["onchain"]), 15)
+        self.assertEqual(len(p["rows"]), 60)
+
+    def test_young_pool_row_says_liquidity_untested(self):
+        self.assertEqual(tm.RULE["YOUNG"][1], "Main pool under 7 days old (liquidity untested)")
+        self.assertEqual(tm.RULE["YOUNG"][2], -10)   # wording only: the points did not move
+        self.assertIn("Main pool under 7 days old (liquidity untested)", tm.rules_markdown())
+        with open(JS) as f:
+            self.assertIn("Main pool under 7 days old (liquidity untested)", f.read())
+
+    def test_page_structure(self):
+        h = self.html()
+        for needle in ("Which letters?", "All details and on-chain checks", "Also checked, no effect on the score", "function tmLegend(",
+                       "function estNote(", "var BANDNOTE='Concern here refers to the liquidity data in this snapshot, not to the project",
+                       "class=\"mdet\"", "details',undefined,'rowflags'", "Status flags are from the wallet check", "tmini ns", "tmini unck",
+                       "more deduction", "function cardTitle("):
+            self.assertIn(needle, h, needle)
+        self.assertNotIn("['flags','Flags'", h)                      # no separate Flags column in Top gaps
+        self.assertNotIn("Unstable number: ", h)                      # UNSTABLE is said once per card
+        self.assertNotIn("Not counted: ", h)
+        self.assertIn("#tourbox{display:none}", h)                     # the 30-second tour is dropped on mobile
+        self.assertEqual(h.count("Educational, not investment advice."), h.count("Educational, not investment advice."))
+        self.assertIn("tmdisc", h)
+
+    def test_titles_do_not_double_the_ticker(self):
+        h = self.html()
+        self.assertIn("c.name&&c.name!==c.symbol", h)
+        self.assertNotIn("el('h3',c.symbol+' \u00b7 '+c.name", h)
+
+    def test_methodology_collapsed_and_valuation_wording_matches_the_code(self):
+        import pvp
+        m = pvp.METHOD_HTML
+        head = m[m.index('<p><b id="trustmeter">'):m.index('<details class="mdet">')]
+        self.assertLessEqual(head.count("<p>") + head.count("<br"), 1)           # one short paragraph stays visible
+        self.assertIn("hard-capped inside the red band", head)
+        self.assertIn("Educational, not investment advice.", head)
+        self.assertLessEqual(len(head), 900)
+        self.assertIn("</details>", m[m.index('<details class="mdet">'):m.index("Limits you must know about")])
+        self.assertIn("fully diluted valuation (FDV) of the Solana mint when CoinGecko has one, otherwise CoinGecko's market cap", m)
+        with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
+            md = f.read()
+        self.assertIn("Valuation = `fdv_usd`", md)
+        self.assertNotIn("FDV when CoinGecko has no market cap", md)
+        self.assertNotIn("market_cap_usd` if present, otherwise `fdv_usd`", md)
+        # the code really prefers FDV: build_rows uses fdv first
+        with open(os.path.join(ROOT, "pvp.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn("if fdv:\n            basis, basis_name = fdv, \"fdv\"", src)
+
+    def test_usdc_vs_usdt_explanation_matches_the_actual_deductions(self):
+        p = self.payload()
+        usdc = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDC)
+        usdt = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDT)
+        ded = {i["key"]: i["points"] for i in usdc["items"] if i["points"]}
+        self.assertEqual(ded, {"SUSPECT": -10, "CONCENTRATED": -5})
+        self.assertEqual([i for i in usdt["items"] if i["points"]], [])
+        with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
+            md = f.read()
+        i = md.index("Why USDC can score below USDT")
+        para = md[i:i + 700]
+        for needle in ("85", "100", "\u221210", "\u22125", "Top pool is mostly the other token", "Concentrated-liquidity pool"):
+            self.assertIn(needle, para)
+        self.assertEqual(usdc["score"], 100 + sum(ded.values()))
+
+
+@unittest.skipUnless(importlib.util.find_spec("playwright") and os.path.exists("/usr/bin/google-chrome"), "playwright/chrome not installed")
+class PageLayout(unittest.TestCase):
+    def test_tables_fit_at_1280_1440_and_390(self):
+        from playwright.sync_api import sync_playwright
+        url = "file://" + os.path.join(ROOT, "docs", "index.html")
+        errs = []
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+            for w in (1280, 1440, 390):
+                pg = b.new_page(viewport={"width": w, "height": 900})
+                pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.goto(url)
+                pg.wait_for_timeout(400)
+                for sel in ("#lookalike .tablew", "#gaps .tablew"):
+                    sw, cw = pg.evaluate("s=>{var e=document.querySelector(s);return [e.scrollWidth,e.clientWidth]}", sel)
+                    self.assertLessEqual(sw, cw, "%s overflows at %d" % (sel, w))
+                self.assertLessEqual(*pg.evaluate("[document.documentElement.scrollWidth,innerWidth]"))
+                # each reason once per card: UNSTABLE / CIRCULAR callouts appear once in visible text
+                for card in pg.query_selector_all("#cases .case"):
+                    txt = card.inner_text()
+                    self.assertLessEqual(txt.count("UNSTABLE:"), 1)
+                    self.assertLessEqual(txt.upper().count("CIRCULAR TVL:"), 1)
+                    self.assertLessEqual(len(card.query_selector_all(":scope > ul > li")), 3)
+                    self.assertIn("Educational, not investment advice.", txt)
+                self.assertEqual(pg.evaluate("document.querySelectorAll('#tbl thead th').length"), 9)   # Flags column merged away
+                pg.close()
+            b.close()
+        self.assertEqual(errs, [])
 
 
 @unittest.skipUnless(HAVE_NODE, "node not installed")

@@ -665,8 +665,8 @@ METHOD_HTML = """
 <p><b>What this shows.</b> For each Solana token it compares the headline valuation with the money actually sitting in
 DEX pools, and estimates how much you would lose by selling USD 1,000 or USD 10,000 at once.</p>
 <ul>
-<li><b>Valuation</b> = market cap if CoinGecko provides one, otherwise fully diluted valuation (FDV). Unverified tokens
-often have no market cap.</li>
+<li><b>Valuation</b> = the fully diluted valuation (FDV) of the Solana mint when CoinGecko has one, otherwise CoinGecko's market cap.
+(CoinGecko's market cap can include other networks, so it is shown separately and never preferred.)</li>
 <li><b>Token-side liquidity (all pools)</b> = CoinGecko's <code>total_reserve_in_usd</code>: the value of this token held in
 all its pools. It counts the token side only, not both sides of each pair.</li>
 <li><b>Gap</b> = valuation / token-side liquidity. A gap of 100x means each dollar of the token in pools "supports" 100 dollars of valuation.</li>
@@ -703,19 +703,23 @@ the holder count and top-10 share come from CoinGecko's <code>/onchain/networks/
 by ticker. Pyth's list names assets, not Solana mints, so a Pyth feed is never treated as belonging to a mint. Results are cached for
 12 hours and calls are spaced out for the public RPC. These are red flags, reasons to look closer, not verdicts.</p>
 <p><b id="trustmeter">Liquidity trust meter.</b> A rule-based 0&ndash;100 data-quality score built only from the checks above: start at 100, subtract the
-points below for each flag that applies, clamp to 0&ndash;100. The card shows which flags moved the score and by how much. It is not a verdict
-and not a prediction, and a high score is not a recommendation. <b>Educational, not investment advice.</b></p>
+points below for each flag that applies. It is not a verdict and not a prediction. <b>Educational, not investment advice.</b>
+A lookalike or impostor mint is <b>hard-capped inside the red band</b> (at most __CAP__), and a token without on-chain reads is marked <i>unchecked</i> and capped at __UNCHK__ (Mixed).
+The bands describe the liquidity data in this snapshot, not the project.</p>
+<details class="mdet"><summary>How the meter works: caps, credit rules, real other side, and the full points table</summary>
 <ul>
 <li><b>A lookalike or impostor mint is hard-capped inside the red band</b> (at most __CAP__), however much liquidity it shows.</li>
 <li><b>No on-chain check, no top band.</b> A token whose mint and freeze authority and top holders were not read on-chain is marked <i>unchecked</i> and can never score above __UNCHK__ (Mixed). Only the lookalike tokens and the biggest flagged gaps (up to 15 per run) get that check, and the page says how many (for example 15 of 60). Wrapped SOL, USDC and USDT are exempt: their authorities are known by design (the issuer keeps them; wrapped SOL has none).</li>
 <li><b>Liquidity only earns credit when it can be trusted.</b> It earns none (the valuation-gap and exit-cost checks are replaced by one flat
 deduction that is never smaller than what those checks could cost) when the mint is a lookalike, when the other side of its main pool is another lookalike, when that pool's TVL is circular,
 when the pool is under __YOUNG__ days old or thin (under $__THINUSD__), or when the other side is not a real asset while that pool holds at least half of the token's liquidity.</li>
-<li><b>What counts as a real other side:</b> wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists with a market cap of at least $__MCAP__ (FDV when CoinGecko has no market cap, for tokens we already analyse; one <code>/coins/markets</code> call per run for the rest). A listed token with no known market cap does not count. The threshold is an arbitrary starting point like the other thresholds: low enough that SOL-class and major listed tokens pass, high enough that a token a few hundred thousand dollars can move does not.</li>
+<li><b>What counts as a real other side:</b> wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists with a market value of at least $__MCAP__. For a partner token we already analyse that is the snapshot valuation (the Solana-mint FDV when available, otherwise market cap); for any other partner it is CoinGecko's market cap from one <code>/coins/markets</code> call per run. A listed token with no known value does not count. The threshold is an arbitrary starting point like the other thresholds: low enough that major listed tokens pass, high enough that a token a few hundred thousand dollars can move does not.</li>
 <li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A scam that imitates any other token is not flagged as a lookalike; it is judged by the other rules only.</li>
-<li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100.</li>
+<li><b>Established assets are scored on their main pool like any other token.</b> A concentrated-liquidity main pool whose reported TVL is mostly the other token (top pool is mostly the other token &minus;10, concentrated-liquidity pool &minus;5) lowers a score even for USDC: in the 8 Dec 2026 snapshot that is why USDC shows 85 and USDT, whose main pool has neither flag, shows 100. It describes that pool's data, not the asset.</li>
+<li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100. <i>Not scored</i> (not in the snapshot) and <i>unchecked</i> (scored, but on-chain checks not run) are different things.</li>
 </ul>
 __TRUSTRULES__
+</details>
 <p><b>Limits you must know about:</b></p>
 <ul>
 <li>Pool fees, network fees, MEV and later price moves are ignored, so real losses are usually higher than shown.</li>

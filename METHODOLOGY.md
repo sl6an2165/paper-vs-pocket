@@ -2,7 +2,7 @@
 **Purpose:** compare the headline valuation of a Solana token with the money actually in DEX pools, and estimate what a USD 1,000 or USD 10,000 sale would lose. Educational only; not investment advice; not a recommendation to buy, sell or hold anything.
 
 **Inputs (CoinGecko API, Demo plan, GeckoTerminal onchain data)**
-- Valuation = `market_cap_usd` if present, otherwise `fdv_usd`.
+- Valuation = `fdv_usd` (Solana-mint fully diluted valuation) when present, otherwise `market_cap_usd`. CoinGecko market cap can include other networks, so it is shown separately and never preferred (rows are flagged MC EXCEEDS FDV when it is 1.5× FDV or more).
 - Token-side liquidity (all pools) = `total_reserve_in_usd` (token side only, across all its pools).
 - Main pool = the token's most liquid pool (`include=top_pools`), with its token-side and quote-side dollar values (`include_composition=true`). If those two values are missing, the pool is assumed balanced (half the TVL on each side).
 
@@ -78,7 +78,7 @@ many points, with a plain-English chip coloured red, amber, green or grey (each 
 | Paired with another lookalike | −10 |
 | Top pool is mostly the other token | −10 |
 | Thin main pool | −10 |
-| Main pool under 7 days old | −10 |
+| Main pool under 7 days old (liquidity untested) | −10 |
 | Ticker uses unusual letters | −10 |
 | Mint authority still set | −10 |
 | Freeze authority still set | −10 |
@@ -119,9 +119,13 @@ Wrapped SOL, USDC and USDT are exempt from the cap and from the mint/freeze dedu
 
 Rows 4 to 6 only apply when the pool carries at least half of the token's liquidity (or the share is unknown): a token whose main pool is a young side-pool that holds a sliver of its liquidity (SOL, for example) is not penalised for it.
 
-**What counts as a "real" other side.** Wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists (`/coins/list?include_platform=true`) with a market cap of at least **$10,000,000** (the token's FDV when CoinGecko has no market cap and we already analyse it; the rest come from one extra `/coins/markets` call per run).
-A listed token with no known market cap does not count, and without a CoinGecko list nothing outside SOL, USDC and USDT is guessed. The $10M threshold is **arbitrary**, like the other thresholds here: it was chosen so major listed tokens pass while a
+**What counts as a "real" other side.** Wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists (`/coins/list?include_platform=true`) with a market value of at least **$10,000,000**. For a partner token we already analyse, that is the snapshot valuation (the Solana-mint FDV when available, otherwise market cap, the same rule as the main table); for any other partner it is CoinGecko's market cap from one extra `/coins/markets` call per run.
+A listed token with no known value does not count, and without a CoinGecko list nothing outside SOL, USDC and USDT is guessed. The $10M threshold is **arbitrary**, like the other thresholds here: it was chosen so major listed tokens pass while a
 token a few hundred thousand dollars can move does not. It is not an industry standard; change `OTHER_SIDE_MIN_MCAP_USD` in `trustmeter.py` (and the JS twin) to test another value.
+
+**Why USDC can score below USDT.** Established assets are still scored on their main pool's data. In the 8 Dec 2026 snapshot USDC's main pool is a concentrated-liquidity pool whose reported TVL is almost all the other token, so two rows apply: "Top pool is mostly the other token" (−10) and "Concentrated-liquidity pool" (−5), giving 85. USDT's main pool has neither, so USDT scores 100. That describes the pool's data in one snapshot, not the asset; the grey issuer note is worth 0 points.
+
+**Not scored vs unchecked.** "Not scored" means the token is not in the daily snapshot (or has too little data), so no score exists. "Unchecked" means a score exists but the on-chain checks were not run, so it is capped at 79. The two are shown differently on the page and explained in a legend under each table.
 
 Other rules added by the audit: a token whose top 10 holders own 90% or more of supply loses 10 points (read on-chain, so unchecked tokens never trigger it); the ticker flag UNUSUAL SYMBOL (letters from several scripts) loses 10.
 

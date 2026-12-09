@@ -810,7 +810,7 @@
      },
      {
       "key": "YOUNG",
-      "label": "Main pool under 7 days old",
+      "label": "Main pool under 7 days old (liquidity untested)",
       "points": -10,
       "level": "amber",
       "flag": "",
@@ -823,7 +823,7 @@
     "cap_reason": "",
     "onchain": false,
     "unchecked": true,
-    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; main pool under 7 days old −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; main pool under 7 days old (liquidity untested) −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
    }
   },
   {
@@ -1000,7 +1000,7 @@
      },
      {
       "key": "YOUNG",
-      "label": "Main pool under 7 days old",
+      "label": "Main pool under 7 days old (liquidity untested)",
       "points": -10,
       "level": "amber",
       "flag": "",
@@ -1013,7 +1013,7 @@
     "cap_reason": "",
     "onchain": false,
     "unchecked": true,
-    "line": "Liquidity trust: 30/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10; main pool under 7 days old −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+    "line": "Liquidity trust: 30/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10; main pool under 7 days old (liquidity untested) −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
    }
   },
   {
@@ -1271,7 +1271,7 @@
      },
      {
       "key": "YOUNG",
-      "label": "Main pool under 7 days old",
+      "label": "Main pool under 7 days old (liquidity untested)",
       "points": -10,
       "level": "amber",
       "flag": "",
@@ -1284,7 +1284,7 @@
     "cap_reason": "",
     "onchain": false,
     "unchecked": true,
-    "line": "Liquidity trust: 30/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10; main pool under 7 days old −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
+    "line": "Liquidity trust: 30/100 (High concern). Moved by: pool liquidity not counted −50; thin main pool −10; main pool under 7 days old (liquidity untested) −10. Unchecked: on-chain checks were not run, so the score cannot exceed 79. Educational, not investment advice."
    }
   },
   {
@@ -1631,7 +1631,7 @@
      },
      {
       "key": "YOUNG",
-      "label": "Main pool under 7 days old",
+      "label": "Main pool under 7 days old (liquidity untested)",
       "points": -10,
       "level": "amber",
       "flag": "",
@@ -1662,7 +1662,7 @@
     "cap_reason": "",
     "onchain": true,
     "unchecked": false,
-    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; main pool under 7 days old −10. Educational, not investment advice."
+    "line": "Liquidity trust: 40/100 (High concern). Moved by: pool liquidity not counted −50; main pool under 7 days old (liquidity untested) −10. Educational, not investment advice."
    }
   },
   {
