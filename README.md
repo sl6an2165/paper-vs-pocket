@@ -7,7 +7,7 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 - **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
 - **Demo video (under 3 minutes):** VIDEO LINK: pending upload
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
-- **New (local branch, not yet live):** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, RugCheck, CoinGecko's coin list; information only, never part of a score) and a **Report a fake** form (reviewed by hand). See [METHODOLOGY.md](METHODOLOGY.md).
+- **New (local branch, not yet live):** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, CoinGecko's coin list; information only, never part of a score), a **Report a fake** form (tokens, not people; reviewed by hand) and a dispute form. See [METHODOLOGY.md](METHODOLOGY.md).
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
 
 ![Case file](preview/1-case-file.png)
@@ -89,7 +89,7 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **Budget.** A full live run uses about 15 CoinGecko calls (plus 3 for each token whose top pool looks fake and gets its main pool re-checked, at most 3 tokens, so at most 9 more; the 9 Dec data needed 6), and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
 
-**Best pair tab.** Built only by `make live-pairs` (`--pairs`), with its own cap of 25 CoinGecko calls: one pool list per token for the 20 largest tokens by volume (a list already fetched for the main-pool check is reused from the cache) plus up to 4 composition checks. Jupiter and RugCheck are read keyless, capped (at most 2 and 20 requests) and cached; if any of them is down the page still builds.
+**Best pair tab.** Built only by `make live-pairs` (`--pairs`), with its own cap of 25 CoinGecko calls: one pool list per token for the 20 largest tokens by volume (a list already fetched for the main-pool check is reused from the cache) plus up to 4 composition checks. Jupiter is read keyless, capped (at most 2 token-list requests and 64 quotes) and cached; if it is down the page still builds. The loss estimate includes the pool's fee (read from the pool name, else an assumed 0.25%, and the card says which). The tab is refreshed by hand: it shows when its snapshot was read, is marked old after 48 hours and hidden after 7 days.
 
 **Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
 
