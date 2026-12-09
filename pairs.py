@@ -1,0 +1,431 @@
+"""Best pair: where is it cheapest to sell a token, and is each pool's price real? Information only: nothing here changes a score.
+
+For the largest Solana tokens by 24h volume (plus wrapped SOL) it lists every pool, grouped by what the token is paired with
+(USDC, USDT, SOL, other), and shows for each one
+  * an estimated SLIPPAGE: the percent lost selling a given size, from the pool's own reserves (pvp.sell_loss, the same constant-product
+    estimate the rest of the page uses; it ignores fees and MEV, and concentrated-liquidity pools can differ),
+  * the trade size as a share of the pool's 24h volume,
+  * PRICE OUT OF LINE: the pool's price against the liquidity-weighted median price of the token's pools (threshold OUT_OF_LINE_PCT),
+  * WEAK PAIRING flags that reuse the page's own rules (thin pool, young pool, unknown or lookalike partner, token side under 1% of TVL).
+The BEST PAIR for a trade size is the eligible pool with the lowest slippage at that size. Only pools paired with USDC, USDT or SOL are eligible
+(a sale into any other token returns that token and needs a second swap); pools carrying a suspect, lookalike, unknown-partner or no-trading flag, or
+priced more than FAR_OFF_PCT from the median, are not eligible either.
+
+Cost, separate from the daily run (own call cap, own cache): 1 CoinGecko call per token (its pools by 24h volume, up to 20) plus up to
+VERIFY_CALLS pools/multi calls (30 pools each, include_composition=true) to check the composition of the pools that decide the answer.
+Optional: a Jupiter (Metis) routed quote per size, keyless, 0.5 requests/s, cached, compared with the best single pool.
+Every external call is capped and cached; a failed one removes its piece, never the run.
+"""
+import time
+from datetime import datetime, timezone
+
+import mainpool
+import outside
+import pvp
+import trustmeter
+
+SIZES = (1000, 10000, 100000)       # trade sizes the table reports (the page slider accepts any size)
+DEFAULT_SIZE = 10000
+BANDS = ((1.0, "low", "Low"), (3.0, "moderate", "Moderate"), (10.0, "high", "High"), (float("inf"), "very-high", "Very high"))
+OUT_OF_LINE_PCT = 2.0               # a pool priced more than this far from the liquidity-weighted median is "out of line"
+FAR_OFF_PCT = 10.0                  # ... and more than this far is also kept out of the best-pair choice
+MIN_COMPARE_TVL = 10000.0           # only pools at least this big set or are compared with the median price
+MIN_LISTED_TVL = 1000.0             # pools under this TVL and under this 24h volume are left out of the table as dust
+MAX_POOLS_SHOWN = 12
+THIN_POOL_USD = pvp.THIN_POOL_USD
+YOUNG_DAYS = trustmeter.YOUNG_POOL_DAYS
+TOP_TOKENS = 20
+DEFAULT_MAX_CALLS = 25              # own CoinGecko cap for this run: up to 21 pool lists + up to 4 verification calls
+VERIFY_PER_TOKEN = 2                # pools per token whose composition is checked (the best two by slippage at DEFAULT_SIZE)
+VERIFY_BATCH = 30                   # pools per pools/multi call
+VERIFY_CALLS = 4
+JUP_QUOTE = "https://api.jup.ag/swap/v1/quote"
+JUP_QUOTE_GAP_S = 2.1               # keyless: 0.5 requests/s
+JUP_QUOTE_TTL_S = 1800
+JUP_MAX_QUOTES = 44
+JUP_SLIPPAGE_BPS = 50
+JUP_UNUSABLE_LOSS_PCT = 50.0       # a quote that returns less than half the value is shown as "not usable", not as a loss
+BLOCKING = ("SUSPECT POOL", "LOOKALIKE PARTNER", "UNKNOWN PARTNER", "NO TRADING", "OTHER QUOTE")   # these keep a pool out of the best-pair choice
+FLAG_HELP = {
+    "THIN POOL": "The pool holds under $%s in total (the same bar as the main table)." % "{:,}".format(int(THIN_POOL_USD)),
+    "NEW POOL": "The pool is under %d days old, so it has not been tested by time." % YOUNG_DAYS,
+    "SUSPECT POOL": "The token's side holds under 1% of the pool's value: the pool's headline TVL is mostly the other token.",
+    "LOOKALIKE PARTNER": "The other side of the pool is a token this page flags as a lookalike of a major asset.",
+    "UNKNOWN PARTNER": "The other side is not SOL, USDC or USDT and is not on CoinGecko's coin list.",
+    "NO TRADING": "The pool had no 24h volume.",
+    "OTHER QUOTE": "The other side is not USDC, USDT or SOL, so a sale returns that token and needs a second swap. Shown for reference; not counted for the best pair.",
+    "OUT OF LINE": "Its price differs from the liquidity-weighted median price of this token's pools by more than %g%%." % OUT_OF_LINE_PCT,
+    "FAR OFF PRICE": "Its price is more than %g%% from the median, so it is left out of the best-pair choice." % FAR_OFF_PCT,
+}
+
+
+def _f(x):
+    try:
+        v = float(x)
+        return v if v == v and abs(v) != float("inf") else None
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------- the maths (the page runs a JS twin: pairmath.js)
+def slippage(trade_usd, side_usd):
+    """Percent lost selling `trade_usd` into a pool whose token side is worth `side_usd`: T / (R + T) * 100 (pvp.sell_loss). None if R is unusable."""
+    if side_usd is None or side_usd < pvp.MIN_USABLE_LIQUIDITY_USD or not trade_usd or trade_usd <= 0:
+        return None
+    r = pvp.sell_loss(trade_usd, side_usd)
+    return None if r is None else r[1]
+
+
+def band(pct):
+    """(key, label) for a slippage percent. Under 1% Low, 1 to 3 Moderate, 3 to 10 High, 10 and over Very high."""
+    for hi, key, label in BANDS:
+        if pct < hi:
+            return key, label
+    return BANDS[-1][1], BANDS[-1][2]
+
+
+def share_of_volume(trade_usd, vol24_usd):
+    """Trade size as a percent of the pool's 24h volume; None when there was no volume."""
+    return None if not vol24_usd or vol24_usd <= 0 else 100.0 * trade_usd / vol24_usd
+
+
+def weighted_median(pairs):
+    """Median of (value, weight) pairs, each value weighted by its weight. Lower median on an exact tie. None if empty."""
+    pairs = sorted((v, w) for v, w in pairs if w and w > 0)
+    if not pairs:
+        return None
+    half, acc = sum(w for _, w in pairs) / 2.0, 0.0
+    for v, w in pairs:
+        acc += w
+        if acc >= half:
+            return v
+    return pairs[-1][0]
+
+
+def deviation_pct(price, median):
+    return None if not price or not median else 100.0 * (price - median) / median
+
+
+def group_of(partner_mint):
+    return {mainpool.USDC: "USDC", mainpool.USDT: "USDT", mainpool.SOL: "SOL"}.get(partner_mint, "Other")
+
+
+def age_days(created, now):
+    try:
+        t = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+        return max(0.0, (now - t.timestamp()) / 86400.0)
+    except (TypeError, ValueError):
+        return None
+
+
+def side_of(p):
+    """(token-side USD the slippage uses, where it came from).
+    Starting point: half the pool's value (the page's constant-product model assumes a balanced pool), so pools of one token compare like with like.
+    Once the pool's composition is fetched, the token's reported side is used when it is SMALLER than half (a lopsided pool is penalised, never
+    favoured: a pool whose value is mostly the partner token cannot be sold into as deeply as its headline value suggests). Under 1% of the pool's
+    value is the page's SUSPECT TOP POOL bar; a reported side under $1 means no usable liquidity."""
+    own, tvl = p.get("own"), p["tvl"]
+    if tvl < pvp.MIN_USABLE_LIQUIDITY_USD:
+        return None, "no usable liquidity"
+    half = tvl / 2.0
+    if own is None:
+        return half, "half of pool value"
+    if own < half:
+        return (own if own >= pvp.MIN_USABLE_LIQUIDITY_USD else None), "reported token side"
+    return half, "half of pool value, composition checked"
+
+
+def pool_record(pool, token, now, lookalikes=(), listed=None):
+    """One normalised pool for `token` from a CoinGecko pool object (the tokens/{mint}/pools shape, optionally with composition)."""
+    v = mainpool.pool_view(pool, token)
+    a = pool["attributes"]
+    base = ((pool.get("relationships", {}).get("base_token") or {}).get("data") or {}).get("id", "").split("_", 1)[-1]
+    price = _f(a.get("base_token_price_usd" if base == token else "quote_token_price_usd"))
+    sym = [s.strip() for s in str(a.get("name") or "").split("/")]
+    partner_sym = (sym[1] if base == token else sym[0]) if len(sym) == 2 else ""
+    vol = _f((a.get("volume_usd") or {}).get("h24")) or 0.0
+    rec = {"address": v["address"], "name": v["name"], "dex": v["dex"], "partner_mint": v["other_mint"],
+           "partner": partner_sym.split(" ")[0] or "?", "group": group_of(v["other_mint"]), "tvl": v["tvl"], "vol24": vol,
+           "price": price, "created": v["created"], "age_days": age_days(v["created"], now),
+           "own": v["own"] if v["has_composition"] else None, "flags": []}
+    rec["concentrated"] = any(h in (rec["dex"] or "").lower() for h in pvp.CONCENTRATED_HINTS)
+    rec["side"], rec["side_src"] = side_of(rec)
+    set_flags(rec, v, lookalikes, listed)
+    return rec
+
+
+def set_flags(p, view, lookalikes, listed):
+    """Weak-pairing flags, reusing the page's thresholds. `view` is mainpool.pool_view's dict (for the composition test)."""
+    f = []
+    if p["tvl"] < THIN_POOL_USD:
+        f.append("THIN POOL")
+    if p["age_days"] is not None and p["age_days"] < YOUNG_DAYS:
+        f.append("NEW POOL")
+    if view["has_composition"] and mainpool.is_suspect(view):
+        f.append("SUSPECT POOL")
+    if p["partner_mint"] in set(lookalikes):
+        f.append("LOOKALIKE PARTNER")
+    elif p["partner_mint"] not in mainpool.CORE and listed and p["partner_mint"] not in listed:
+        f.append("UNKNOWN PARTNER")
+    if p["vol24"] <= 0:
+        f.append("NO TRADING")
+    if p["group"] == "Other":
+        f.append("OTHER QUOTE")
+    p["flags"] = f
+
+
+def estimate_reliable(p):
+    """False when the token side cannot be trusted: the pool is paired with a token other than USDC, USDT or SOL and its composition was not
+    fetched. Half of such a pool's value rests on the partner token's price, which the pool itself sets (a made-up price gives a made-up depth)."""
+    return p["group"] != "Other" or p.get("own") is not None
+
+
+def mark_price_lines(pools):
+    """Set dev_pct / OUT OF LINE / FAR OFF PRICE on every pool; returns the reference (liquidity-weighted median) price.
+    The median uses pools of at least MIN_COMPARE_TVL that carry no blocking flag. Fewer than two such pools = no comparison."""
+    ref = [p for p in pools if p["price"] and p["tvl"] >= MIN_COMPARE_TVL and not any(b in p["flags"] for b in BLOCKING)]
+    med = weighted_median([(p["price"], p["tvl"]) for p in ref]) if len(ref) >= 2 else None
+    for p in pools:
+        p["dev_pct"] = None
+        p["flags"] = [x for x in p["flags"] if x not in ("OUT OF LINE", "FAR OFF PRICE")]
+        if med and p["price"] and p["tvl"] >= MIN_COMPARE_TVL:
+            p["dev_pct"] = deviation_pct(p["price"], med)
+            if round(abs(p["dev_pct"]), 9) > OUT_OF_LINE_PCT:   # rounded so 2.0000000000000018 (float noise) is not "more than 2%"
+                p["flags"].append("OUT OF LINE")
+            if round(abs(p["dev_pct"]), 9) > FAR_OFF_PCT:
+                p["flags"].append("FAR OFF PRICE")
+    return med
+
+
+def eligible(p):
+    return p["side"] is not None and not any(b in p["flags"] for b in BLOCKING) and "FAR OFF PRICE" not in p["flags"]
+
+
+def best_pool(pools, size):
+    """The eligible pool with the lowest slippage at `size` (ties: more TVL), or None."""
+    cands = [(slippage(size, p["side"]), -p["tvl"], p) for p in pools if eligible(p)]
+    cands = [c for c in cands if c[0] is not None]
+    return min(cands, key=lambda c: (c[0], c[1]))[2] if cands else None
+
+
+def best_reason(pools, best, size):
+    """A plain sentence on why `best` wins at `size`, comparing it with the best pool of every other quote group."""
+    if best is None:
+        return "No pool qualified (every pool is flagged or has no usable liquidity)."
+    s = slippage(size, best["side"])
+    others = {}
+    for p in pools:
+        if p is not best and eligible(p) and p["group"] != best["group"]:
+            x = slippage(size, p["side"])
+            if x is not None and (p["group"] not in others or x < others[p["group"]]):
+                others[p["group"]] = x
+    txt = "%s pool on %s: about %.2f%% lost at $%s" % (best["group"] if best["group"] != "Other" else best["partner"], best["dex"] or "its DEX", s, "{:,}".format(size))
+    if others:
+        g, x = min(others.items(), key=lambda kv: kv[1])
+        txt += "; the best %s pool would lose about %.2f%%" % (g, x)
+    return txt + "."
+
+
+def analyse_token(meta, pool_objs, now, lookalikes=(), listed=None):
+    """meta: {address, symbol, name, price_usd, volume_24h_usd}; pool_objs: CoinGecko pool objects. -> the token's payload dict."""
+    pools = [pool_record(o, meta["address"], now, lookalikes, listed) for o in pool_objs]
+    pools = [p for p in pools if p["address"] and (p["tvl"] >= MIN_LISTED_TVL or p["vol24"] >= MIN_LISTED_TVL)]
+    return finish_token(meta, pools)
+
+
+def finish_token(meta, pools):
+    med = mark_price_lines(pools)
+    pools.sort(key=lambda p: (-(p["tvl"]), p["address"]))
+    hidden = max(0, len(pools) - MAX_POOLS_SHOWN)
+    best = {}
+    for s in SIZES:
+        b = best_pool(pools, s)
+        best[str(s)] = {"address": b["address"] if b else None, "group": b["group"] if b else None,
+                        "partner": b["partner"] if b else None, "dex": b["dex"] if b else None,
+                        "slippage_pct": slippage(s, b["side"]) if b else None, "reason": best_reason(pools, b, s)}
+    groups = {}
+    for p in pools:
+        if eligible(p):
+            x = slippage(DEFAULT_SIZE, p["side"])
+            if x is not None and (p["group"] not in groups or x < groups[p["group"]]["pct"]):
+                groups[p["group"]] = {"pct": x, "partner": p["partner"], "dex": p["dex"], "address": p["address"]}
+    for p in pools:
+        p["eligible"] = eligible(p)
+        p["reliable"] = estimate_reliable(p)
+        p["slip"] = {str(s): (slippage(s, p["side"]) if p["reliable"] else None) for s in SIZES}
+    return {"address": meta["address"], "symbol": meta.get("symbol"), "name": meta.get("name"), "price_usd": meta.get("price_usd"),
+            "volume_24h_usd": meta.get("volume_24h_usd"), "median_price": med, "pools": pools[:MAX_POOLS_SHOWN], "pools_hidden": hidden,
+            "best": best, "group_best_10k": groups,
+            "out_of_line": [p["address"] for p in pools if "OUT OF LINE" in p["flags"]], "jupiter": None}
+
+
+# ---------------------------------------------------------------- picking tokens
+def pick_tokens(rows, looks, top=TOP_TOKENS):
+    """The `top` tokens by 24h volume, skipping lookalikes and rows with no usable liquidity, same-asset pools or a bonding curve;
+    wrapped SOL is always included."""
+    lk = {x["address"] for x in looks}
+    bad = ("NO USABLE LIQUIDITY", "SAME-ASSET POOL", "BONDING CURVE")
+    ok = [r for r in rows if r["address"] not in lk and not any(b in (r.get("flags") or "") for b in bad) and (r.get("volume_24h_usd") or 0) > 0]
+    ok.sort(key=lambda r: -(r.get("volume_24h_usd") or 0))
+    out = ok[:top]
+    if not any(r["address"] == mainpool.SOL for r in out):
+        sol = [r for r in rows if r["address"] == mainpool.SOL]
+        if sol:
+            out = out[:top - 1] + sol
+    return [{"address": r["address"], "symbol": r.get("symbol"), "name": r.get("name"), "price_usd": r.get("price_usd"),
+             "volume_24h_usd": r.get("volume_24h_usd")} for r in out]
+
+
+# ---------------------------------------------------------------- CoinGecko fetch (own cap) and composition check
+def fetch_pools(api, mint):
+    """One call: the token's pools by 24h volume (up to 20). Raises on failure."""
+    d = api.get("/onchain/networks/%s/tokens/%s/pools" % (mainpool.NETWORK, mint), {"page": "1", "sort": "h24_volume_usd_desc"})
+    return d.get("data") or []
+
+
+def verify_composition(api, token_pools, now, lookalikes, listed, calls_left):
+    """Fetch the composition (include_composition=true, 30 pools per pools/multi call) of the pools that decide the answer: the best pool at each
+    size, the best VERIFY_PER_TOKEN at DEFAULT_SIZE and any out-of-line pool. After each call a pool found suspect drops out and the next best may
+    change, so it repeats (at most min(VERIFY_CALLS, calls_left) calls) until every winner is checked. Updates the token dicts; returns calls used.
+    A failed call keeps the half-of-pool-value figures."""
+    used, done = 0, set()
+    while used < min(VERIFY_CALLS, calls_left):
+        want, owner = [], {}
+        for t in token_pools:
+            picks = [best_pool(t["pools"], s) for s in SIZES]
+            cand = [p for p in t["pools"] if p["side"] is not None and not any(b in p["flags"] for b in BLOCKING)]
+            cand.sort(key=lambda p: slippage(DEFAULT_SIZE, p["side"]))
+            picks += cand[:VERIFY_PER_TOKEN] + [p for p in t["pools"] if "OUT OF LINE" in p["flags"]]
+            for p in picks:
+                if p and p["address"] not in done and p["address"] not in owner:
+                    owner[p["address"]] = (t, p)
+                    want.append(p["address"])
+        if not want:
+            break
+        batch = want[:VERIFY_BATCH]
+        used += 1
+        try:
+            d = api.get("/onchain/networks/%s/pools/multi/%s" % (mainpool.NETWORK, ",".join(batch)), {"include_composition": "true"})
+            got = {(o.get("attributes") or {}).get("address"): o for o in d.get("data") or []}
+        except Exception:  # noqa: BLE001 - keep the assumed figures
+            break
+        for ad in batch:
+            done.add(ad)
+            o = got.get(ad)
+            if o is None:
+                continue
+            t, p = owner[ad]
+            v = mainpool.pool_view(o, t["address"])
+            if v["has_composition"]:
+                p["own"] = v["own"]
+                p["side"], p["side_src"] = side_of(p)
+                set_flags(p, v, lookalikes, listed)
+        for t in token_pools:
+            hidden = t["pools_hidden"]
+            t.update(finish_token({k: t[k] for k in ("address", "symbol", "name", "price_usd", "volume_24h_usd")}, t["pools"]))
+            t["pools_hidden"] = hidden
+    return used
+
+
+# ---------------------------------------------------------------- Jupiter routed quote (optional)
+def jup_quote_for(token_meta, decimals, size, cache, fetch=outside.http_get_json, sleep=time.sleep, bud=None, quote_prices=None):
+    """Jupiter's routed quote for selling `size` USD of the token into USDC (USDT when the token is USDC). Returns a dict or None."""
+    price = _f(token_meta.get("price_usd"))
+    if not price or price <= 0 or decimals is None:
+        return None
+    mint = token_meta["address"]
+    out_mint = mainpool.USDT if mint == mainpool.USDC else mainpool.USDC
+    if mint == out_mint:
+        return None
+    raw = int(size / price * 10 ** int(decimals))
+    if raw <= 0:
+        return None
+    url = "%s?inputMint=%s&outputMint=%s&amount=%d&slippageBps=%d" % (JUP_QUOTE, mint, out_mint, raw, JUP_SLIPPAGE_BPS)
+    key = "%s|%d" % (mint, size)
+    body, _ = cache.read(key, None if cache.offline else JUP_QUOTE_TTL_S)
+    if body is None:
+        if cache.offline or bud is None or not bud.spend():
+            return None
+        try:
+            body = fetch(url)
+            if not isinstance(body, dict) or "outAmount" not in body:
+                raise ValueError("unexpected answer")
+            cache.write(key, body)
+        except Exception:  # noqa: BLE001 - optional piece
+            body, _ = cache.read(key, 86400)
+            if body is None:
+                return None
+    qp = _f((quote_prices or {}).get(out_mint)) or 1.0      # CoinGecko's price for USDC / USDT (about 1), so a 0.3% USDT discount is not read as a gain
+    out = int(body["outAmount"]) / 1e6 * qp                 # USDC and USDT have 6 decimals
+    labels = []
+    for leg in body.get("routePlan") or []:
+        lb = (leg.get("swapInfo") or {}).get("label")
+        if lb and lb not in labels:
+            labels.append(lb)
+    loss = 100.0 * (size - out) / size
+    if loss > JUP_UNUSABLE_LOSS_PCT:      # CoinGecko's price and Jupiter's route disagree wildly: do not present a number
+        return {"unusable": True, "out_usd": out, "loss_pct": None, "legs": 0, "venues": [], "quote_asset": "USDT" if out_mint == mainpool.USDT else "USDC"}
+    return {"out_usd": out, "loss_pct": loss, "legs": len(body.get("routePlan") or []), "venues": labels[:4],
+            "impact_pct": _f(body.get("priceImpactPct")) and 100.0 * _f(body.get("priceImpactPct")), "quote_asset": "USDT" if out_mint == mainpool.USDT else "USDC"}
+
+
+def add_jupiter(tokens_out, decimals, cache, fetch=outside.http_get_json, sleep=time.sleep, max_quotes=JUP_MAX_QUOTES, sizes=(1000, 10000), quote_prices=None):
+    """Attach a Jupiter quote per size to every token. Returns a status dict. Stops after 3 failures in a row."""
+    bud, fails, st = outside.Budget(max_quotes, JUP_QUOTE_GAP_S, sleep), 0, {"ok": False, "quotes": 0, "calls": 0, "error": None}
+    for t in tokens_out:
+        res = {}
+        for s in sizes:
+            if fails >= 3:
+                break
+            before = bud.calls
+            q = jup_quote_for(t, decimals.get(t["address"]), s, cache, fetch, sleep, bud, quote_prices)
+            if q:
+                res[str(s)] = q
+                fails = 0
+            elif bud.calls > before:
+                fails += 1
+        t["jupiter"] = res or None
+        st["quotes"] += len(res)
+    st.update(calls=bud.calls, ok=st["quotes"] > 0, error=None if st["quotes"] else "no quotes")
+    return st
+
+
+# ---------------------------------------------------------------- the run
+def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=True, cache_dir=None, fetch=outside.http_get_json,
+        sleep=time.sleep, now=None, log=print):
+    """-> the payload["pairs"] dict, or None when nothing could be fetched. Never raises."""
+    now = time.time() if now is None else now
+    picks = pick_tokens(rows, looks, top)
+    lookalikes = [x["address"] for x in looks]
+    out, failed, start = [], [], api.calls_this_run
+    for m in picks:
+        try:
+            out.append(analyse_token(m, fetch_pools(api, m["address"]), now, lookalikes, listed))
+        except Exception as e:  # noqa: BLE001 - one token failing (or the cap) must not stop the rest
+            failed.append(m["symbol"])
+            if "call limit" in str(e) or "monthly" in str(e):
+                failed += [x["symbol"] for x in picks[len(out) + len(failed):]]
+                break
+    if not out:
+        log("Best pair: no pool lists could be fetched; the tab is left out of this run.")
+        return None
+    used = verify_composition(api, out, now, lookalikes, listed, max(0, api.max_calls - api.calls_this_run))
+    dec = {}
+    for m in picks:
+        try:
+            dec[m["address"]] = int(((tokens_by_mint.get(m["address"]) or {}).get("attributes") or {}).get("decimals"))
+        except (TypeError, ValueError):
+            pass
+    jst = {"ok": False, "quotes": 0, "calls": 0, "error": "not requested"}
+    if jupiter and cache_dir:
+        try:
+            qp = {r["address"]: r.get("price_usd") for r in rows if r["address"] in (mainpool.USDC, mainpool.USDT)}
+            jst = add_jupiter(out, dec, outside.Cache(cache_dir), fetch, sleep, quote_prices=qp)
+        except Exception as e:  # noqa: BLE001
+            jst = {"ok": False, "quotes": 0, "calls": 0, "error": type(e).__name__}
+    stamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M")
+    log("Best pair: %d tokens, %d CoinGecko calls (%d pool lists + %d verification), Jupiter quotes: %d%s" % (
+        len(out), api.calls_this_run - start, len(out), used, jst["quotes"], "; not fetched: " + ", ".join(failed) if failed else ""))
+    return {"generated": stamp, "sizes": list(SIZES), "default_size": DEFAULT_SIZE, "out_of_line_pct": OUT_OF_LINE_PCT, "far_off_pct": FAR_OFF_PCT,
+            "flag_help": FLAG_HELP, "bands": [[b[0] if b[0] != float("inf") else None, b[1], b[2]] for b in BANDS], "tokens": out, "not_fetched": failed,
+            "calls": {"coingecko": api.calls_this_run - start, "pool_lists": len(out), "verification": used}, "jupiter": jst}

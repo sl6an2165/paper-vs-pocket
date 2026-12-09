@@ -1,0 +1,1049 @@
+{
+ "jupiter": {
+  "12hLQkSDLt7dmAXD4Hsinnn7SwNwp7RedxB1TGYQu6TV": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "14aGYfWr3FJuS8DWXStCG4vhfgmvnpYhpys49WPUJ1os": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "1fFhpZo6jaqajzwavZxC1VxJorTPHtgnDE68FXyH91b": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "community",
+    "strict",
+    "verified",
+    "defi"
+   ],
+   "verified": true
+  },
+  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "verified",
+    "stable",
+    "moonshot-verified",
+    "community",
+    "strict",
+    "token-2022"
+   ],
+   "verified": true
+  },
+  "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true
+  },
+  "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community",
+    "token-2022",
+    "verified",
+    "stable"
+   ],
+   "verified": true
+  },
+  "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "birdeye-trending",
+    "community",
+    "strict",
+    "verified",
+    "major"
+   ],
+   "verified": true
+  },
+  "3WhYMFq859tJjuR4Up8xYccvCz69HMxGx3j7GbH4ZgB3": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "yb"
+   ],
+   "verified": true
+  },
+  "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "token-2022",
+    "verified"
+   ],
+   "verified": true
+  },
+  "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "birdeye-trending",
+    "community",
+    "strict",
+    "verified",
+    "defi"
+   ],
+   "verified": true
+  },
+  "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "community-assist",
+    "moonshot-verified",
+    "verified",
+    "meme"
+   ],
+   "verified": true
+  },
+  "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "yb",
+    "community-assist"
+   ],
+   "verified": true
+  },
+  "5sMZS5hb99Z2k2dPQ2DgG3YdnxNytMwcfqz7YLhpgqsQ": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "launchpad",
+    "moonshot-verified",
+    "verified",
+    "meme",
+    "community"
+   ],
+   "verified": true
+  },
+  "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "verified"
+   ],
+   "verified": true
+  },
+  "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "verified",
+    "meme",
+    "birdeye-trending"
+   ],
+   "verified": true
+  },
+  "6tnqQdQY8wV64NC6enkHt44jEuxRCAeKVeZWPMsrjSAD": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "strict",
+    "verified",
+    "major",
+    "birdeye-trending",
+    "community",
+    "moonshot-verified"
+   ],
+   "verified": true
+  },
+  "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "8qaUqpEvLPLL7Yy8Qrh9U3Bm2XfQgaHRRSc3iDe7pump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "duplicate",
+    "unknown"
+   ],
+   "verified": false
+  },
+  "8zMGwXA5Fw1ijkNRyLiVB3fSrmjCSd1G5tQLepfD5wV": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "verified",
+    "moonshot-verified",
+    "defi"
+   ],
+   "verified": true
+  },
+  "9NrYqxtu8iunrtYABoKnYvqX3zxKziVrkBquCmm8pump": {
+   "organic": "low",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "9WXB8vUMen6juWQSWRugBtuoSmhL1sCkBnEH5fDmtSr": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "9xtn8md2dUVnbweTHaVGAD2TyNUayHDKHugv6H9npump": {
+   "organic": "low",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "verified",
+    "moonshot-verified"
+   ],
+   "verified": true
+  },
+  "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "backpack",
+    "token-2022",
+    "verified",
+    "stocks",
+    "rwa"
+   ],
+   "verified": true
+  },
+  "AX9XjCfx5kTGRnketPWYCGjZ1BPFNowv7vXTpLNL9Dgz": {
+   "organic": "low",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true
+  },
+  "AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "yb",
+    "community-assist"
+   ],
+   "verified": true
+  },
+  "B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false
+  },
+  "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "launchpad",
+    "unknown"
+   ],
+   "verified": false
+  },
+  "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true
+  },
+  "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community-assist",
+    "launchpad",
+    "moonshot-verified",
+    "verified",
+    "meme"
+   ],
+   "verified": true
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "strict",
+    "verified",
+    "stable"
+   ],
+   "verified": true
+  },
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "strict",
+    "verified",
+    "stable"
+   ],
+   "verified": true
+  },
+  "FnTHvrhifpF8n8QEannssKqG8r1eW9MFz4rxdpfNTTWW": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "G4pYm3TWSwZmqb1fDkARmSDH2sRYyeGC7Cgjjj59nSNv": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "moonshot-verified",
+    "meme"
+   ],
+   "verified": true
+  },
+  "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "community-assist",
+    "launchpad",
+    "moonshot-verified",
+    "verified",
+    "meme"
+   ],
+   "verified": true
+  },
+  "HLXa8TgMpY2Q3FCHDRHuYteAgF12H2aeSeweSr72pump": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true
+  },
+  "HbPtyJiXmvnLjY5LWb5FEhrtxKbkKtX1vLNQLf58fxgN": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "HfYrfWtJxyee3tGGi25YFYjJk4PpxFkZbaNuyeUYGFtt": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false
+  },
+  "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "community",
+    "strict",
+    "verified",
+    "stable"
+   ],
+   "verified": true
+  },
+  "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community",
+    "lst",
+    "original-lst",
+    "strict",
+    "verified"
+   ],
+   "verified": true
+  },
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "moonshot-verified",
+    "strict",
+    "verified",
+    "defi",
+    "birdeye-trending",
+    "community"
+   ],
+   "verified": true
+  },
+  "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "birdeye-trending",
+    "community",
+    "strict",
+    "verified",
+    "defi"
+   ],
+   "verified": true
+  },
+  "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "rwa",
+    "backpack",
+    "stocks",
+    "token-2022",
+    "verified"
+   ],
+   "verified": true
+  },
+  "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "backpack",
+    "token-2022",
+    "verified",
+    "stocks",
+    "rwa"
+   ],
+   "verified": true
+  },
+  "So11111111111111111111111111111111111111112": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "strict",
+    "verified",
+    "major"
+   ],
+   "verified": true
+  },
+  "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "community-assist",
+    "verified",
+    "stable"
+   ],
+   "verified": true
+  },
+  "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "xstocks",
+    "stocks",
+    "rwa",
+    "equities",
+    "moonshot-verified",
+    "token-2022",
+    "verified"
+   ],
+   "verified": true
+  },
+  "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1": {
+   "organic": "medium",
+   "sus": false,
+   "tags": [
+    "moonshot-verified",
+    "token-2022",
+    "verified",
+    "xstocks",
+    "stocks",
+    "rwa"
+   ],
+   "verified": true
+  },
+  "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "verified"
+   ],
+   "verified": true
+  },
+  "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn": {
+   "organic": "high",
+   "sus": false,
+   "tags": [
+    "community-assist",
+    "moonshot-verified",
+    "token-2022",
+    "verified",
+    "defi"
+   ],
+   "verified": true
+  }
+ },
+ "rugcheck": {
+  "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4": {
+   "level": "danger",
+   "lp_locked_pct": 1.5062639776824691,
+   "n_danger": 2,
+   "norm": 76,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Mint Authority still enabled",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Freeze Authority still enabled",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 75101
+  },
+  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": {
+   "level": "good",
+   "lp_locked_pct": 0,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  },
+  "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R": {
+   "level": "danger",
+   "lp_locked_pct": 99.99378154036279,
+   "n_danger": 1,
+   "norm": 56,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Top 10 holders high ownership",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Single holder ownership",
+     "value": "22.22%"
+    },
+    {
+     "level": "warn",
+     "name": "Single holder ownership",
+     "value": "24.97%"
+    },
+    {
+     "level": "warn",
+     "name": "Missing file metadata",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 15706
+  },
+  "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5": {
+   "level": "good",
+   "lp_locked_pct": 0,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  },
+  "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD": {
+   "level": "danger",
+   "lp_locked_pct": 49.06346732685957,
+   "n_danger": 2,
+   "norm": 60,
+   "risks": [
+    {
+     "level": "warn",
+     "name": "High market cap per holder",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Top 10 holders high ownership",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Low Liquidity",
+     "value": "$0.35"
+    },
+    {
+     "level": "warn",
+     "name": "Low amount of LP Providers",
+     "value": ""
+    }
+   ],
+   "score": 20723
+  },
+  "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN": {
+   "level": "danger",
+   "lp_locked_pct": 0.032140409576861546,
+   "n_danger": 3,
+   "norm": 58,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Top 10 holders high ownership",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Single holder ownership",
+     "value": "69.61%"
+    },
+    {
+     "level": "danger",
+     "name": "High ownership",
+     "value": ""
+    }
+   ],
+   "score": 17194
+  },
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": {
+   "level": "danger",
+   "lp_locked_pct": 0.35841865375948023,
+   "n_danger": 3,
+   "norm": 74,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Mint Authority still enabled",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Top 10 holders high ownership",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Single holder ownership",
+     "value": "68.88%"
+    },
+    {
+     "level": "warn",
+     "name": "Missing file metadata",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 64994
+  },
+  "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv": {
+   "level": "danger",
+   "lp_locked_pct": 0.8978512992893702,
+   "n_danger": 4,
+   "norm": 67,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Large Amount of LP Unlocked",
+     "value": "99.10%"
+    },
+    {
+     "level": "warn",
+     "name": "High market cap per holder",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Top 10 holders high ownership",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Single holder ownership",
+     "value": "43.59%"
+    },
+    {
+     "level": "danger",
+     "name": "Low Liquidity",
+     "value": "$9.29"
+    }
+   ],
+   "score": 36060
+  },
+  "8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz": {
+   "level": "danger",
+   "lp_locked_pct": 0,
+   "n_danger": 2,
+   "norm": 63,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Large Amount of LP Unlocked",
+     "value": "100.00%"
+    },
+    {
+     "level": "warn",
+     "name": "High market cap per holder",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Low Liquidity",
+     "value": "$3.88"
+    },
+    {
+     "level": "warn",
+     "name": "Low amount of LP Providers",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 24597
+  },
+  "9xtn8md2dUVnbweTHaVGAD2TyNUayHDKHugv6H9npump": {
+   "level": "danger",
+   "lp_locked_pct": 99.99081722324998,
+   "n_danger": 2,
+   "norm": 81,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Creator history of rugged tokens",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Low Liquidity",
+     "value": "$315.36"
+    }
+   ],
+   "score": 122685
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+   "level": "good",
+   "lp_locked_pct": 0,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  },
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+   "level": "good",
+   "lp_locked_pct": 0,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  },
+  "G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG": {
+   "level": "danger",
+   "lp_locked_pct": 9.445341590458193,
+   "n_danger": 3,
+   "norm": 56,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Top 10 holders high ownership",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Low Liquidity",
+     "value": "$438.12"
+    },
+    {
+     "level": "warn",
+     "name": "Single holder ownership",
+     "value": "25.00%"
+    },
+    {
+     "level": "danger",
+     "name": "High ownership",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 15483
+  },
+  "HbPtyJiXmvnLjY5LWb5FEhrtxKbkKtX1vLNQLf58fxgN": {
+   "level": "danger",
+   "lp_locked_pct": 0,
+   "n_danger": 2,
+   "norm": 62,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Large Amount of LP Unlocked",
+     "value": "100.00%"
+    },
+    {
+     "level": "warn",
+     "name": "High market cap per holder",
+     "value": ""
+    },
+    {
+     "level": "danger",
+     "name": "Low Liquidity",
+     "value": "$145.67"
+    },
+    {
+     "level": "warn",
+     "name": "Low amount of LP Providers",
+     "value": ""
+    }
+   ],
+   "score": 24355
+  },
+  "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr": {
+   "level": "good",
+   "lp_locked_pct": 0,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  },
+  "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+   "level": "danger",
+   "lp_locked_pct": 0.018180622263392038,
+   "n_danger": 1,
+   "norm": 71,
+   "risks": [
+    {
+     "level": "danger",
+     "name": "Mint Authority still enabled",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 50101
+  },
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+   "level": "good",
+   "lp_locked_pct": 1.240507916812853,
+   "n_danger": 0,
+   "norm": 7,
+   "risks": [
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 101
+  },
+  "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS": {
+   "level": "warning",
+   "lp_locked_pct": 0.021014100068682477,
+   "n_danger": 0,
+   "norm": 23,
+   "risks": [
+    {
+     "level": "warn",
+     "name": "High holder concentration",
+     "value": ""
+    },
+    {
+     "level": "warn",
+     "name": "Mutable metadata",
+     "value": ""
+    }
+   ],
+   "score": 1124
+  },
+  "So11111111111111111111111111111111111111112": {
+   "level": "good",
+   "lp_locked_pct": 0,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  },
+  "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn": {
+   "level": "good",
+   "lp_locked_pct": 0.03279762970157863,
+   "n_danger": 0,
+   "norm": 1,
+   "risks": [],
+   "score": 1
+  }
+ },
+ "status": {
+  "coingecko": {
+   "checked": 0,
+   "ok": true
+  },
+  "jupiter": {
+   "calls": 1,
+   "checked": 61,
+   "error": null,
+   "fetched_at": null,
+   "from_cache": 0,
+   "ok": true,
+   "recorded": "2026-12-09",
+   "stale": 0
+  },
+  "rugcheck": {
+   "calls": 20,
+   "checked": 20,
+   "error": null,
+   "fetched_at": null,
+   "from_cache": 0,
+   "ok": true,
+   "recorded": "2026-12-09",
+   "stale": 0
+  }
+ }
+}

@@ -1,0 +1,5755 @@
+{
+ "generated": "2026-12-09 19:15",
+ "sizes": [
+  1000,
+  10000,
+  100000
+ ],
+ "default_size": 10000,
+ "out_of_line_pct": 2.0,
+ "far_off_pct": 10.0,
+ "flag_help": {
+  "THIN POOL": "The pool holds under $50,000 in total (the same bar as the main table).",
+  "NEW POOL": "The pool is under 7 days old, so it has not been tested by time.",
+  "SUSPECT POOL": "The token's side holds under 1% of the pool's value: the pool's headline TVL is mostly the other token.",
+  "LOOKALIKE PARTNER": "The other side of the pool is a token this page flags as a lookalike of a major asset.",
+  "UNKNOWN PARTNER": "The other side is not SOL, USDC or USDT and is not on CoinGecko's coin list.",
+  "NO TRADING": "The pool had no 24h volume.",
+  "OTHER QUOTE": "The other side is not USDC, USDT or SOL, so a sale returns that token and needs a second swap. Shown for reference; not counted for the best pair.",
+  "OUT OF LINE": "Its price differs from the liquidity-weighted median price of this token's pools by more than 2%.",
+  "FAR OFF PRICE": "Its price is more than 10% from the median, so it is left out of the best-pair choice."
+ },
+ "bands": [
+  [
+   1.0,
+   "low",
+   "Low"
+  ],
+  [
+   3.0,
+   "moderate",
+   "Moderate"
+  ],
+  [
+   10.0,
+   "high",
+   "High"
+  ],
+  [
+   null,
+   "very-high",
+   "Very high"
+  ]
+ ],
+ "tokens": [
+  {
+   "address": "So11111111111111111111111111111111111111112",
+   "symbol": "SOL",
+   "name": "Wrapped SOL",
+   "price_usd": 62.388913583,
+   "volume_24h_usd": 2168229357.87845,
+   "median_price": 61.9220922311,
+   "pools": [
+    {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "name": "SOL / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 14801971.4913,
+     "vol24": 75012376.3621451,
+     "price": 61.9220922311,
+     "created": "2026-05-01T00:00:06Z",
+     "age_days": 222.8026518776792,
+     "own": 11849066.000089874,
+     "flags": [],
+     "concentrated": true,
+     "side": 7400985.74565,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.013509888215980936,
+      "10000": 0.13493481627419895,
+      "100000": 1.3331581126919483
+     }
+    },
+    {
+     "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+     "name": "SOL / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 5137940.8977,
+     "vol24": 13590267.8132691,
+     "price": 61.9220922311,
+     "created": "2026-05-01T00:00:00Z",
+     "age_days": 222.80272132212366,
+     "own": 4047781.8139094743,
+     "flags": [],
+     "concentrated": true,
+     "side": 2568970.44885,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.03891095325424203,
+      "10000": 0.38775163183661787,
+      "100000": 3.746763102719546
+     }
+    },
+    {
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "8eV23vBiARH2QEWmC2F1EQPV8An69FQCXQXBUdBu8fA1",
+     "partner": "STRN",
+     "group": "Other",
+     "tvl": 4304919.534,
+     "vol24": 15443083.9400911,
+     "price": 60.390357915424936,
+     "created": "2026-12-08T23:50:15Z",
+     "age_days": 0.8094921554569845,
+     "own": 6.229982980521137e-08,
+     "flags": [
+      "NEW POOL",
+      "SUSPECT POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE",
+      "OUT OF LINE"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "reported token side",
+     "dev_pct": -2.473647547241245,
+     "eligible": false,
+     "reliable": true,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+     "name": "WETH / SOL",
+     "dex": "orca",
+     "partner_mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+     "partner": "WETH",
+     "group": "Other",
+     "tvl": 3656671.0204,
+     "vol24": 12562869.7246209,
+     "price": 61.92209223112845,
+     "created": "2026-05-01T00:00:04Z",
+     "age_days": 222.80267502582734,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1828335.5102,
+     "side_src": "half of pool value",
+     "dev_pct": 4.594504176902715e-11,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 2542651.5992,
+     "vol24": 26770554.9208991,
+     "price": 61.9315031715,
+     "created": "2026-05-01T00:00:06Z",
+     "age_days": 222.8026518776792,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 1271325.7996,
+     "side_src": "half of pool value",
+     "dev_pct": 0.015198033627275499,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.07859622121270604,
+      "10000": 0.7804416334332563,
+      "100000": 7.292213129014927
+     }
+    },
+    {
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN",
+     "name": "ACR / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "78P8rzCF4zJmEXVzLn6HT3Ph831CM7qmhsFFpf8c93aJ",
+     "partner": "ACR",
+     "group": "Other",
+     "tvl": 187363.6606,
+     "vol24": 19609865.4154156,
+     "price": 61.95338483787471,
+     "created": "2026-12-09T14:00:29Z",
+     "age_days": 0.21905234064216966,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 93681.8303,
+     "side_src": "half of pool value",
+     "dev_pct": 0.05053544808841127,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "GTw9WGDbpftAsMxWJ431a5PRo1Ms2WVN8pdd2a1rW9vZ",
+     "name": "GTA 7 VII / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "139k2CSrQEmgDK9kgx2Hx3drXcZtVj8qvKqV8jiCNzVT",
+     "partner": "GTA",
+     "group": "Other",
+     "tvl": 185191.6856,
+     "vol24": 23198806.3000475,
+     "price": 61.95335742445831,
+     "created": "2026-12-09T12:07:06Z",
+     "age_days": 0.2977907665680956,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 92595.8428,
+     "side_src": "half of pool value",
+     "dev_pct": 0.05049117727098632,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+     "name": "SOL / USDC",
+     "dex": "humidifi",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 100975.5183,
+     "vol24": 12924359.4138321,
+     "price": 61.953352265,
+     "created": "2026-05-01T00:00:00Z",
+     "age_days": 222.80272132212366,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 50487.75915,
+     "side_src": "half of pool value",
+     "dev_pct": 0.05048284509401142,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.9422092095456833,
+      "10000": 16.53227056271269,
+      "100000": 66.45058745297955
+     }
+    },
+    {
+     "address": "ArsSEdX1AWsu2cR51F4RHTcg45MPowLEuoqHmFHpDtwW",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "6punkA8oEvEFGb3BEbnXnJuUgizPRaymDBmBEWCazK7H",
+     "partner": "STRN",
+     "group": "Other",
+     "tvl": 0.0311,
+     "vol24": 32350193.0785225,
+     "price": 60.68667790009222,
+     "created": "2026-12-08T21:04:32Z",
+     "age_days": 0.924573173975503,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "no usable liquidity",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "8X1npuwCJxuUUHGX2mhHxjFxvUCMXGxsjgyP2LcA3fRA",
+     "name": "QRL / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "Bh1qGgFLQPZaVmbWxaW4QFzctt4g4gYcsywRmcARvjUq",
+     "partner": "QRL",
+     "group": "Other",
+     "tvl": 0.0062,
+     "vol24": 16384544.9787531,
+     "price": 60.558339474921766,
+     "created": "2026-12-09T05:44:35Z",
+     "age_days": 0.5634273406421697,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "no usable liquidity",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "DJw3TYAopX5paAogRjGR48QvWy77GQjSTEEBhN1h1Kw4",
+     "name": "AU79 / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "8ZHp6Q9K4bf6yTdkQmdMVTEipUag8cdkMDeaAht3ar6s",
+     "partner": "AU79",
+     "group": "Other",
+     "tvl": 0.001813771995,
+     "vol24": 24230287.9755643,
+     "price": 60.68664399974038,
+     "created": "2026-12-09T01:18:49Z",
+     "age_days": 0.7479875258273548,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "no usable liquidity",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "DFPjJ4pK5WHkMmBPKiovqrbTG1kg4yCc7sonrBnN9D3V",
+     "name": "QRL / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "6itiiRbJ2tDdDjSdFeu1pM3wdBX4se7YSrTc7gVBskug",
+     "partner": "QRL",
+     "group": "Other",
+     "tvl": 0.001217523469,
+     "vol24": 25823341.621418,
+     "price": 60.71784118830375,
+     "created": "2026-12-08T14:41:44Z",
+     "age_days": 1.1904065073088363,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "no usable liquidity",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.013509888215980936,
+     "reason": "USDC pool on orca: about 0.01% lost at $1,000."
+    },
+    "10000": {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.13493481627419895,
+     "reason": "USDC pool on orca: about 0.13% lost at $10,000."
+    },
+    "100000": {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 1.3331581126919483,
+     "reason": "USDC pool on orca: about 1.33% lost at $100,000."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.13493481627419895,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE"
+    }
+   },
+   "out_of_line": [
+    "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk"
+   ],
+   "jupiter": {
+    "1000": {
+     "out_usd": 995.610404366679,
+     "loss_pct": 0.43895956333210506,
+     "legs": 2,
+     "venues": [
+      "BisonFi",
+      "Byreal"
+     ],
+     "impact_pct": 0.02636866566157776,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9952.262715947505,
+     "loss_pct": 0.47737284052494944,
+     "legs": 4,
+     "venues": [
+      "BisonFi",
+      "Deriverse",
+      "Whirlpool"
+     ],
+     "impact_pct": 0.009852146617932697,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+   "symbol": "USDC",
+   "name": "USD Coin",
+   "price_usd": 0.9991855081,
+   "volume_24h_usd": 488992680.505685,
+   "median_price": 1.0006543500996816,
+   "pools": [
+    {
+     "address": "Fy7C5rMaUKjSpVqALcDcvUT6AZsMjhgjVsmMQkJnoXug",
+     "name": "MONERO / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EWnw3693Arpk7qdXrMNS7xfWqkK6ffzr7mPDumaoC2w4",
+     "partner": "MONERO",
+     "group": "Other",
+     "tvl": 793641200.1128,
+     "vol24": 5229324.7051311,
+     "price": 1.001725364409422,
+     "created": "2026-12-08T00:58:38Z",
+     "age_days": 1.7620037295310587,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 396820600.0564,
+     "side_src": "half of pool value",
+     "dev_pct": 0.10703139497006485,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "name": "SOL / USDC",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 14801971.4913,
+     "vol24": 75012376.3621451,
+     "price": 1.0006543500996816,
+     "created": "2026-05-01T00:00:06Z",
+     "age_days": 222.8026518776792,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 7400985.74565,
+     "side_src": "half of pool value",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.013509888215980936,
+      "10000": 0.13493481627419895,
+      "100000": 1.3331581126919483
+     }
+    },
+    {
+     "address": "88mwdjwNmQnQ1yoLKKcfvKmdhAnPiLLK47SATa9CuZDa",
+     "name": "RUMORS / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "5W2Xde2LbZG7iTXcBpx8w45yn9UbfQHw7pjHFPvzpump",
+     "partner": "RUMORS",
+     "group": "Other",
+     "tvl": 7123481.1018,
+     "vol24": 4913605.22299759,
+     "price": 1.0023589191311737,
+     "created": "2026-12-09T03:21:11Z",
+     "age_days": 0.663010673975503,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 3561740.5509,
+     "side_src": "half of pool value",
+     "dev_pct": 0.1703454375951369,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+     "name": "SOL / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 5137070.4089,
+     "vol24": 13590267.8132691,
+     "price": 0.9999196324465272,
+     "created": "2026-05-01T00:00:00Z",
+     "age_days": 222.80272132212366,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 2568535.20445,
+     "side_src": "half of pool value",
+     "dev_pct": -0.07342372049662112,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.03891754424176952,
+      "10000": 0.38781708245604024,
+      "100000": 3.7473742086385755
+     }
+    },
+    {
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "name": "ZEC / USDC",
+     "dex": "orca",
+     "partner_mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+     "partner": "ZEC",
+     "group": "Other",
+     "tvl": 3090969.4584,
+     "vol24": 6258560.11204069,
+     "price": 1.001725364409422,
+     "created": "2026-05-01T00:05:06Z",
+     "age_days": 222.79917965545698,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1545484.7292,
+     "side_src": "half of pool value",
+     "dev_pct": 0.10703139497006485,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+     "name": "ANT / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+     "partner": "ANT",
+     "group": "Other",
+     "tvl": 3053563.0519,
+     "vol24": 5229023.56035624,
+     "price": 1.001130353880837,
+     "created": "2026-11-19T17:21:55Z",
+     "age_days": 20.07916808138291,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1526781.52595,
+     "side_src": "half of pool value",
+     "dev_pct": 0.047569251171285264,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+     "name": "cbBTC / USDC",
+     "dex": "orca",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 2907336.3932,
+     "vol24": 13057096.974782,
+     "price": 1.0011103673341883,
+     "created": "2026-05-01T00:00:05Z",
+     "age_days": 222.8026634517533,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1453668.1966,
+     "side_src": "half of pool value",
+     "dev_pct": 0.04557190347109327,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
+     "name": "CASH / USDC",
+     "dex": "orca",
+     "partner_mint": "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
+     "partner": "CASH",
+     "group": "Other",
+     "tvl": 2662455.9311,
+     "vol24": 5043445.00015293,
+     "price": 1.0005996044678154,
+     "created": "2026-05-01T00:07:21Z",
+     "age_days": 222.79761715545698,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1331227.96555,
+     "side_src": "half of pool value",
+     "dev_pct": -0.00547098324819106,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 2542715.3519,
+     "vol24": 26773588.1637295,
+     "price": 1.0011334600898667,
+     "created": "2026-05-01T00:00:06Z",
+     "age_days": 222.8026518776792,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 1271357.67595,
+     "side_src": "half of pool value",
+     "dev_pct": 0.04787966895235612,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.07859425214323892,
+      "10000": 0.7804222183775528,
+      "100000": 7.29204362608942
+     }
+    },
+    {
+     "address": "BGm1tav58oGcsQJehL9WXBFXF7D27vZsKefj4xJKD5Y",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 2372893.0609,
+     "vol24": 5706712.33495371,
+     "price": 1.0012556496554608,
+     "created": "2026-05-01T00:00:06Z",
+     "age_days": 222.8026518776792,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 1186446.53045,
+     "side_src": "half of pool value",
+     "dev_pct": 0.06009063526473904,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.08421431823300055,
+      "10000": 0.8358083495999381,
+      "100000": 7.773350670472093
+     }
+    },
+    {
+     "address": "7ubS3GccjhQY99AYNKXjNJqnXjaokEdfdV915xnCb96r",
+     "name": "cbBTC / USDC",
+     "dex": "meteora",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 1310209.1464,
+     "vol24": 4836801.52699476,
+     "price": 1.0016408701765553,
+     "created": "2024-11-07T22:38:00Z",
+     "age_days": 761.8596657665681,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 655104.5732,
+     "side_src": "half of pool value",
+     "dev_pct": 0.09858749694891615,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+     "name": "USDT / USDC",
+     "dex": "byreal",
+     "partner_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "partner": "USDT",
+     "group": "USDT",
+     "tvl": 1088610.3409,
+     "vol24": 14631597.1961953,
+     "price": 1.0005996044678154,
+     "created": "2026-05-01T00:02:19Z",
+     "age_days": 222.80111252582736,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 544305.17045,
+     "side_src": "half of pool value",
+     "dev_pct": -0.00547098324819106,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.18338355368514386,
+      "10000": 1.8040603864260811,
+      "100000": 15.520595610020843
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 0.013509888215980936,
+     "reason": "SOL pool on orca: about 0.01% lost at $1,000; the best USDT pool would lose about 0.18%."
+    },
+    "10000": {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 0.13493481627419895,
+     "reason": "SOL pool on orca: about 0.13% lost at $10,000; the best USDT pool would lose about 1.80%."
+    },
+    "100000": {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 1.3331581126919483,
+     "reason": "SOL pool on orca: about 1.33% lost at $100,000; the best USDT pool would lose about 15.52%."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 0.13493481627419895,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE"
+    },
+    "USDT": {
+     "pct": 1.8040603864260811,
+     "partner": "USDT",
+     "dex": "byreal",
+     "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 1003.0036275114875,
+     "loss_pct": -0.300362751148748,
+     "legs": 2,
+     "venues": [
+      "Byreal",
+      "Deriverse"
+     ],
+     "impact_pct": 0.0002737030756481705,
+     "quote_asset": "USDT"
+    },
+    "10000": {
+     "out_usd": 10030.00918385103,
+     "loss_pct": -0.30009183851030685,
+     "legs": 3,
+     "venues": [
+      "Saber",
+      "Deriverse",
+      "Byreal"
+     ],
+     "impact_pct": 0.0005322359379289919,
+     "quote_asset": "USDT"
+    }
+   }
+  },
+  {
+   "address": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+   "symbol": "cbBTC",
+   "name": "Coinbase Wrapped BTC",
+   "price_usd": 50656.0804532583,
+   "volume_24h_usd": 38707772.8239522,
+   "median_price": 50715.1212506891,
+   "pools": [
+    {
+     "address": "CeaZcxBNLpJWtxzt58qQmfMBtJY8pQLvursXTJYGQpbN",
+     "name": "cbBTC / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 4049574.9091,
+     "vol24": 3173400.65686628,
+     "price": 51068.9672056884,
+     "created": "2026-05-01T00:00:39Z",
+     "age_days": 222.80226993323475,
+     "own": 1393957.9432325882,
+     "flags": [],
+     "concentrated": true,
+     "side": 1393957.9432325882,
+     "side_src": "reported token side",
+     "dev_pct": 0.6977129232329117,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.07168674904152113,
+      "10000": 0.7122720483332523,
+      "100000": 6.693628857022747
+     }
+    },
+    {
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+     "name": "cbBTC / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 2898459.1791,
+     "vol24": 11851469.014812,
+     "price": 50656.0804532583,
+     "created": "2026-05-01T00:00:05Z",
+     "age_days": 222.8026634517533,
+     "own": 2032827.5525573217,
+     "flags": [],
+     "concentrated": true,
+     "side": 1449229.58955,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": -0.11641655580188802,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.06895459913421291,
+      "10000": 0.6852931212204748,
+      "100000": 6.454821201100771
+     }
+    },
+    {
+     "address": "7ubS3GccjhQY99AYNKXjNJqnXjaokEdfdV915xnCb96r",
+     "name": "cbBTC / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 1312065.8172,
+     "vol24": 4518376.61874545,
+     "price": 50715.1212506891,
+     "created": "2024-11-07T22:38:00Z",
+     "age_days": 761.8596657665681,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 656032.9086,
+     "side_src": "half of pool value",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.15219937797800184,
+      "10000": 1.501427312506221,
+      "100000": 13.226937460325251
+     }
+    },
+    {
+     "address": "4v8ufj8Hj7UvFgtofQJAtzUud5xomwZfEqfCTHZ4wM72",
+     "name": "cbBTC / WBTC",
+     "dex": "orca",
+     "partner_mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+     "partner": "WBTC",
+     "group": "Other",
+     "tvl": 1057229.4781,
+     "vol24": 8481093.59876289,
+     "price": 50656.5276568574,
+     "created": "2024-11-08T00:15:01Z",
+     "age_days": 761.7922930813829,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 528614.73905,
+     "side_src": "half of pool value",
+     "dev_pct": -0.11553476041607426,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "9Gx2jRszQQxTrExaoLxztgwsbMcWSVLRBsXGojHHAQo7",
+     "name": "SOL / cbBTC",
+     "dex": "pancakeswap-v3-solana",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 795090.8831,
+     "vol24": 2091347.74917833,
+     "price": 50554.74234661126,
+     "created": "2025-07-03T10:03:39Z",
+     "age_days": 524.3835199332348,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 397545.44155,
+     "side_src": "half of pool value",
+     "dev_pct": -0.31623488246252335,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.25091241694067323,
+      "10000": 2.4537141090248586,
+      "100000": 20.098666704385963
+     }
+    },
+    {
+     "address": "D2Re5cigvHjWncpmGsBZCioj9PUAS6hJoTsiA7uxgyhn",
+     "name": "JLP / cbBTC",
+     "dex": "orca",
+     "partner_mint": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+     "partner": "JLP",
+     "group": "Other",
+     "tvl": 414138.2545,
+     "vol24": 179386.535258033,
+     "price": 50641.46267479403,
+     "created": "2026-12-07T23:54:52Z",
+     "age_days": 1.806286136938466,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 207069.12725,
+     "side_src": "half of pool value",
+     "dev_pct": -0.14523986944835351,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "53oyyjgybx6dH7i5aGeKfBUi3xPJQDeBkaENPri57x2H",
+     "name": "cbBTC / WBTC",
+     "dex": "meteora",
+     "partner_mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+     "partner": "WBTC",
+     "group": "Other",
+     "tvl": 217467.054,
+     "vol24": 330242.36603833,
+     "price": 50792.0932090237,
+     "created": "2024-11-07T14:30:01Z",
+     "age_days": 762.1985430813829,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 108733.527,
+     "side_src": "half of pool value",
+     "dev_pct": 0.15177319197190764,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "CaQLX9EYyEeSFqaV3E6wcqv4W4KYrF3PTmWdzd5v6upd",
+     "name": "xBTC / cbBTC",
+     "dex": "orca",
+     "partner_mint": "CtzPWv73Sn1dMGVU3ZtLv9yWSyUAanBni19YWDaznnkn",
+     "partner": "xBTC",
+     "group": "Other",
+     "tvl": 176694.8648,
+     "vol24": 141266.912290752,
+     "price": 50656.08045325829,
+     "created": "2025-06-19T17:51:33Z",
+     "age_days": 538.0585893776793,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 88347.4324,
+     "side_src": "half of pool value",
+     "dev_pct": -0.11641655580190237,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "HDhWhQCBrSh9xNWmNtsTi86eWj3yCoEiaRodjgNydo1b",
+     "name": "cbBTC / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 171265.2516,
+     "vol24": 3421055.12057845,
+     "price": 50679.7765109504,
+     "created": "2026-01-30T09:02:05Z",
+     "age_days": 313.42627456286436,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 85632.6258,
+     "side_src": "half of pool value",
+     "dev_pct": -0.0696927047930872,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.1542995387310497,
+      "10000": 10.456682451565593,
+      "100000": 53.86984080467605
+     }
+    },
+    {
+     "address": "E8MUbDoVguUatmYMuQMEPqdx6fT1RjHkqfox4LyyoWbe",
+     "name": "cbBTC / WETH",
+     "dex": "orca",
+     "partner_mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+     "partner": "WETH",
+     "group": "Other",
+     "tvl": 169346.1029,
+     "vol24": 135281.32518077,
+     "price": 50820.1821931467,
+     "created": "2024-12-07T16:34:19Z",
+     "age_days": 732.1122236369384,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 84673.05145,
+     "side_src": "half of pool value",
+     "dev_pct": 0.20715900872694534,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "8GuXrPq6deS1ZzNXYmBjVZ5P48cAmKGrhhpdAn2FURPC",
+     "name": "cbBTC / WBTC",
+     "dex": "raydium-clmm",
+     "partner_mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+     "partner": "WBTC",
+     "group": "Other",
+     "tvl": 111014.2248,
+     "vol24": 317727.612434375,
+     "price": 50747.7824795036,
+     "created": "2024-11-08T19:07:22Z",
+     "age_days": 761.0059389147162,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 55507.1124,
+     "side_src": "half of pool value",
+     "dev_pct": 0.06440136197851093,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "H2USRSaWuUchkbdmSJgKNfAm7ocyD4ZnCm69oRGyecKw",
+     "name": "cbBTC / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 99888.8565,
+     "vol24": 165303.17762262,
+     "price": 51077.9746499574,
+     "created": "2025-04-09T22:36:00Z",
+     "age_days": 608.861054655457,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 49944.42825,
+     "side_src": "half of pool value",
+     "dev_pct": 0.7154737883296892,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.9629231975922607,
+      "10000": 16.682117574455297,
+      "100000": 66.69137437589316
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.06895459913421291,
+     "reason": "USDC pool on orca: about 0.07% lost at $1,000; the best SOL pool would lose about 0.07%."
+    },
+    "10000": {
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.6852931212204748,
+     "reason": "USDC pool on orca: about 0.69% lost at $10,000; the best SOL pool would lose about 0.71%."
+    },
+    "100000": {
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 6.454821201100771,
+     "reason": "USDC pool on orca: about 6.45% lost at $100,000; the best SOL pool would lose about 6.69%."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 0.7122720483332523,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "CeaZcxBNLpJWtxzt58qQmfMBtJY8pQLvursXTJYGQpbN"
+    },
+    "USDC": {
+     "pct": 0.6852931212204748,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 998.365320680563,
+     "loss_pct": 0.16346793194370549,
+     "legs": 1,
+     "venues": [
+      "BisonFi"
+     ],
+     "impact_pct": 0.0,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9983.755039795875,
+     "loss_pct": 0.16244960204125164,
+     "legs": 1,
+     "venues": [
+      "BisonFi"
+     ],
+     "impact_pct": 0.049734611014845616,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+   "symbol": "WBTC",
+   "name": "Wrapped BTC (Wormhole)",
+   "price_usd": 50584.781526625,
+   "volume_24h_usd": 35551620.4915074,
+   "median_price": 50605.9458990636,
+   "pools": [
+    {
+     "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+     "name": "WBTC / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 1328491.4887,
+     "vol24": 6365303.03163772,
+     "price": 50605.9458990636,
+     "created": "2026-05-01T00:00:02Z",
+     "age_days": 222.8026981739755,
+     "own": 508766.8247200295,
+     "flags": [],
+     "concentrated": true,
+     "side": 508766.8247200295,
+     "side_src": "reported token side",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.19616812069895104,
+      "10000": 1.9276483235790693,
+      "100000": 16.426650720658085
+     }
+    },
+    {
+     "address": "4v8ufj8Hj7UvFgtofQJAtzUud5xomwZfEqfCTHZ4wM72",
+     "name": "cbBTC / WBTC",
+     "dex": "orca",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 1057229.4781,
+     "vol24": 8481093.59876289,
+     "price": 50639.14082708934,
+     "created": "2024-11-08T00:15:01Z",
+     "age_days": 761.7922930813829,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 528614.73905,
+     "side_src": "half of pool value",
+     "dev_pct": 0.06559491663676961,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "53oyyjgybx6dH7i5aGeKfBUi3xPJQDeBkaENPri57x2H",
+     "name": "cbBTC / WBTC",
+     "dex": "meteora",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 217467.054,
+     "vol24": 330242.36603833,
+     "price": 50666.19856426511,
+     "created": "2024-11-07T14:30:01Z",
+     "age_days": 762.1985430813829,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 108733.527,
+     "side_src": "half of pool value",
+     "dev_pct": 0.119062422668064,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "4kdxjt8pKEW4qV4ji4HANixwswDJw3Egn8L4x2BEWQqT",
+     "name": "WBTC / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 187947.0225,
+     "vol24": 2716138.84623691,
+     "price": 50696.6611573618,
+     "created": "2026-05-01T00:02:37Z",
+     "age_days": 222.80090419249402,
+     "own": 103044.04047904465,
+     "flags": [],
+     "concentrated": false,
+     "side": 93973.51125,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.17925810235646686,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.0529251649627667,
+      "10000": 9.617834273150018,
+      "100000": 51.553430855368916
+     }
+    },
+    {
+     "address": "A17Ssu23iAdcwLx5YkZ7QxpgdLptpcsegfL9dBZJPhx2",
+     "name": "ETCHY / WBTC",
+     "dex": "meteora-damm-v2",
+     "partner_mint": "GM8EysYT8NRSsoULdeYShbRsUdhoUoiB9EN4eW3YETCH",
+     "partner": "ETCHY",
+     "group": "Other",
+     "tvl": 161767.8314,
+     "vol24": 229849.955100865,
+     "price": 50709.183142170135,
+     "created": "2026-10-13T16:51:32Z",
+     "age_days": 57.10026761841995,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 80883.9157,
+     "side_src": "half of pool value",
+     "dev_pct": 0.20400220027988464,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "8GuXrPq6deS1ZzNXYmBjVZ5P48cAmKGrhhpdAn2FURPC",
+     "name": "cbBTC / WBTC",
+     "dex": "raydium-clmm",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 111014.2248,
+     "vol24": 317727.612434375,
+     "price": 50601.10656944197,
+     "created": "2024-11-08T19:07:22Z",
+     "age_days": 761.0059389147162,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 55507.1124,
+     "side_src": "half of pool value",
+     "dev_pct": -0.009562768832111566,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "GjTpwasQpHWQGCaCqG5V4WHfUWXxsWLD47giJ5qQVEHR",
+     "name": "OPCAT / WBTC",
+     "dex": "pumpswap",
+     "partner_mint": "BJL6UgRceGFc5JVtX7EPrVQdCbertqNtyVdAFWyHETCH",
+     "partner": "OPCAT",
+     "group": "Other",
+     "tvl": 110535.6439,
+     "vol24": 424941.869724464,
+     "price": 50741.11436257592,
+     "created": "2026-12-03T21:46:48Z",
+     "age_days": 5.895221322123652,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 55267.82195,
+     "side_src": "half of pool value",
+     "dev_pct": 0.2670999644625256,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "55BrDTCLWayM16GwrMEQU57o4PTm6ceF9wavSdNZcEiy",
+     "name": "WBTC / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 91066.1574,
+     "vol24": 427317.594848048,
+     "price": 50701.3415947648,
+     "created": "2023-07-05T14:38:01Z",
+     "age_days": 1253.1929875258274,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 45533.0787,
+     "side_src": "half of pool value",
+     "dev_pct": 0.18850689184128125,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.1490088941826344,
+      "10000": 18.007285448771636,
+      "100000": 68.7129008011565
+     }
+    },
+    {
+     "address": "HCfytQ49w6Dn9UhHCqjNYTZYQ6z5SwqmsyYYqW4EKDdA",
+     "name": "WBTC / SOL 0.05%",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 54736.6805,
+     "vol24": 342936.049630857,
+     "price": 50678.9437823816,
+     "created": "2024-02-08T02:04:35Z",
+     "age_days": 1035.71620511842,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 27368.34025,
+     "side_src": "half of pool value",
+     "dev_pct": 0.14424764130206705,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 3.525056422714056,
+      "10000": 26.760621245413756,
+      "100000": 78.51244650257583
+     }
+    },
+    {
+     "address": "8XaK2NrSqHPvKPEAGb8emmzZn9iRQ2QPcxDcqT8picfW",
+     "name": "LAURA / WBTC",
+     "dex": "pumpswap",
+     "partner_mint": "CEiGQGYpAtgP6X6RSusNg17UBEAYgWBnzsNegLyTETCH",
+     "partner": "LAURA",
+     "group": "Other",
+     "tvl": 43740.9853,
+     "vol24": 478431.747575327,
+     "price": 50677.48586479624,
+     "created": "2026-12-05T18:30:36Z",
+     "age_days": 4.031471322123651,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 21870.49265,
+     "side_src": "half of pool value",
+     "dev_pct": 0.1413667197829521,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "GjEKrkpqLEyWAH8spViksbdXsQBJA3tBsihwih4MEbNn",
+     "name": "BITCOINER / WBTC",
+     "dex": "pumpswap",
+     "partner_mint": "CiYjMv6g6QvsAExDtdpcHPraCcZPRNu28Fad4ekEETCH",
+     "partner": "BITCOINER",
+     "group": "Other",
+     "tvl": 43524.8061,
+     "vol24": 573421.597371035,
+     "price": 50657.86128146586,
+     "created": "2026-12-07T01:03:45Z",
+     "age_days": 2.758450488790318,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 21762.40305,
+     "side_src": "half of pool value",
+     "dev_pct": 0.10258751512285383,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "2tUdX36xs36grMVtJFS7m9KwmK3SDpqfZaPTDmbnwg4Q",
+     "name": "SATS / WBTC",
+     "dex": "pumpswap",
+     "partner_mint": "DZmXWwSuzxfCw7WFVT4V2WqUYeFogYnbnYKiru7JETCH",
+     "partner": "SATS",
+     "group": "Other",
+     "tvl": 35474.7726,
+     "vol24": 360264.508113327,
+     "price": 50741.11436257592,
+     "created": "2026-12-07T21:14:04Z",
+     "age_days": 1.9179528036051325,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 17737.3863,
+     "side_src": "half of pool value",
+     "dev_pct": 0.2670999644625256,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 0.19616812069895104,
+     "reason": "SOL pool on orca: about 0.20% lost at $1,000; the best USDC pool would lose about 2.15%."
+    },
+    "10000": {
+     "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 1.9276483235790693,
+     "reason": "SOL pool on orca: about 1.93% lost at $10,000; the best USDC pool would lose about 18.01%."
+    },
+    "100000": {
+     "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 16.426650720658085,
+     "reason": "SOL pool on orca: about 16.43% lost at $100,000; the best USDC pool would lose about 68.71%."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 1.9276483235790693,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA"
+    },
+    "USDC": {
+     "pct": 18.007285448771636,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "55BrDTCLWayM16GwrMEQU57o4PTm6ceF9wavSdNZcEiy"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 999.7328789074908,
+     "loss_pct": 0.026712109250922822,
+     "legs": 2,
+     "venues": [
+      "Meteora DLMM",
+      "BisonFi"
+     ],
+     "impact_pct": 0.058288606869335735,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9993.679395899058,
+     "loss_pct": 0.06320604100941636,
+     "legs": 5,
+     "venues": [
+      "Whirlpool",
+      "Meteora DLMM",
+      "Raydium CLMM",
+      "BisonFi"
+     ],
+     "impact_pct": 0.16130562741266705,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+   "symbol": "USDT",
+   "name": "USDT",
+   "price_usd": 1.0019329059,
+   "volume_24h_usd": 29934847.029223,
+   "median_price": 1.0019329059,
+   "pools": [
+    {
+     "address": "54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ",
+     "name": "ANTFUN / USDT",
+     "dex": "meteora",
+     "partner_mint": "CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt",
+     "partner": "ANTFUN",
+     "group": "Other",
+     "tvl": 8371025.4742,
+     "vol24": 649983.794378135,
+     "price": 1.0012551294737984,
+     "created": "2026-07-10T04:29:57Z",
+     "age_days": 152.61525604434587,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 4185512.7371,
+     "side_src": "half of pool value",
+     "dev_pct": -0.06764688755209321,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
+     "name": "USDT / USDC",
+     "dex": "jup-lend-amm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 3070013.513,
+     "vol24": 324198.70356066,
+     "price": 0.9971983308,
+     "created": "2026-08-10T05:38:01Z",
+     "age_days": 121.56798752582735,
+     "own": 1881943.5878706276,
+     "flags": [],
+     "concentrated": false,
+     "side": 1535006.7565,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": -0.47254412666954726,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.0651038802901212,
+      "10000": 0.6472463604401127,
+      "100000": 6.116182676459779
+     }
+    },
+    {
+     "address": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
+     "name": "USDT / USDC",
+     "dex": "pancakeswap-v3-solana",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 2210550.31,
+     "vol24": 278626.652598911,
+     "price": 1.0022761055,
+     "created": "2025-07-03T10:03:39Z",
+     "age_days": 524.3835199332348,
+     "own": 1141686.2258341338,
+     "flags": [],
+     "concentrated": false,
+     "side": 1105275.155,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.03425375072313671,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.09039342477143464,
+      "10000": 0.8966397175771453,
+      "100000": 8.296860645069886
+     }
+    },
+    {
+     "address": "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU",
+     "name": "USDC / USDT 0.01%",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 1459299.9337,
+     "vol24": 1267961.623197,
+     "price": 1.0019329059257396,
+     "created": "2026-05-01T00:00:59Z",
+     "age_days": 222.80203845175328,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 729649.96685,
+     "side_src": "half of pool value",
+     "dev_pct": 2.5689976340674805e-09,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.136864441985972,
+      "10000": 1.351990867056702,
+      "100000": 12.053275959219057
+     }
+    },
+    {
+     "address": "DVa7Qmb5ct9RCpaU7UTpSaf3GVMYz17vNVU67XpdCRut",
+     "name": "RAY / USDT",
+     "dex": "raydium",
+     "partner_mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+     "partner": "RAY",
+     "group": "Other",
+     "tvl": 1310337.4371,
+     "vol24": 98518.7410406301,
+     "price": 0.9961917272045778,
+     "created": "2026-05-01T00:00:18Z",
+     "age_days": 222.8025129887903,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 655168.71855,
+     "side_src": "half of pool value",
+     "dev_pct": -0.5730102945630905,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+     "name": "USDT / USDC",
+     "dex": "byreal",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 1088242.0349,
+     "vol24": 15101184.7477349,
+     "price": 1.0019329059,
+     "created": "2026-05-01T00:02:19Z",
+     "age_days": 222.80111252582736,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 544121.01745,
+     "side_src": "half of pool value",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.18344550439054502,
+      "10000": 1.8046599362028974,
+      "100000": 15.525032919417587
+     }
+    },
+    {
+     "address": "4fuUiYxTQ6QCrdSq9ouBYcTM7bqSwYTSyLueGZLTy4T4",
+     "name": "USDC / USDT",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 835251.5326,
+     "vol24": 1714551.27011408,
+     "price": 1.001941751221261,
+     "created": "2026-05-01T00:01:48Z",
+     "age_days": 222.80147132212366,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 417625.7663,
+     "side_src": "half of pool value",
+     "dev_pct": 0.0008828257070818451,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.23887683953103078,
+      "10000": 2.338493324788233,
+      "100000": 19.318976471129353
+     }
+    },
+    {
+     "address": "7XawhbbxtsRcQA8KTkHT9f9nc6d69UwqCDh6U5EEbEmX",
+     "name": "SOL / USDT",
+     "dex": "raydium",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 753177.7723,
+     "vol24": 162939.761585591,
+     "price": 0.9961526525725777,
+     "created": "2026-05-01T00:00:06Z",
+     "age_days": 222.8026518776792,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 376588.88615,
+     "side_src": "half of pool value",
+     "dev_pct": -0.5769102195750401,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.26483830342473313,
+      "10000": 2.586727233570782,
+      "100000": 20.982444808527553
+     }
+    },
+    {
+     "address": "3nMFwZXwY1s1M5s8vYAHqd4wGs4iSxXE4LRoUMMYqEgF",
+     "name": "SOL / USDT 0.01%",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 511777.4337,
+     "vol24": 1072990.15555707,
+     "price": 0.9968344781158441,
+     "created": "2026-05-01T00:00:00Z",
+     "age_days": 222.80272132212366,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 255888.71685,
+     "side_src": "half of pool value",
+     "dev_pct": -0.5088592014628045,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.38927361709853586,
+      "10000": 3.760971927831524,
+      "100000": 28.098671091657003
+     }
+    },
+    {
+     "address": "6QMHKtrN8f6aqDphoFFcbYWAm7m2KwXyfFFRDUiA9bum",
+     "name": "XAUt0 / USDT",
+     "dex": "meteora",
+     "partner_mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+     "partner": "XAUt0",
+     "group": "Other",
+     "tvl": 158235.3302,
+     "vol24": 303436.41001135,
+     "price": 1.0068283081059866,
+     "created": "2026-12-02T13:37:59Z",
+     "age_days": 7.23467734064217,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 79117.6651,
+     "side_src": "half of pool value",
+     "dev_pct": 0.4885958108731091,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "2ZpMe2JCc9hsNDJgV2oGUyVhCuociD3TNEdBcjF8KMbz",
+     "name": "XAUt0 / USDT",
+     "dex": "meteora-dlmm-pro",
+     "partner_mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+     "partner": "XAUt0",
+     "group": "Other",
+     "tvl": 157553.8994,
+     "vol24": 100404.748072334,
+     "price": 1.0012911504728104,
+     "created": "2026-12-02T13:19:59Z",
+     "age_days": 7.247177340642169,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 78776.9497,
+     "side_src": "half of pool value",
+     "dev_pct": -0.06405173673911005,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "HULPH39ikTov5n4AKVCbrPTG1rStXCcsdvu7Q1QpuayK",
+     "name": "SOL / USDT",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 91485.4449,
+     "vol24": 239824.074069054,
+     "price": 1.000969662695265,
+     "created": "2026-12-01T09:34:23Z",
+     "age_days": 8.403844007308836,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 45742.72245,
+     "side_src": "half of pool value",
+     "dev_pct": -0.09613849381157877,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.139370467926176,
+      "10000": 17.93956154360738,
+      "100000": 68.61406066728787
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "jup-lend-amm",
+     "slippage_pct": 0.0651038802901212,
+     "reason": "USDC pool on jup-lend-amm: about 0.07% lost at $1,000; the best SOL pool would lose about 0.26%."
+    },
+    "10000": {
+     "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "jup-lend-amm",
+     "slippage_pct": 0.6472463604401127,
+     "reason": "USDC pool on jup-lend-amm: about 0.65% lost at $10,000; the best SOL pool would lose about 2.59%."
+    },
+    "100000": {
+     "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "jup-lend-amm",
+     "slippage_pct": 6.116182676459779,
+     "reason": "USDC pool on jup-lend-amm: about 6.12% lost at $100,000; the best SOL pool would lose about 20.98%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.6472463604401127,
+     "partner": "USDC",
+     "dex": "jup-lend-amm",
+     "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy"
+    },
+    "SOL": {
+     "pct": 2.586727233570782,
+     "partner": "SOL",
+     "dex": "raydium",
+     "address": "7XawhbbxtsRcQA8KTkHT9f9nc6d69UwqCDh6U5EEbEmX"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 997.0043350959075,
+     "loss_pct": 0.29956649040924505,
+     "legs": 1,
+     "venues": [
+      "Byreal"
+     ],
+     "impact_pct": 6.050582780140923e-05,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9970.006016392566,
+     "loss_pct": 0.2999398360743362,
+     "legs": 2,
+     "venues": [
+      "Byreal",
+      "Deriverse"
+     ],
+     "impact_pct": 0.0006473571132592952,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+   "symbol": "ANT",
+   "name": "Anthropic - Backpack Securities",
+   "price_usd": 119.580093052,
+   "volume_24h_usd": 29039723.2094115,
+   "median_price": 119.3763488355,
+   "pools": [
+    {
+     "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+     "name": "ANT / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 3038372.8593,
+     "vol24": 4703932.81906579,
+     "price": 119.3763488355,
+     "created": "2026-11-19T17:21:55Z",
+     "age_days": 20.07916808138291,
+     "own": 1269658.3806992446,
+     "flags": [],
+     "concentrated": true,
+     "side": 1269658.3806992446,
+     "side_src": "reported token side",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.07869935894569835,
+      "10000": 0.7814585635375443,
+      "100000": 7.301090652177634
+     }
+    },
+    {
+     "address": "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+     "name": "SPCX / ANT",
+     "dex": "meteora",
+     "partner_mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+     "partner": "SPCX",
+     "group": "Other",
+     "tvl": 441536.3662,
+     "vol24": 1372319.043036,
+     "price": 119.59979341352194,
+     "created": "2026-11-30T18:27:54Z",
+     "age_days": 9.03334632212365,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 220768.1831,
+     "side_src": "half of pool value",
+     "dev_pct": 0.18717658916662444,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "7VwJchiKpGR1W3AiDiwDWwV5V2eLjaxeCBGH6cA5Ax9d",
+     "name": "ANT / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 429881.0998,
+     "vol24": 263729.441051723,
+     "price": 119.7043601584,
+     "created": "2026-12-04T00:36:16Z",
+     "age_days": 5.777536136938466,
+     "own": 207026.10943433698,
+     "flags": [
+      "NEW POOL"
+     ],
+     "concentrated": false,
+     "side": 207026.10943433698,
+     "side_src": "reported token side",
+     "dev_pct": 0.274770778382571,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.4807088892443289,
+      "10000": 4.607740527655533,
+      "100000": 32.57051987670996
+     }
+    },
+    {
+     "address": "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD",
+     "name": "ANT / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 309949.9205,
+     "vol24": 999386.714189587,
+     "price": 119.2462226952,
+     "created": "2026-11-19T14:33:33Z",
+     "age_days": 20.196089377679208,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 154974.96025,
+     "side_src": "half of pool value",
+     "dev_pct": -0.10900495916431978,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.6411285493499577,
+      "10000": 6.061525933903049,
+      "100000": 39.21953744083386
+     }
+    },
+    {
+     "address": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+     "name": "ANT / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 283355.2008,
+     "vol24": 17042152.1012984,
+     "price": 119.4643111339,
+     "created": "2026-11-19T19:25:09Z",
+     "age_days": 19.993589377679207,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 141677.6004,
+     "side_src": "half of pool value",
+     "dev_pct": 0.07368486241877979,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.7008808651087974,
+      "10000": 6.5929313053662915,
+      "100000": 41.37743830395959
+     }
+    },
+    {
+     "address": "GkyKguT5rtT2dX5qZVj3hX5yrgGVpraeutu9bnzhEUyw",
+     "name": "ANT / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 205100.1013,
+     "vol24": 469851.970822726,
+     "price": 119.3722173688,
+     "created": "2026-11-19T19:22:05Z",
+     "age_days": 19.995719007308836,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 102550.05065,
+     "side_src": "half of pool value",
+     "dev_pct": -0.0034608754081559712,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.9657165725394066,
+      "10000": 8.884936028236261,
+      "100000": 49.37051345042455
+     }
+    },
+    {
+     "address": "AzFmLSSVabxCpcZBL94KDr6EUcCNhS2KYHtwFbWHi3f8",
+     "name": "ANT / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 108106.4306,
+     "vol24": 144486.240515201,
+     "price": 119.3763488355,
+     "created": "2026-11-19T17:05:08Z",
+     "age_days": 20.090823173975505,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 54053.2153,
+     "side_src": "half of pool value",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.816424335165027,
+      "10000": 15.612018777143257,
+      "100000": 64.9126341214379
+     }
+    },
+    {
+     "address": "J7mEHdBtAKGUsfiGnk3bL9cRVxqqcqx4HTxXb4wNnrsk",
+     "name": "ANT / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 95864.4688,
+     "vol24": 530454.597805874,
+     "price": 119.4088591114,
+     "created": "2026-11-19T16:01:38Z",
+     "age_days": 20.134920396197725,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 47932.2344,
+     "side_src": "half of pool value",
+     "dev_pct": 0.02723343125932581,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.043642625892437,
+      "10000": 17.261547225943012,
+      "100000": 67.59851928525998
+     }
+    },
+    {
+     "address": "8GTCUyGQsVNq7cdWEszyNb6w9uiUo727BdGu6v7UmpdX",
+     "name": "ANT / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 65570.5139,
+     "vol24": 187198.111083369,
+     "price": 119.2734489522,
+     "created": "2026-11-19T08:22:33Z",
+     "age_days": 20.453728266568096,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 32785.25695,
+     "side_src": "half of pool value",
+     "dev_pct": -0.08619788115801143,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.9598709326968673,
+      "10000": 23.372536973860576,
+      "100000": 75.30956545699556
+     }
+    },
+    {
+     "address": "HgiatshpJkewViwgvQU5GJ1Sh8TRhJczoHrrN8XMk67T",
+     "name": "ANT / USDC",
+     "dex": "humidifi",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 56694.3737,
+     "vol24": 527996.793977877,
+     "price": 119.6446234114,
+     "created": "2026-11-20T02:29:56Z",
+     "age_days": 19.69860095175328,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 28347.18685,
+     "side_src": "half of pool value",
+     "dev_pct": 0.22473008976819142,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 3.4074816271529587,
+      "10000": 26.07753220364325,
+      "100000": 77.91366718218025
+     }
+    },
+    {
+     "address": "9AbygmHotU7Q929vqCcUrsoXwRDSxzJB2eEzCGzwyyBe",
+     "name": "ANT / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 30635.6404,
+     "vol24": 269075.062854534,
+     "price": 119.5348651395,
+     "created": "2026-11-18T22:21:26Z",
+     "age_days": 20.871170396197726,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 15317.8202,
+     "side_src": "half of pool value",
+     "dev_pct": 0.13278702653105706,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 6.128269509918982,
+      "10000": 39.49787114769068,
+      "100000": 86.71686633216467
+     }
+    },
+    {
+     "address": "4ucRRukotNEH4egVhR3xyQ7biLs5YWzNuCJwbas2TCpr",
+     "name": "ANTx / ANT",
+     "dex": "raydium-clmm",
+     "partner_mint": "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL",
+     "partner": "ANTx",
+     "group": "Other",
+     "tvl": 29455.1024,
+     "vol24": 304378.644439643,
+     "price": 119.41436110563264,
+     "created": "2026-11-19T18:26:17Z",
+     "age_days": 20.034469007308836,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 14727.5512,
+     "side_src": "half of pool value",
+     "dev_pct": 0.031842379586446125,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 0.07869935894569835,
+     "reason": "USDC pool on raydium-clmm: about 0.08% lost at $1,000; the best SOL pool would lose about 0.64%."
+    },
+    "10000": {
+     "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 0.7814585635375443,
+     "reason": "USDC pool on raydium-clmm: about 0.78% lost at $10,000; the best SOL pool would lose about 6.06%."
+    },
+    "100000": {
+     "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 7.301090652177634,
+     "reason": "USDC pool on raydium-clmm: about 7.30% lost at $100,000; the best SOL pool would lose about 39.22%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.7814585635375443,
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1"
+    },
+    "SOL": {
+     "pct": 6.061525933903049,
+     "partner": "SOL",
+     "dex": "meteora",
+     "address": "XcATqTyxC2JCT8mUqC1buEEiBWEpaBUPXg81ErnBvWD"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 997.0576116671995,
+     "loss_pct": 0.2942388332800533,
+     "legs": 1,
+     "venues": [
+      "GoonFi V2"
+     ],
+     "impact_pct": 0.03982196314157774,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9964.093966634438,
+     "loss_pct": 0.35906033365561596,
+     "legs": 3,
+     "venues": [
+      "Meteora DLMM",
+      "GoonFi V2"
+     ],
+     "impact_pct": 0.10149083657495914,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "78P8rzCF4zJmEXVzLn6HT3Ph831CM7qmhsFFpf8c93aJ",
+   "symbol": "ACR",
+   "name": "American Crypto Reserve",
+   "price_usd": 0.0001564884033,
+   "volume_24h_usd": 27977099.5072809,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN",
+     "name": "ACR / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 171100.6405,
+     "vol24": 28307351.7247084,
+     "price": 0.0001558401877,
+     "created": "2026-12-09T14:00:29Z",
+     "age_days": 0.21905234064216966,
+     "own": 87527.65207526724,
+     "flags": [
+      "NEW POOL"
+     ],
+     "concentrated": false,
+     "side": 85550.32025,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.1553972268519714,
+      "10000": 10.465689674127498,
+      "100000": 53.893736138674214
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 1.1553972268519714,
+     "reason": "SOL pool on pumpswap: about 1.16% lost at $1,000."
+    },
+    "10000": {
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 10.465689674127498,
+     "reason": "SOL pool on pumpswap: about 10.47% lost at $10,000."
+    },
+    "100000": {
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 53.893736138674214,
+     "reason": "SOL pool on pumpswap: about 53.89% lost at $100,000."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 10.465689674127498,
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 986.3220038605756,
+     "loss_pct": 1.3677996139424409,
+     "legs": 4,
+     "venues": [
+      "Pump.fun Amm",
+      "Meteora DLMM",
+      "Deriverse",
+      "Whirlpool"
+     ],
+     "impact_pct": 2.0794920218039983,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 8944.401973515416,
+     "loss_pct": 10.55598026484584,
+     "legs": 2,
+     "venues": [
+      "Pump.fun Amm",
+      "BisonFi"
+     ],
+     "impact_pct": 11.227213997157897,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+   "symbol": "ZEC",
+   "name": "Zcash",
+   "price_usd": 751.6373167959,
+   "volume_24h_usd": 17943159.4992623,
+   "median_price": 751.6844857525,
+   "pools": [
+    {
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "name": "ZEC / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 3062574.3706,
+     "vol24": 6012773.2547912,
+     "price": 751.0016278788,
+     "created": "2026-05-01T00:05:06Z",
+     "age_days": 222.79917965545698,
+     "own": 2476481.598423865,
+     "flags": [],
+     "concentrated": true,
+     "side": 1531287.1853,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": -0.09084368330634895,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.0652619175826544,
+      "10000": 0.6488083528738025,
+      "100000": 6.130128459361964
+     }
+    },
+    {
+     "address": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+     "name": "ZEC / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 2868819.3272,
+     "vol24": 7444197.88146849,
+     "price": 752.6618687428,
+     "created": "2026-05-09T02:35:31Z",
+     "age_days": 214.69472363693848,
+     "own": 2239724.0199154224,
+     "flags": [],
+     "concentrated": true,
+     "side": 1434409.6636,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.13002569679505888,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.0696665227606104,
+      "10000": 0.6923243628179807,
+      "100000": 6.517164377431138
+     }
+    },
+    {
+     "address": "ForWDAgkpGS5CnvDN8YBuEcDFtKtuhiu7CDm4bpn15TZ",
+     "name": "ZEC / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 820867.6457,
+     "vol24": 1015378.60459805,
+     "price": 751.6844857525,
+     "created": "2026-05-01T00:00:17Z",
+     "age_days": 222.8025245628644,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 410433.82285,
+     "side_src": "half of pool value",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.2430524532652612,
+      "10000": 2.3784956053756288,
+      "100000": 19.591178233772094
+     }
+    },
+    {
+     "address": "BTccxxTFi7a9xJTE1exKn38Jgie35s6gNeRxd8DM61Rc",
+     "name": "ZEC / ZCAT",
+     "dex": "raydium-clmm",
+     "partner_mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+     "partner": "ZCAT",
+     "group": "Other",
+     "tvl": 486886.8711,
+     "vol24": 92905.2864794726,
+     "price": 753.7754210474,
+     "created": "2026-08-30T23:29:55Z",
+     "age_days": 100.82361252582736,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 243443.43555,
+     "side_src": "half of pool value",
+     "dev_pct": 0.2781666157186629,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "4GWh5saKgzoukhhj4Rh3p5FmPU6yPuAexV6FaH5JQYfm",
+     "name": "ZEC / MASK",
+     "dex": "raydium",
+     "partner_mint": "HuAXPyDWDaMYFKuwQHpqL1oPnj93zdzWmtvFGzCeCUa7",
+     "partner": "MASK",
+     "group": "Other",
+     "tvl": 431519.5335,
+     "vol24": 178040.383482539,
+     "price": 762.5383311134,
+     "created": "2026-09-23T11:04:23Z",
+     "age_days": 77.34134400730883,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 215759.76675,
+     "side_src": "half of pool value",
+     "dev_pct": 1.443936327890865,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "9ToMYnmEeYKc1AWYAFo8yjPKM1bt3vPhgw1U6qh9RxBd",
+     "name": "ZEC / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 381239.3212,
+     "vol24": 705322.654154063,
+     "price": 759.7383662852,
+     "created": "2025-10-19T02:50:22Z",
+     "age_days": 416.6844111369385,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 190619.6606,
+     "side_src": "half of pool value",
+     "dev_pct": 1.0714442941625095,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.5218671178462614,
+      "10000": 4.984556334156223,
+      "100000": 34.40923432143048
+     }
+    },
+    {
+     "address": "6oRRewEDBVnrrUu9hira9j9KjDEh3xNHq8YXoGs4CpXi",
+     "name": "wNEAR / ZEC",
+     "dex": "orca",
+     "partner_mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+     "partner": "wNEAR",
+     "group": "Other",
+     "tvl": 64111.9528,
+     "vol24": 91971.5789405551,
+     "price": 751.6974448085725,
+     "created": "2026-09-30T17:00:00Z",
+     "age_days": 70.09438798879032,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 32055.9764,
+     "side_src": "half of pool value",
+     "dev_pct": 0.001724002067111812,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "uQSejNKHSTUSxKz3a33G9ZT5F3YFN4HaUG1aYZMkFye",
+     "name": "ZOGE / ZEC",
+     "dex": "raydium",
+     "partner_mint": "61ZExsqwkQdbSBDjkPYya4UFHGvCtDCTAzz34iYuf4A4",
+     "partner": "ZOGE",
+     "group": "Other",
+     "tvl": 59337.0222,
+     "vol24": 97265.6256557398,
+     "price": 750.2428099527817,
+     "created": "2026-12-07T22:31:03Z",
+     "age_days": 1.8644921554569844,
+     "own": null,
+     "flags": [
+      "NEW POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 29668.5111,
+     "side_src": "half of pool value",
+     "dev_pct": -0.1917926772527477,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "8WFduUYU7iX94E3ZMejpTXi5TadKh9j5qp5ez5uSBJwa",
+     "name": "ZEC / USDC",
+     "dex": "humidifi",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 52150.7036,
+     "vol24": 1291166.05676191,
+     "price": 752.5845179128,
+     "created": "2026-05-01T00:03:05Z",
+     "age_days": 222.80058011841996,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 26075.3518,
+     "side_src": "half of pool value",
+     "dev_pct": 0.11973536468549492,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 3.693396146379894,
+      "10000": 27.719757399566106,
+      "100000": 79.31764502123721
+     }
+    },
+    {
+     "address": "3BRFxaZBNVwz5FmYCLWjEcozJws1enVzsJvtaCY1oQH5",
+     "name": "ZEC / cbBTC",
+     "dex": "orca",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 45112.9016,
+     "vol24": 122695.725850422,
+     "price": 751.1619418835,
+     "created": "2026-10-01T09:03:07Z",
+     "age_days": 69.4255569702718,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 22556.4508,
+     "side_src": "half of pool value",
+     "dev_pct": -0.06951638339014482,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "BrxKsMhe5cweBWC1RLzWMmH5ufKLCU1FpygTkSiapnHN",
+     "name": "ZEC / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 37363.2494,
+     "vol24": 97904.1136602548,
+     "price": 759.6443811627,
+     "created": "2025-10-26T16:44:00Z",
+     "age_days": 409.1054990999014,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 18681.6247,
+     "side_src": "half of pool value",
+     "dev_pct": 1.0589410265972834,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 5.080881356303882,
+      "10000": 34.86552838131237,
+      "100000": 84.25904199809963
+     }
+    },
+    {
+     "address": "2gyt5wrgQqNNYuviocFjuBut9SWPJVaPwZQCCdyLHGFX",
+     "name": "ZEC / SOL",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 34262.6929,
+     "vol24": 55277.7224855996,
+     "price": 750.9928163297,
+     "created": "2026-02-23T00:48:39Z",
+     "age_days": 289.76893659990145,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 17131.34645,
+     "side_src": "half of pool value",
+     "dev_pct": -0.09201592369005894,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 5.515310199149609,
+      "10000": 36.85773582387025,
+      "100000": 85.37424270341427
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.0652619175826544,
+     "reason": "USDC pool on orca: about 0.07% lost at $1,000; the best SOL pool would lose about 0.07%."
+    },
+    "10000": {
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.6488083528738025,
+     "reason": "USDC pool on orca: about 0.65% lost at $10,000; the best SOL pool would lose about 0.69%."
+    },
+    "100000": {
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 6.130128459361964,
+     "reason": "USDC pool on orca: about 6.13% lost at $100,000; the best SOL pool would lose about 6.52%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.6488083528738025,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm"
+    },
+    "SOL": {
+     "pct": 0.6923243628179807,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 1000.7189800813621,
+     "loss_pct": -0.07189800813621332,
+     "legs": 4,
+     "venues": [
+      "Whirlpool",
+      "Meteora DLMM",
+      "BisonFi"
+     ],
+     "impact_pct": 0.0,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 10002.216165101807,
+     "loss_pct": -0.02216165101806837,
+     "legs": 5,
+     "venues": [
+      "Whirlpool",
+      "BisonFi",
+      "Scorch",
+      "Deriverse"
+     ],
+     "impact_pct": 0.022314561675406894,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
+   "symbol": "PYUSD",
+   "name": "PayPal USD",
+   "price_usd": 1.0006655182,
+   "volume_24h_usd": 16914656.3369391,
+   "median_price": 1.0026081649,
+   "pools": [
+    {
+     "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
+     "name": "PYUSD / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 15774003.1818,
+     "vol24": 7101079.78988475,
+     "price": 1.0026081649,
+     "created": "2024-05-29T03:06:00Z",
+     "age_days": 924.673554655457,
+     "own": 7180530.789048614,
+     "flags": [],
+     "concentrated": true,
+     "side": 7180530.789048614,
+     "side_src": "reported token side",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.01392460784998093,
+      "10000": 0.13907179168510994,
+      "100000": 1.3735262290274113
+     }
+    },
+    {
+     "address": "9R9nmGDRdLLwWjc9raRjaRoZZNXiXQBEPGFRj6SfSkPQ",
+     "name": "PYUSD / PRIME",
+     "dex": "orca",
+     "partner_mint": "3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7",
+     "partner": "PRIME",
+     "group": "Other",
+     "tvl": 9703155.4958,
+     "vol24": 2476386.27646397,
+     "price": 1.0009080784,
+     "created": "2026-06-03T11:20:00Z",
+     "age_days": 189.33049909990143,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 4851577.7479,
+     "side_src": "half of pool value",
+     "dev_pct": -0.16956639288586411,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "FXPopoKVLHeXonysHMEonZZJ4nsUdFqr4RpFuAvLUvFB",
+     "name": "USDe / PYUSD",
+     "dex": "orca",
+     "partner_mint": "DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT",
+     "partner": "USDe",
+     "group": "Other",
+     "tvl": 2179377.8701,
+     "vol24": 42348.58480425,
+     "price": 0.9980644238971303,
+     "created": "2024-07-31T18:30:00Z",
+     "age_days": 861.0318879887903,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1089688.93505,
+     "side_src": "half of pool value",
+     "dev_pct": -0.4531921005573385,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "E1m2emUUjz3AQEVKfwzohFqyxyJeXDG2ybimsuhNQnmx",
+     "name": "PYUSD / USDT",
+     "dex": "raydium-clmm",
+     "partner_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "partner": "USDT",
+     "group": "USDT",
+     "tvl": 28671.584,
+     "vol24": 61229.670291013,
+     "price": 1.0029351334,
+     "created": "2024-08-30T06:08:03Z",
+     "age_days": 831.5471310443459,
+     "own": 22431.46856163255,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 14335.792,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.032611793066001635,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 6.520693551399234,
+      "10000": 41.091738456673205,
+      "100000": 87.46167604279157
+     }
+    },
+    {
+     "address": "9Vh6fqJjDkqSTZ8bDXseVxGb2yQEMkEhhtte2anQCHSf",
+     "name": "PYUSD / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 25879.7651,
+     "vol24": 6179.6414269169,
+     "price": 1.003553653,
+     "created": "2024-06-25T16:46:00Z",
+     "age_days": 897.1041102110125,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 12939.88255,
+     "side_src": "half of pool value",
+     "dev_pct": 0.09430285260984783,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 7.17366158870542,
+      "10000": 43.59220226260488,
+      "100000": 88.54268106373199
+     }
+    },
+    {
+     "address": "H6fxtvWLFYSJ66mPJqoz7cg6tk32Pcgc9vXrywu4LEWk",
+     "name": "PYUSD / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 9720.1626,
+     "vol24": 21833.4964089471,
+     "price": 1.0005779263,
+     "created": "2024-06-26T22:50:00Z",
+     "age_days": 895.8513324332348,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 4860.0813,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 17.0646096667635,
+      "10000": 67.2943828375959,
+      "100000": 95.3651749648224
+     }
+    },
+    {
+     "address": "4wRT4yYS3k5yysMuABGvNp3Kg5R43c3dxLPv8fvEn29N",
+     "name": "PYUSD / Fartcoin",
+     "dex": "raydium-clmm",
+     "partner_mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+     "partner": "Fartcoin",
+     "group": "Other",
+     "tvl": 8444.3257,
+     "vol24": 272.7279483173,
+     "price": 0.9993419694,
+     "created": "2024-12-19T08:11:23Z",
+     "age_days": 720.4614828961977,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 4222.16285,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "AJZFPpLZRXAFHDRUy6nPHnFom6RxhW3jJ797femR6mS8",
+     "name": "PYUSD / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 7533.7341,
+     "vol24": 8353.5108133078,
+     "price": 1.0016167257,
+     "created": "2025-03-28T03:42:01Z",
+     "age_days": 621.6485430813829,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 3766.86705,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 20.97813909032768,
+      "10000": 72.63816788293892,
+      "100000": 96.36987493494918
+     }
+    },
+    {
+     "address": "JDELdNKDVFQqAodu79QcgnYbZJA8H3HXKxLQ7MzxByZb",
+     "name": "KMNO / PYUSD",
+     "dex": "orca",
+     "partner_mint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+     "partner": "KMNO",
+     "group": "Other",
+     "tvl": 4718.4733,
+     "vol24": 5.6795501379,
+     "price": 1.0016721216678055,
+     "created": "2024-08-19T14:32:00Z",
+     "age_days": 842.1971657665681,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 2359.23665,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "9a4gMDahreaNtwNFbFNHuifgNxVjbHeCuHJr1j6TobkG",
+     "name": "PYUSD / USDC",
+     "dex": "hadron",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 3703.7198,
+     "vol24": 893996.73615336,
+     "price": 0.9998389777,
+     "created": "2026-10-04T17:39:02Z",
+     "age_days": 66.06728150730883,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 1851.8599,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 35.064836109235245,
+      "10000": 84.37494270414047,
+      "100000": 98.18181042367004
+     }
+    },
+    {
+     "address": "ECod6BDYQ5YmjXGPTr3uRXWRtvdPhC9kctwJavywbEMP",
+     "name": "PYUSD / SPX",
+     "dex": "raydium-clmm",
+     "partner_mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+     "partner": "SPX",
+     "group": "Other",
+     "tvl": 3558.8924,
+     "vol24": 70.0488328373,
+     "price": 1.0006438204,
+     "created": "2024-12-19T23:54:44Z",
+     "age_days": 719.806378729531,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1779.4462,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "93LFgDE4gPfrUfuhnEYkhX7Fc5vcus7SKeMyj2TsSU4n",
+     "name": "PYUSD / Y1",
+     "dex": "raydium-clmm",
+     "partner_mint": "4EksNGQ7WiaPPQLtxTuwMbXa9NyV6ZsDXhBdw1ERzfRr",
+     "partner": "Y1",
+     "group": "Other",
+     "tvl": 1380.28,
+     "vol24": 11.3881865685,
+     "price": 1.0007179336,
+     "created": "2026-04-20T03:40:00Z",
+     "age_days": 233.64994354434586,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 690.14,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 3,
+   "best": {
+    "1000": {
+     "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.01392460784998093,
+     "reason": "USDC pool on orca: about 0.01% lost at $1,000; the best USDT pool would lose about 6.52%."
+    },
+    "10000": {
+     "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.13907179168510994,
+     "reason": "USDC pool on orca: about 0.14% lost at $10,000; the best USDT pool would lose about 41.09%."
+    },
+    "100000": {
+     "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 1.3735262290274113,
+     "reason": "USDC pool on orca: about 1.37% lost at $100,000; the best USDT pool would lose about 87.46%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.13907179168510994,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B"
+    },
+    "USDT": {
+     "pct": 41.091738456673205,
+     "partner": "USDT",
+     "dex": "raydium-clmm",
+     "address": "E1m2emUUjz3AQEVKfwzohFqyxyJeXDG2ybimsuhNQnmx"
+    },
+    "SOL": {
+     "pct": 43.59220226260488,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "9Vh6fqJjDkqSTZ8bDXseVxGb2yQEMkEhhtte2anQCHSf"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 998.6933642739128,
+     "loss_pct": 0.13066357260871655,
+     "legs": 1,
+     "venues": [
+      "Whirlpool"
+     ],
+     "impact_pct": 0.0005270888554701996,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9986.931824221503,
+     "loss_pct": 0.1306817577849688,
+     "legs": 4,
+     "venues": [
+      "Whirlpool",
+      "Perena",
+      "Raydium CLMM",
+      "Byreal"
+     ],
+     "impact_pct": 0.0005453377546317256,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "8eV23vBiARH2QEWmC2F1EQPV8An69FQCXQXBUdBu8fA1",
+   "symbol": "STRN",
+   "name": "Saturn",
+   "price_usd": 1.031404885e-07,
+   "volume_24h_usd": 15443083.9400911,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 4307489.1389,
+     "vol24": 15443083.9400911,
+     "price": 1.031404885e-07,
+     "created": "2026-12-08T23:50:15Z",
+     "age_days": 0.8094921554569845,
+     "own": null,
+     "flags": [
+      "NEW POOL"
+     ],
+     "concentrated": false,
+     "side": 2153744.56945,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.0464092131465577,
+      "10000": 0.4621617607359985,
+      "100000": 4.4370600535447595
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 0.0464092131465577,
+     "reason": "SOL pool on pumpswap: about 0.05% lost at $1,000."
+    },
+    "10000": {
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 0.4621617607359985,
+     "reason": "SOL pool on pumpswap: about 0.46% lost at $10,000."
+    },
+    "100000": {
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 4.4370600535447595,
+     "reason": "SOL pool on pumpswap: about 4.44% lost at $100,000."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 0.4621617607359985,
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "unusable": true,
+     "out_usd": 2.9975565242999997e-06,
+     "loss_pct": null,
+     "legs": 0,
+     "venues": [],
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "unusable": true,
+     "out_usd": 2.9975565242999997e-06,
+     "loss_pct": null,
+     "legs": 0,
+     "venues": [],
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+   "symbol": "SPCX",
+   "name": "SpaceX - Backpack Securities",
+   "price_usd": 136.7957213869,
+   "volume_24h_usd": 13831398.1888161,
+   "median_price": 136.7714641326,
+   "pools": [
+    {
+     "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+     "name": "SPCX / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 2494677.5451,
+     "vol24": 4200945.73077655,
+     "price": 136.7714641326,
+     "created": "2026-06-12T15:57:12Z",
+     "age_days": 180.13799909990144,
+     "own": 1333957.962118216,
+     "flags": [],
+     "concentrated": true,
+     "side": 1247338.77255,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.08010646004026967,
+      "10000": 0.795330599701374,
+      "100000": 7.422038320083229
+     }
+    },
+    {
+     "address": "7nVQtYQipN564E9oBi6yZFGox4WL6CR4zsLyYipqgTWu",
+     "name": "SPCX / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 942838.3468,
+     "vol24": 156636.541544725,
+     "price": 137.7918635299,
+     "created": "2026-06-12T13:03:06Z",
+     "age_days": 180.2589018776792,
+     "own": 660094.5152600971,
+     "flags": [],
+     "concentrated": false,
+     "side": 471419.1734,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.7460616172908316,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.21167642134483913,
+      "10000": 2.0771918844393986,
+      "100000": 17.500287819358636
+     }
+    },
+    {
+     "address": "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+     "name": "SPCX / ANT",
+     "dex": "meteora",
+     "partner_mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+     "partner": "ANT",
+     "group": "Other",
+     "tvl": 441536.3662,
+     "vol24": 1372319.043036,
+     "price": 136.8828319917,
+     "created": "2026-11-30T18:27:54Z",
+     "age_days": 9.03334632212365,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 220768.1831,
+     "side_src": "half of pool value",
+     "dev_pct": 0.08142623887686717,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+     "name": "SPCX / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 426969.6901,
+     "vol24": 1310638.0714537,
+     "price": 136.7611583574,
+     "created": "2026-06-12T23:16:59Z",
+     "age_days": 179.83259400730884,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 213484.84505,
+     "side_src": "half of pool value",
+     "dev_pct": -0.007535033177673577,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.46623340673178293,
+      "10000": 4.474576339958403,
+      "100000": 31.899468691716258
+     }
+    },
+    {
+     "address": "7tJVK2uEaK1tKEykDHQ8KHdaV3aXrVuSH1J4u3xgkS7U",
+     "name": "SPCX / SOL",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 240882.7443,
+     "vol24": 177559.063221882,
+     "price": 136.7975944437,
+     "created": "2026-06-12T15:57:42Z",
+     "age_days": 180.13765187767922,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 120441.37215,
+     "side_src": "half of pool value",
+     "dev_pct": 0.019105089841463932,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.8234426063342198,
+      "10000": 7.66627936763849,
+      "100000": 45.36353544921446
+     }
+    },
+    {
+     "address": "DUzBLHZ5RZdftPuWVijsvjupndogRM1adGJpsR7YTJro",
+     "name": "SPCX / SPCXx",
+     "dex": "raydium-clmm",
+     "partner_mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+     "partner": "SPCXx",
+     "group": "Other",
+     "tvl": 239907.767,
+     "vol24": 477881.688632922,
+     "price": 138.300667018,
+     "created": "2026-06-12T17:43:53Z",
+     "age_days": 180.06391345175328,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 119953.8835,
+     "side_src": "half of pool value",
+     "dev_pct": 1.1180715912476173,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "58iQRQbAKgPU2ADzRLS4QJxBS2RsdUTEd567dPpMcLHe",
+     "name": "SPCX / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 135071.2312,
+     "vol24": 1803727.3805309,
+     "price": 136.8695790154,
+     "created": "2026-10-08T14:31:50Z",
+     "age_days": 62.19728150730884,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 67535.6156,
+     "side_src": "half of pool value",
+     "dev_pct": 0.07173636944099411,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.4590953787245098,
+      "10000": 12.897298773752173,
+      "100000": 59.688800880855815
+     }
+    },
+    {
+     "address": "HwUtFGRqg351BNJjtzkXnzG82bUeDcYMR2ZtXktqhpFo",
+     "name": "SPCX / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 77444.6205,
+     "vol24": 161363.662398468,
+     "price": 137.4073196645,
+     "created": "2026-06-12T16:58:12Z",
+     "age_days": 180.09563798879032,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 38722.31025,
+     "side_src": "half of pool value",
+     "dev_pct": 0.4649036521854763,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.5174769385423703,
+      "10000": 20.524478311247567,
+      "100000": 72.08645806127642
+     }
+    },
+    {
+     "address": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1",
+     "name": "MoonBoy / SPCX",
+     "dex": "pumpswap",
+     "partner_mint": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+     "partner": "MoonBoy",
+     "group": "Other",
+     "tvl": 68443.6077,
+     "vol24": 62355.6519823339,
+     "price": 137.1972883567625,
+     "created": "2026-11-27T20:39:24Z",
+     "age_days": 11.942026877679206,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 34221.80385,
+     "side_src": "half of pool value",
+     "dev_pct": 0.3113399617844805,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "7mcKEBY6Y8EcCst4u55aNAP84Gn2a2VUGCV1n6AS3KoZ",
+     "name": "SPCX / USDC",
+     "dex": "byreal",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 64469.8956,
+     "vol24": 108770.127061213,
+     "price": 137.4874300651,
+     "created": "2026-06-12T02:56:00Z",
+     "age_days": 180.68049909990143,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 32234.9478,
+     "side_src": "half of pool value",
+     "dev_pct": 0.5234761044934657,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 3.0088809105937573,
+      "10000": 23.677074368255763,
+      "100000": 75.62297385351259
+     }
+    },
+    {
+     "address": "5dEBrzrm8F8aXNGkDR4qXEwXm11h62sJgPuPJMXHxCta",
+     "name": "Marvin / SPCX",
+     "dex": "pumpswap",
+     "partner_mint": "HkRQ6Qcadi5yuoNpZdA1Q7yVF3r7LdEmAw1aKkSxpump",
+     "partner": "Marvin",
+     "group": "Other",
+     "tvl": 51551.884,
+     "vol24": 125552.177987085,
+     "price": 136.75228485717037,
+     "created": "2026-11-16T03:43:04Z",
+     "age_days": 23.647813914716245,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 25775.942,
+     "side_src": "half of pool value",
+     "dev_pct": -0.014022863286034064,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "4XhCWxdmoRrUX4Kde4RQ2bmWWgNLur5DQJn9Jzt8pN3e",
+     "name": "SPCX / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 46220.3116,
+     "vol24": 1211120.89204359,
+     "price": 137.5596429535,
+     "created": "2026-10-08T07:40:28Z",
+     "age_days": 62.48295280360513,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 23110.1558,
+     "side_src": "half of pool value",
+     "dev_pct": 0.5762743170869877,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 4.147629771849086,
+      "10000": 30.202213666418327,
+      "100000": 81.2280671323787
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 0.08010646004026967,
+     "reason": "USDC pool on raydium-clmm: about 0.08% lost at $1,000; the best SOL pool would lose about 0.47%."
+    },
+    "10000": {
+     "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 0.795330599701374,
+     "reason": "USDC pool on raydium-clmm: about 0.80% lost at $10,000; the best SOL pool would lose about 4.47%."
+    },
+    "100000": {
+     "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 7.422038320083229,
+     "reason": "USDC pool on raydium-clmm: about 7.42% lost at $100,000; the best SOL pool would lose about 31.90%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.795330599701374,
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza"
+    },
+    "SOL": {
+     "pct": 4.474576339958403,
+     "partner": "SOL",
+     "dex": "meteora",
+     "address": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 999.7763244925685,
+     "loss_pct": 0.022367550743149424,
+     "legs": 2,
+     "venues": [
+      "Byreal",
+      "GoonFi V2"
+     ],
+     "impact_pct": 0.0005322915547106113,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9993.030975462765,
+     "loss_pct": 0.06969024537234873,
+     "legs": 4,
+     "venues": [
+      "Whirlpool",
+      "BisonFi",
+      "GoonFi V2"
+     ],
+     "impact_pct": 0.04786668883115992,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+   "symbol": "WETH",
+   "name": "Wrapped Ether (Wormhole)",
+   "price_usd": 1504.6603233682,
+   "volume_24h_usd": 13006440.8725549,
+   "median_price": 1503.7727362966,
+   "pools": [
+    {
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+     "name": "WETH / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 3676479.7372,
+     "vol24": 12697980.2592393,
+     "price": 1503.7727362966,
+     "created": "2026-05-01T00:00:04Z",
+     "age_days": 222.80267502582734,
+     "own": 1039167.5783547502,
+     "flags": [],
+     "concentrated": true,
+     "side": 1039167.5783547502,
+     "side_src": "reported token side",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.09613835508906732,
+      "10000": 0.953136582401985,
+      "100000": 8.778339719290962
+     }
+    },
+    {
+     "address": "4yrHms7ekgTBgJg77zJ33TsWrraqHsCXDtuSZqUsuGHb",
+     "name": "WETH / SOL",
+     "dex": "raydium",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 181870.1727,
+     "vol24": 4377.8138666026,
+     "price": 1502.9888334136,
+     "created": "2026-05-01T00:00:36Z",
+     "age_days": 222.802304655457,
+     "own": 89649.22100631084,
+     "flags": [],
+     "concentrated": false,
+     "side": 89649.22100631084,
+     "side_src": "reported token side",
+     "dev_pct": -0.052129079353468714,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.1031534401496743,
+      "10000": 10.035201378409875,
+      "100000": 52.72892736884606
+     }
+    },
+    {
+     "address": "E8MUbDoVguUatmYMuQMEPqdx6fT1RjHkqfox4LyyoWbe",
+     "name": "cbBTC / WETH",
+     "dex": "orca",
+     "partner_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "partner": "cbBTC",
+     "group": "Other",
+     "tvl": 169346.1029,
+     "vol24": 135281.32518077,
+     "price": 1503.1389809795116,
+     "created": "2024-12-07T16:34:19Z",
+     "age_days": 732.1122236369384,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 84673.05145,
+     "side_src": "half of pool value",
+     "dev_pct": -0.042144354781236286,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "AU971DrPyhhrpRnmEBp5pDTWL2ny7nofb5vYBjDJkR2E",
+     "name": "WETH / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 134911.7494,
+     "vol24": 126081.655409262,
+     "price": 1505.3094284922,
+     "created": "2026-05-01T00:01:14Z",
+     "age_days": 222.80186484064217,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 67455.8747,
+     "side_src": "half of pool value",
+     "dev_pct": 0.10218912462692986,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.4607950075612735,
+      "10000": 12.910576555660535,
+      "100000": 59.717224121967455
+     }
+    },
+    {
+     "address": "DYmirDZoK5WW63HGLWLRyKfkGMKknGhzqts98gPVQ1BX",
+     "name": "WBTC / WETH",
+     "dex": "meteora",
+     "partner_mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+     "partner": "WBTC",
+     "group": "Other",
+     "tvl": 119643.4497,
+     "vol24": 2946.8699400079,
+     "price": 1514.4336117275454,
+     "created": "2024-03-19T03:11:43Z",
+     "age_days": 995.6695847480496,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 59821.72485,
+     "side_src": "half of pool value",
+     "dev_pct": 0.7089419281001468,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "3nLR2KnqC4ZHmPbjJgZCmfKazPjyxZEeqQv77sctcs4P",
+     "name": "WETH / SOL",
+     "dex": "pancakeswap-v3-solana",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 107842.9432,
+     "vol24": 435653.732120238,
+     "price": 1504.6253728453,
+     "created": "2026-05-01T00:00:18Z",
+     "age_days": 222.8025129887903,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 53921.4716,
+     "side_src": "half of pool value",
+     "dev_pct": 0.056699827581651,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.820781510158963,
+      "10000": 15.644195525686227,
+      "100000": 64.96819382020513
+     }
+    },
+    {
+     "address": "3potGhhaNyzvCNq1CGh2wLbZLLMjpdPtG1Hpj8q2DDVR",
+     "name": "WETH / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 74960.4981,
+     "vol24": 384093.959494081,
+     "price": 1506.2959958035,
+     "created": "2026-05-01T00:00:11Z",
+     "age_days": 222.80259400730884,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 37480.24905,
+     "side_src": "half of pool value",
+     "dev_pct": 0.1677952689256911,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.598735779232186,
+      "10000": 21.061389104065782,
+      "100000": 72.73772101156955
+     }
+    },
+    {
+     "address": "HGxMfonx2vMRGVpHNvj6JbVM5JUjN8xYFS1UGXMYeaAo",
+     "name": "WETH / USDC",
+     "dex": "byreal",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 63237.8274,
+     "vol24": 9287.4775153248,
+     "price": 1508.4961843995,
+     "created": "2025-11-05T13:26:19Z",
+     "age_days": 399.242779192494,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 31618.9137,
+     "side_src": "half of pool value",
+     "dev_pct": 0.31410651283202445,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 3.0657060170584485,
+      "10000": 24.027537268470333,
+      "100000": 75.97692245654812
+     }
+    },
+    {
+     "address": "BMZzjfSQpe9qDagZuYSxVjrX3DKD1A1Gtr8LfaaEMBuD",
+     "name": "WETH / WBTC",
+     "dex": "orca",
+     "partner_mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+     "partner": "WBTC",
+     "group": "Other",
+     "tvl": 32720.7353,
+     "vol24": 16766.2681504315,
+     "price": 1510.8407975892,
+     "created": "2026-05-01T07:24:09Z",
+     "age_days": 222.49428382212366,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 16360.36765,
+     "side_src": "half of pool value",
+     "dev_pct": 0.4700219070340954,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "6Qa4N6dvQYAh6oZk7dMhPqMaGHBaFP3XTVpVQQLVX4Lx",
+     "name": "WETH / JitoSOL",
+     "dex": "orca",
+     "partner_mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+     "partner": "JitoSOL",
+     "group": "Other",
+     "tvl": 25236.8231,
+     "vol24": 8801.0785392277,
+     "price": 1502.7410223812,
+     "created": "2023-11-02T01:53:02Z",
+     "age_days": 1133.7242259517532,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 12618.41155,
+     "side_src": "half of pool value",
+     "dev_pct": -0.06860836684276823,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "3L2AUWc7d8pxWULDwwmadJrkVhjwr1sXMXNyg3CDJ3Ev",
+     "name": "LMEOW / WETH",
+     "dex": "raydium",
+     "partner_mint": "476MWyHnzcUc2jAnBxdqVBFZpArT3VGGwPsUHjnjA3GC",
+     "partner": "LMEOW",
+     "group": "Other",
+     "tvl": 16738.5458,
+     "vol24": 6886.8106705781,
+     "price": 1510.7905726615986,
+     "created": "2026-09-06T10:28:07Z",
+     "age_days": 94.36652919249403,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 8369.2729,
+     "side_src": "half of pool value",
+     "dev_pct": 0.4666819789725494,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "GjDp2sUpWxgKjpabLkmUcQBENM8iMs7dpDdB9X99zXsP",
+     "name": "WETH / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 15857.8425,
+     "vol24": 11381.1497781492,
+     "price": 1509.0454491847,
+     "created": "2024-05-29T10:20:00Z",
+     "age_days": 924.3721657665681,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 7928.92125,
+     "side_src": "half of pool value",
+     "dev_pct": 0.3506322970773661,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 11.199561201192136,
+      "10000": 55.77580413545517,
+      "100000": 92.65357129658143
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 0.09613835508906732,
+     "reason": "SOL pool on orca: about 0.10% lost at $1,000; the best USDC pool would lose about 1.46%."
+    },
+    "10000": {
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 0.953136582401985,
+     "reason": "SOL pool on orca: about 0.95% lost at $10,000; the best USDC pool would lose about 12.91%."
+    },
+    "100000": {
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 8.778339719290962,
+     "reason": "SOL pool on orca: about 8.78% lost at $100,000; the best USDC pool would lose about 59.72%."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 0.953136582401985,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF"
+    },
+    "USDC": {
+     "pct": 12.910576555660535,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "AU971DrPyhhrpRnmEBp5pDTWL2ny7nofb5vYBjDJkR2E"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 998.5014037516532,
+     "loss_pct": 0.14985962483467574,
+     "legs": 4,
+     "venues": [
+      "Scorch",
+      "Deriverse",
+      "PancakeSwap",
+      "BisonFi"
+     ],
+     "impact_pct": 0.30556532916530055,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9983.077817837308,
+     "loss_pct": 0.16922182162692478,
+     "legs": 4,
+     "venues": [
+      "Scorch",
+      "Deriverse",
+      "Byreal",
+      "BisonFi"
+     ],
+     "impact_pct": 0.09593696582811628,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+   "symbol": "HYPE",
+   "name": "HYPE",
+   "price_usd": 63.1748719231,
+   "volume_24h_usd": 10847540.044239,
+   "median_price": 63.1748719231,
+   "pools": [
+    {
+     "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+     "name": "HYPE / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 2250493.3735,
+     "vol24": 1983026.3246194,
+     "price": 63.1748719231,
+     "created": "2025-10-18T01:52:31Z",
+     "age_days": 417.72458474804955,
+     "own": 679687.9158833409,
+     "flags": [],
+     "concentrated": true,
+     "side": 679687.9158833409,
+     "side_src": "reported token side",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.14691020314387515,
+      "10000": 1.4499311601236695,
+      "100000": 12.82564446143889
+     }
+    },
+    {
+     "address": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+     "name": "HYPE / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 1662951.8615,
+     "vol24": 1630479.87505389,
+     "price": 63.3151530998,
+     "created": "2025-10-10T19:58:00Z",
+     "age_days": 424.9707768776792,
+     "own": 438971.93680811627,
+     "flags": [],
+     "concentrated": false,
+     "side": 438971.93680811627,
+     "side_src": "reported token side",
+     "dev_pct": 0.22205217427390816,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.22728722364765871,
+      "10000": 2.2273107025559695,
+      "100000": 18.55384170690167
+     }
+    },
+    {
+     "address": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB",
+     "name": "HYPE / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 1182169.1632,
+     "vol24": 1418004.34439654,
+     "price": 62.947100359,
+     "created": "2026-05-01T00:01:13Z",
+     "age_days": 222.80187641471625,
+     "own": 860973.898007325,
+     "flags": [],
+     "concentrated": false,
+     "side": 591084.5816,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": -0.36054139433358756,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.1688947881901754,
+      "10000": 1.6636593760867253,
+      "100000": 14.470008832852253
+     }
+    },
+    {
+     "address": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+     "name": "HYPE / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 469660.9563,
+     "vol24": 3986242.8806288,
+     "price": 63.0878282376,
+     "created": "2026-05-01T00:00:02Z",
+     "age_days": 222.8026981739755,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 234830.47815,
+     "side_src": "half of pool value",
+     "dev_pct": -0.1377821321204321,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.42403340223223723,
+      "10000": 4.084458795964656,
+      "100000": 29.865859449987457
+     }
+    },
+    {
+     "address": "5azLWnTEGdETPwjiXb55x6MUuqpK9QQAazNqihCxtcgq",
+     "name": "HYPE / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 303314.7582,
+     "vol24": 50600.6959100536,
+     "price": 62.9199975436,
+     "created": "2025-11-14T01:21:03Z",
+     "age_days": 390.7464365999014,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 151657.3791,
+     "side_src": "half of pool value",
+     "dev_pct": -0.403442653291406,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.6550616851249174,
+      "10000": 6.1859223845352975,
+      "100000": 39.73656578544571
+     }
+    },
+    {
+     "address": "DF5SshvX3XTKcvJNxi384FYvfeog7ih9kb89hGbaQBpA",
+     "name": "HYPE / USDC",
+     "dex": "byreal",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 203651.3733,
+     "vol24": 91734.2566682004,
+     "price": 63.0154607438,
+     "created": "2025-11-03T09:07:30Z",
+     "age_days": 401.42251298879034,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 101825.68665,
+     "side_src": "half of pool value",
+     "dev_pct": -0.2523332053510853,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.9725196422989256,
+      "10000": 8.9424892433692,
+      "100000": 49.54770706338137
+     }
+    },
+    {
+     "address": "FJXwta8NxkZDfeYL6DdkiKXbRs15FLwC4ZXpUPMy3eur",
+     "name": "HYPE / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 199733.4612,
+     "vol24": 262313.531179211,
+     "price": 63.4657740219,
+     "created": "2026-05-20T17:59:27Z",
+     "age_days": 203.0531032665681,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 99866.7306,
+     "side_src": "half of pool value",
+     "dev_pct": 0.4604712125955809,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.9914071706811114,
+      "10000": 9.101936450996927,
+      "100000": 50.0333395657196
+     }
+    },
+    {
+     "address": "Ad7pbBvVRNofo96WR6eHwmU2o4naZ6Lao1J98hW8a1TQ",
+     "name": "PURR / HYPE",
+     "dex": "raydium-clmm",
+     "partner_mint": "8RNUw4N655VSrZKuhGdywhbSMDTrheguFPfxbpE2NZHQ",
+     "partner": "PURR",
+     "group": "Other",
+     "tvl": 150576.9316,
+     "vol24": 45857.8645157225,
+     "price": 62.7363565358672,
+     "created": "2026-08-20T01:07:00Z",
+     "age_days": 111.75619354434588,
+     "own": null,
+     "flags": [
+      "UNKNOWN PARTNER",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 75288.4658,
+     "side_src": "half of pool value",
+     "dev_pct": -0.6941294440083442,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "DXfnX2oCJAcfBC8A7MB1UamcrT9eeERxWP2RduHkrbN",
+     "name": "HYPE / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 149362.7048,
+     "vol24": 113310.585610634,
+     "price": 62.9331262828,
+     "created": "2025-11-14T10:01:30Z",
+     "age_days": 390.3850129887903,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 74681.3524,
+     "side_src": "half of pool value",
+     "dev_pct": -0.38266106909446906,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.3213294534097144,
+      "10000": 11.808975313436314,
+      "100000": 57.24709513984734
+     }
+    },
+    {
+     "address": "6F4rVnmVc1A2QDqpHn5cpQZfXugapFbGZTXEyaakpvVQ",
+     "name": "HYPE / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 57389.4664,
+     "vol24": 633003.667644836,
+     "price": 63.4169255398,
+     "created": "2025-10-11T05:57:23Z",
+     "age_days": 424.5545384517533,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 28694.7332,
+     "side_src": "half of pool value",
+     "dev_pct": 0.38314856735228414,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 3.367600554835087,
+      "10000": 25.843310375893743,
+      "100000": 77.70325755646385
+     }
+    },
+    {
+     "address": "CZkNKEwyeVJS2vHriYE3pG8CxRPL34PccTG88T6s5oAk",
+     "name": "HYPE / SOL",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 36295.658,
+     "vol24": 60796.7604799666,
+     "price": 62.9004027208,
+     "created": "2026-05-18T15:11:49Z",
+     "age_days": 205.16951530360512,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 18147.829,
+     "side_src": "half of pool value",
+     "dev_pct": -0.434459451906917,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 5.2225241827676765,
+      "10000": 35.526718597018615,
+      "100000": 84.63972706599628
+     }
+    },
+    {
+     "address": "2yyP1cEXm4VZEHSGpqnWGxcZ3kSSVAK7m3j5nsKmFAhE",
+     "name": "HI / HYPE",
+     "dex": "pumpswap",
+     "partner_mint": "3w2TvVmTrtq4kSkoFVrTFQgz6MX7ThzDVrx9r5c3pump",
+     "partner": "HI",
+     "group": "Other",
+     "tvl": 36181.5553,
+     "vol24": 22162.7603751948,
+     "price": 63.18864549983416,
+     "created": "2026-10-29T16:40:19Z",
+     "age_days": 41.1080569702718,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 18090.77765,
+     "side_src": "half of pool value",
+     "dev_pct": 0.021802302584682003,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 0.14691020314387515,
+     "reason": "SOL pool on orca: about 0.15% lost at $1,000; the best USDC pool would lose about 0.17%."
+    },
+    "10000": {
+     "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 1.4499311601236695,
+     "reason": "SOL pool on orca: about 1.45% lost at $10,000; the best USDC pool would lose about 1.66%."
+    },
+    "100000": {
+     "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "orca",
+     "slippage_pct": 12.82564446143889,
+     "reason": "SOL pool on orca: about 12.83% lost at $100,000; the best USDC pool would lose about 14.47%."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 1.4499311601236695,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy"
+    },
+    "USDC": {
+     "pct": 1.6636593760867253,
+     "partner": "USDC",
+     "dex": "meteora",
+     "address": "ANCx141SujgVdbKz9NTEH8F38qWsnyyXsVju64aU3qLB"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 992.2557839051319,
+     "loss_pct": 0.7744216094868079,
+     "legs": 2,
+     "venues": [
+      "Scorch",
+      "Deriverse"
+     ],
+     "impact_pct": 0.0,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9917.439323439201,
+     "loss_pct": 0.8256067656079904,
+     "legs": 2,
+     "venues": [
+      "Meteora DLMM",
+      "Scorch"
+     ],
+     "impact_pct": 0.0047824237380164085,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "CASHx9KJUStyftLFWGvEVf59SGeG9sh5FfcnZMVPCASH",
+   "symbol": "CASH",
+   "name": "CASH",
+   "price_usd": 1.0004590345,
+   "volume_24h_usd": 9890927.4785915,
+   "median_price": 0.9986307445,
+   "pools": [
+    {
+     "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
+     "name": "CASH / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 2664640.2703,
+     "vol24": 5148240.70239692,
+     "price": 0.9986307445,
+     "created": "2026-05-01T00:07:21Z",
+     "age_days": 222.79761715545698,
+     "own": 590954.3673531025,
+     "flags": [],
+     "concentrated": true,
+     "side": 590954.3673531025,
+     "side_src": "reported token side",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.1689319405601168,
+      "10000": 1.664019856290397,
+      "100000": 14.472735787614816
+     }
+    },
+    {
+     "address": "4FXYufEqW2iFMLdfq5Z6PyvKHXrXT5nsNfWN92hTAbuw",
+     "name": "CASH / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 31762.6999,
+     "vol24": 478051.406940032,
+     "price": 0.9990061506,
+     "created": "2026-08-06T14:47:49Z",
+     "age_days": 125.1861819702718,
+     "own": 15180.093616184537,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 15180.093616184537,
+     "side_src": "reported token side",
+     "dev_pct": 0.037592083166629896,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 6.180433956202364,
+      "10000": 39.71391112530451,
+      "100000": 86.82055801519898
+     }
+    },
+    {
+     "address": "4H3jHchWNwTPGvu9BHVwnMF1Pu5RvEMovtEhaR5fM48R",
+     "name": "CASH / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 4455.7207,
+     "vol24": 62.0457108944,
+     "price": 1.0335016904,
+     "created": "2026-04-01T18:22:18Z",
+     "age_days": 252.03723521101253,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": true,
+     "side": 2227.86035,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 30.980274595832494,
+      "10000": 81.78045638213393,
+      "100000": 97.82069159779691
+     }
+    },
+    {
+     "address": "3CiG1JsPHfwQFwbVPSArgvGH1soZy7ikef5m4gBcvxvE",
+     "name": "PRIME / CASH",
+     "dex": "raydium-clmm",
+     "partner_mint": "3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7",
+     "partner": "PRIME",
+     "group": "Other",
+     "tvl": 2115.1644,
+     "vol24": 143.5270721802,
+     "price": 0.802490169912465,
+     "created": "2025-11-26T14:20:00Z",
+     "age_days": 378.20549909990143,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 1057.5822,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "3CcaBcYgdZ21GRtr7QXGs4CQfWavk6t7FNUFJdxDiTuR",
+     "name": "CASH / SOL",
+     "dex": "meteora-dlmm-pro",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 1199.2554,
+     "vol24": 97629.5353592196,
+     "price": 1.0037246017,
+     "created": "2026-12-07T09:03:01Z",
+     "age_days": 2.425626414716244,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "NEW POOL"
+     ],
+     "concentrated": true,
+     "side": 599.6277,
+     "side_src": "half of pool value",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 62.514546353504635,
+      "10000": 94.34293621463705,
+      "100000": 99.4039464024776
+     }
+    },
+    {
+     "address": "E1XDrrALLZJuzicaw7xBfQeSsFCWsZ6tY3dthWuB7GiU",
+     "name": "CASH / USDC",
+     "dex": "manifest",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 0.0,
+     "vol24": 4166725.86416719,
+     "price": 1.0083777604,
+     "created": "2026-04-17T18:01:59Z",
+     "age_days": 236.05134400730884,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "no usable liquidity",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": true,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 0.1689319405601168,
+     "reason": "USDC pool on orca: about 0.17% lost at $1,000; the best SOL pool would lose about 6.18%."
+    },
+    "10000": {
+     "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 1.664019856290397,
+     "reason": "USDC pool on orca: about 1.66% lost at $10,000; the best SOL pool would lose about 39.71%."
+    },
+    "100000": {
+     "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "orca",
+     "slippage_pct": 14.472735787614816,
+     "reason": "USDC pool on orca: about 14.47% lost at $100,000; the best SOL pool would lose about 86.82%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 1.664019856290397,
+     "partner": "USDC",
+     "dex": "orca",
+     "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w"
+    },
+    "SOL": {
+     "pct": 39.71391112530451,
+     "partner": "SOL",
+     "dex": "orca",
+     "address": "4FXYufEqW2iFMLdfq5Z6PyvKHXrXT5nsNfWN92hTAbuw"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 998.6208463872915,
+     "loss_pct": 0.13791536127084783,
+     "legs": 1,
+     "venues": [
+      "Whirlpool"
+     ],
+     "impact_pct": 0.020233967715048932,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9986.189258528264,
+     "loss_pct": 0.13810741471736038,
+     "legs": 1,
+     "venues": [
+      "Whirlpool"
+     ],
+     "impact_pct": 0.020419356595184804,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "3WzHrns5REucpqAMsR9P9HpkUwgeSGE9H9VzqiNMZLLU",
+   "symbol": "Clownflare",
+   "name": "Clownflare",
+   "price_usd": 9.396286872e-05,
+   "volume_24h_usd": 9492694.18042333,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "F2JezB6CfNNqdzUj2ZJMKp8vhjF5PAppsb5r4UdieWrd",
+     "name": "Clownflare / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 149909.0654,
+     "vol24": 9492694.18042333,
+     "price": 9.344357594e-05,
+     "created": "2026-12-09T00:27:36Z",
+     "age_days": 0.7835546554569844,
+     "own": 3.03812075308523e-07,
+     "flags": [
+      "NEW POOL",
+      "SUSPECT POOL"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "reported token side",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": true,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": null,
+     "group": null,
+     "partner": null,
+     "dex": null,
+     "slippage_pct": null,
+     "reason": "No pool qualified (every pool is flagged or has no usable liquidity)."
+    },
+    "10000": {
+     "address": null,
+     "group": null,
+     "partner": null,
+     "dex": null,
+     "slippage_pct": null,
+     "reason": "No pool qualified (every pool is flagged or has no usable liquidity)."
+    },
+    "100000": {
+     "address": null,
+     "group": null,
+     "partner": null,
+     "dex": null,
+     "slippage_pct": null,
+     "reason": "No pool qualified (every pool is flagged or has no usable liquidity)."
+    }
+   },
+   "group_best_10k": {},
+   "out_of_line": [],
+   "jupiter": null
+  },
+  {
+   "address": "7ojeNwr28x4TcoP2rBjPRykqi5bTG5i88NM4AGA6XrNe",
+   "symbol": "STRN",
+   "name": "Saturn Foundation",
+   "price_usd": 0.0001155611656,
+   "volume_24h_usd": 9197768.73486705,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "8K12tX2SzKbvRg48ryY5Nn8cLYb7tdVRBeVi2Tu4qza6",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 202846.5004,
+     "vol24": 9329927.21012284,
+     "price": 0.0001154395257,
+     "created": "2026-12-09T16:34:30Z",
+     "age_days": 0.11209632212365116,
+     "own": 102206.46020119562,
+     "flags": [
+      "NEW POOL"
+     ],
+     "concentrated": false,
+     "side": 101423.2502,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.9763408191473332,
+      "10000": 8.974787561887151,
+      "100000": 49.64670161002098
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": "8K12tX2SzKbvRg48ryY5Nn8cLYb7tdVRBeVi2Tu4qza6",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 0.9763408191473332,
+     "reason": "SOL pool on pumpswap: about 0.98% lost at $1,000."
+    },
+    "10000": {
+     "address": "8K12tX2SzKbvRg48ryY5Nn8cLYb7tdVRBeVi2Tu4qza6",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 8.974787561887151,
+     "reason": "SOL pool on pumpswap: about 8.97% lost at $10,000."
+    },
+    "100000": {
+     "address": "8K12tX2SzKbvRg48ryY5Nn8cLYb7tdVRBeVi2Tu4qza6",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 49.64670161002098,
+     "reason": "SOL pool on pumpswap: about 49.65% lost at $100,000."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 8.974787561887151,
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "address": "8K12tX2SzKbvRg48ryY5Nn8cLYb7tdVRBeVi2Tu4qza6"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 987.2447696626451,
+     "loss_pct": 1.2755230337354875,
+     "legs": 4,
+     "venues": [
+      "Pump.fun Amm",
+      "Meteora DLMM",
+      "Saber",
+      "Raydium"
+     ],
+     "impact_pct": 1.8315178256891416,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9070.839400308845,
+     "loss_pct": 9.291605996911548,
+     "legs": 5,
+     "venues": [
+      "Pump.fun Amm",
+      "BisonFi",
+      "Deriverse",
+      "Byreal"
+     ],
+     "impact_pct": 9.801929133008237,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+   "symbol": "NVDAx",
+   "name": "NVIDIA xStock",
+   "price_usd": 132.2967689787,
+   "volume_24h_usd": 8648505.54708718,
+   "median_price": 132.2837608244,
+   "pools": [
+    {
+     "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+     "name": "NVDAx / USDC",
+     "dex": "raydium-clmm",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 2374534.2133,
+     "vol24": 3648194.55567913,
+     "price": 132.2837608244,
+     "created": "2026-05-01T00:00:33Z",
+     "age_days": 222.8023393776792,
+     "own": 1873676.1846014573,
+     "flags": [],
+     "concentrated": true,
+     "side": 1187267.10665,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.0,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.08415616273510977,
+      "10000": 0.8352355079711742,
+      "100000": 7.768395501089224
+     }
+    },
+    {
+     "address": "B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD",
+     "name": "SI / NVDAx",
+     "dex": "raydium",
+     "partner_mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+     "partner": "SI",
+     "group": "Other",
+     "tvl": 498654.5432,
+     "vol24": 243179.804514047,
+     "price": 132.14007098303446,
+     "created": "2026-09-21T15:45:01Z",
+     "age_days": 79.14645974804958,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 249327.2716,
+     "side_src": "half of pool value",
+     "dev_pct": -0.10862243443189488,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF",
+     "name": "NVDAx / SOL",
+     "dex": "raydium-clmm",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 332908.7552,
+     "vol24": 667524.384459282,
+     "price": 132.3489907103,
+     "created": "2026-05-01T00:03:53Z",
+     "age_days": 222.8000245628644,
+     "own": 185462.3776410476,
+     "flags": [],
+     "concentrated": true,
+     "side": 166454.3776,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": 0.04931057712110193,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.5971775801458762,
+      "10000": 5.667187255999251,
+      "100000": 37.52987693454956
+     }
+    },
+    {
+     "address": "2he2JzcsqMTWZgHRJPxquMvZw9yAY3QyPiaP7Rc681JT",
+     "name": "SPCXx / NVDAx",
+     "dex": "raydium-clmm",
+     "partner_mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+     "partner": "SPCXx",
+     "group": "Other",
+     "tvl": 243476.9779,
+     "vol24": 226581.502657658,
+     "price": 132.3553506250758,
+     "created": "2026-11-20T04:15:20Z",
+     "age_days": 19.625406507308835,
+     "own": null,
+     "flags": [
+      "OTHER QUOTE"
+     ],
+     "concentrated": true,
+     "side": 121738.48895,
+     "side_src": "half of pool value",
+     "dev_pct": 0.05411835907117987,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo",
+     "name": "NVDAx / USDC",
+     "dex": "orca",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 226384.935,
+     "vol24": 495182.76704458,
+     "price": 131.8437783416,
+     "created": "2026-05-01T00:01:26Z",
+     "age_days": 222.80172595175327,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 113192.4675,
+     "side_src": "half of pool value",
+     "dev_pct": -0.33260506055920597,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.8757145036733732,
+      "10000": 8.117379416886834,
+      "100000": 46.90597241668493
+     }
+    },
+    {
+     "address": "GjLusGo2z3mnXPmebhhNt9ocMDJgfdxrDFctVF8Ev3Kg",
+     "name": "NVDAx / USDC",
+     "dex": "byreal",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 200271.5932,
+     "vol24": 186944.546303753,
+     "price": 131.8437783416,
+     "created": "2025-08-06T08:45:37Z",
+     "age_days": 490.4377097480496,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 100135.7966,
+     "side_src": "half of pool value",
+     "dev_pct": -0.33260506055920597,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 0.9887695886305096,
+      "10000": 9.07970006910542,
+      "100000": 49.96607388525517
+     }
+    },
+    {
+     "address": "FCn5zw4gAcfRpQgst5ThFuzBGXbbJ6RocVErgC4vJ9j1",
+     "name": "NVDAx / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 142527.2017,
+     "vol24": 454400.849344263,
+     "price": 132.2988898223,
+     "created": "2025-07-09T16:00:00Z",
+     "age_days": 518.136054655457,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 71263.60085,
+     "side_src": "half of pool value",
+     "dev_pct": 0.011436776370525072,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.383822544458758,
+      "10000": 12.305632405409215,
+      "100000": 58.389523228338675
+     }
+    },
+    {
+     "address": "8Vy5Rjb9vg5nLb8L1r4Di8p9py5BTkp8UJSMHG8AD2zs",
+     "name": "NVDAx / SOL",
+     "dex": "orca",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 92932.5034,
+     "vol24": 327624.476110732,
+     "price": 132.350338882,
+     "created": "2026-05-11T19:33:41Z",
+     "age_days": 211.9876634517533,
+     "own": null,
+     "flags": [],
+     "concentrated": true,
+     "side": 46466.2517,
+     "side_src": "half of pool value",
+     "dev_pct": 0.05032972844518419,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.106759990909495,
+      "10000": 17.709693310491165,
+      "100000": 68.27511378172314
+     }
+    },
+    {
+     "address": "8Xx3VeN92DsZksHs2nXMiJUcR5JBofqmbXqacoeUTj2g",
+     "name": "NVDAx / USDC",
+     "dex": "meteora",
+     "partner_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "partner": "USDC",
+     "group": "USDC",
+     "tvl": 65576.9995,
+     "vol24": 1028781.08037727,
+     "price": 132.4761856984,
+     "created": "2026-02-18T16:52:39Z",
+     "age_days": 294.09949215545697,
+     "own": null,
+     "flags": [],
+     "concentrated": false,
+     "side": 32788.49975,
+     "side_src": "half of pool value",
+     "dev_pct": 0.14546371587926446,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 2.959586863574782,
+      "10000": 23.370765645972433,
+      "100000": 75.30772633795044
+     }
+    },
+    {
+     "address": "Aq7nhS8pDPRvPA2uWotwyk79aG8Hfegf5CdA3iXABxAR",
+     "name": "NVDA / NVDAx",
+     "dex": "meteora",
+     "partner_mint": "NVDAVuiB7hwd3m5Wa1JuHNovPaPG6BH1QNztbKFxNjv",
+     "partner": "NVDA",
+     "group": "Other",
+     "tvl": 43240.9723,
+     "vol24": 124034.221168253,
+     "price": 132.99564233119412,
+     "created": "2026-11-09T04:51:02Z",
+     "age_days": 30.60061484064217,
+     "own": null,
+     "flags": [
+      "THIN POOL",
+      "OTHER QUOTE"
+     ],
+     "concentrated": false,
+     "side": 21620.48615,
+     "side_src": "half of pool value",
+     "dev_pct": 0.5381473148008811,
+     "eligible": false,
+     "reliable": false,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    },
+    {
+     "address": "5wA2qjsigK29arVDutgC3JScvpoBGiE2Xy3z4K3Mf3RJ",
+     "name": "NVDAx / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 28173.1517,
+     "vol24": 155463.393611962,
+     "price": 132.1826361296,
+     "created": "2026-11-09T16:34:46Z",
+     "age_days": 30.111911136938467,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 14086.57585,
+     "side_src": "half of pool value",
+     "dev_pct": -0.07644528260291594,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 6.628409321920446,
+      "10000": 41.51690162302584,
+      "100000": 87.6527314935625
+     }
+    },
+    {
+     "address": "7qqxVznunrtJKv4E9qvjJGnaLx4XbuNqKAY6WxwL9J8P",
+     "name": "NVDAx / SOL",
+     "dex": "meteora",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 20154.2901,
+     "vol24": 364337.010445369,
+     "price": 132.2538635655,
+     "created": "2026-11-20T19:36:33Z",
+     "age_days": 18.98567271101254,
+     "own": null,
+     "flags": [
+      "THIN POOL"
+     ],
+     "concentrated": false,
+     "side": 10077.14505,
+     "side_src": "half of pool value",
+     "dev_pct": -0.02260085343329931,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 9.027596871632557,
+      "10000": 49.80787843638158,
+      "100000": 90.84537935152416
+     }
+    }
+   ],
+   "pools_hidden": 8,
+   "best": {
+    "1000": {
+     "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 0.08415616273510977,
+     "reason": "USDC pool on raydium-clmm: about 0.08% lost at $1,000; the best SOL pool would lose about 0.60%."
+    },
+    "10000": {
+     "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 0.8352355079711742,
+     "reason": "USDC pool on raydium-clmm: about 0.84% lost at $10,000; the best SOL pool would lose about 5.67%."
+    },
+    "100000": {
+     "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
+     "group": "USDC",
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "slippage_pct": 7.768395501089224,
+     "reason": "USDC pool on raydium-clmm: about 7.77% lost at $100,000; the best SOL pool would lose about 37.53%."
+    }
+   },
+   "group_best_10k": {
+    "USDC": {
+     "pct": 0.8352355079711742,
+     "partner": "USDC",
+     "dex": "raydium-clmm",
+     "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6"
+    },
+    "SOL": {
+     "pct": 5.667187255999251,
+     "partner": "SOL",
+     "dex": "raydium-clmm",
+     "address": "38rXq2BuwdNcfnwydw6S2srpNK9N4gVzf39f69suPMsF"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": {
+    "1000": {
+     "out_usd": 998.9676566828545,
+     "loss_pct": 0.10323433171455462,
+     "legs": 1,
+     "venues": [
+      "Raydium CLMM"
+     ],
+     "impact_pct": 0.026468761571481474,
+     "quote_asset": "USDC"
+    },
+    "10000": {
+     "out_usd": 9988.52460485707,
+     "loss_pct": 0.1147539514293021,
+     "legs": 3,
+     "venues": [
+      "Raydium CLMM",
+      "Meteora DLMM",
+      "GoonFi V2"
+     ],
+     "impact_pct": 0.009975815795643545,
+     "quote_asset": "USDC"
+    }
+   }
+  },
+  {
+   "address": "21xEb2ACtguwAFbzghoF4AzBkpxSpwytLxvGRgaQSB8w",
+   "symbol": "ACR",
+   "name": "American Crypto Reserve",
+   "price_usd": 7.786285523e-05,
+   "volume_24h_usd": 7828841.67477101,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "47awMkjPz8BBfYpUwPr5p2A8BuP1ho4VHvvyp21DuceD",
+     "name": "ACR / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 136350.8377,
+     "vol24": 7828841.67477101,
+     "price": 7.772531879e-05,
+     "created": "2026-12-08T23:44:24Z",
+     "age_days": 0.8135546554569845,
+     "own": 68636.94335582621,
+     "flags": [
+      "NEW POOL"
+     ],
+     "concentrated": false,
+     "side": 68175.41885,
+     "side_src": "half of pool value, composition checked",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.445600209762938,
+      "10000": 12.791744703264866,
+      "100000": 59.461721982802125
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": "47awMkjPz8BBfYpUwPr5p2A8BuP1ho4VHvvyp21DuceD",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 1.445600209762938,
+     "reason": "SOL pool on pumpswap: about 1.45% lost at $1,000."
+    },
+    "10000": {
+     "address": "47awMkjPz8BBfYpUwPr5p2A8BuP1ho4VHvvyp21DuceD",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 12.791744703264866,
+     "reason": "SOL pool on pumpswap: about 12.79% lost at $10,000."
+    },
+    "100000": {
+     "address": "47awMkjPz8BBfYpUwPr5p2A8BuP1ho4VHvvyp21DuceD",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 59.461721982802125,
+     "reason": "SOL pool on pumpswap: about 59.46% lost at $100,000."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 12.791744703264866,
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "address": "47awMkjPz8BBfYpUwPr5p2A8BuP1ho4VHvvyp21DuceD"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": null
+  },
+  {
+   "address": "C66kTeWYj7QRLKWYZ6vRvsxm4qoVuSew478eQHUHNbHV",
+   "symbol": "STRN",
+   "name": "Saturn",
+   "price_usd": 0.0001044705374,
+   "volume_24h_usd": 6993222.49331208,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "DG5sd2YGzGJzdQtv8f8EYDHwjEH5xbTqYdBbjfMTiYy9",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 191592.9099,
+     "vol24": 6993222.49331208,
+     "price": 0.0001044705374,
+     "created": "2026-12-09T08:10:10Z",
+     "age_days": 0.46232780360513265,
+     "own": 2.894515596364365e-07,
+     "flags": [
+      "NEW POOL",
+      "SUSPECT POOL"
+     ],
+     "concentrated": false,
+     "side": null,
+     "side_src": "reported token side",
+     "dev_pct": null,
+     "eligible": false,
+     "reliable": true,
+     "slip": {
+      "1000": null,
+      "10000": null,
+      "100000": null
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": null,
+     "group": null,
+     "partner": null,
+     "dex": null,
+     "slippage_pct": null,
+     "reason": "No pool qualified (every pool is flagged or has no usable liquidity)."
+    },
+    "10000": {
+     "address": null,
+     "group": null,
+     "partner": null,
+     "dex": null,
+     "slippage_pct": null,
+     "reason": "No pool qualified (every pool is flagged or has no usable liquidity)."
+    },
+    "100000": {
+     "address": null,
+     "group": null,
+     "partner": null,
+     "dex": null,
+     "slippage_pct": null,
+     "reason": "No pool qualified (every pool is flagged or has no usable liquidity)."
+    }
+   },
+   "group_best_10k": {},
+   "out_of_line": [],
+   "jupiter": null
+  },
+  {
+   "address": "9Z2bAnwjgw5QvGnb2VC2bBw35nwWPvjsRYnPcg2v7uq8",
+   "symbol": "TOWN",
+   "name": "townsquare",
+   "price_usd": 4.392042139e-06,
+   "volume_24h_usd": 6893147.54779337,
+   "median_price": null,
+   "pools": [
+    {
+     "address": "FvtKkHZpHsJHsPUcCA8uoQXhcWdekrjKE2WNbRLnu6PL",
+     "name": "TOWN / SOL",
+     "dex": "pumpswap",
+     "partner_mint": "So11111111111111111111111111111111111111112",
+     "partner": "SOL",
+     "group": "SOL",
+     "tvl": 110436.4581,
+     "vol24": 6942080.27127818,
+     "price": 4.389399967e-06,
+     "created": "2026-12-09T10:48:58Z",
+     "age_days": 0.35205002582735484,
+     "own": 55195.32058057549,
+     "flags": [
+      "NEW POOL"
+     ],
+     "concentrated": false,
+     "side": 55195.32058057549,
+     "side_src": "reported token side",
+     "dev_pct": null,
+     "eligible": true,
+     "reliable": true,
+     "slip": {
+      "1000": 1.7795075989755333,
+      "10000": 15.338524162391241,
+      "100000": 64.43493246182074
+     }
+    }
+   ],
+   "pools_hidden": 0,
+   "best": {
+    "1000": {
+     "address": "FvtKkHZpHsJHsPUcCA8uoQXhcWdekrjKE2WNbRLnu6PL",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 1.7795075989755333,
+     "reason": "SOL pool on pumpswap: about 1.78% lost at $1,000."
+    },
+    "10000": {
+     "address": "FvtKkHZpHsJHsPUcCA8uoQXhcWdekrjKE2WNbRLnu6PL",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 15.338524162391241,
+     "reason": "SOL pool on pumpswap: about 15.34% lost at $10,000."
+    },
+    "100000": {
+     "address": "FvtKkHZpHsJHsPUcCA8uoQXhcWdekrjKE2WNbRLnu6PL",
+     "group": "SOL",
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "slippage_pct": 64.43493246182074,
+     "reason": "SOL pool on pumpswap: about 64.43% lost at $100,000."
+    }
+   },
+   "group_best_10k": {
+    "SOL": {
+     "pct": 15.338524162391241,
+     "partner": "SOL",
+     "dex": "pumpswap",
+     "address": "FvtKkHZpHsJHsPUcCA8uoQXhcWdekrjKE2WNbRLnu6PL"
+    }
+   },
+   "out_of_line": [],
+   "jupiter": null
+  }
+ ],
+ "not_fetched": [],
+ "calls": {
+  "coingecko": 0,
+  "pool_lists": 20,
+  "verification": 2
+ },
+ "jupiter": {
+  "ok": true,
+  "quotes": 32,
+  "calls": 5,
+  "error": null
+ }
+}
