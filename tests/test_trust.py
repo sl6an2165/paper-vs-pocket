@@ -270,7 +270,7 @@ class OtherSideLookalikeTests(unittest.TestCase):
         with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
             h = f.read()
         self.assertIn("function otherLk(r)", h)
-        self.assertIn("That other side is ',olk,' with no real value, so a seller would not get that amount.", h)
+        self.assertIn("',olk,' with no real value, so a seller would not get that amount.", h)
         p = json.loads(h.split('type="application/json">')[1].split("</script>")[0])
         case = [c for c in p["cases"] if c["address"] == self.A]
         if case:  # the 8 Dec snapshot has 8dusxw in the case file, paired with the 6FUsoD lookalike

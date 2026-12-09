@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 import pvp  # noqa: E402
+import trustmeter  # noqa: E402
 import wallet  # noqa: E402
 
 PATH = "/api/actions/liquidity-check"
@@ -38,6 +39,7 @@ CORS = {
     "X-Blockchain-Ids": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
 }
 NOTE = " Educational, not investment advice. Data provided by CoinGecko."
+DATA_NOTE = " Data provided by CoinGecko."   # token answers: the trust line already carries "Educational, not investment advice."
 
 
 def fmt_usd(v):
@@ -50,19 +52,25 @@ def fmt_usd(v):
     return "$%.2f" % v
 
 
-def load_snapshot_rows():
-    """Rows from the latest published page (no key needed)."""
+def load_snapshot():
+    """The latest published page payload (rows, lookalikes, trust, meta; no key needed), or {}."""
     p = os.path.join(ROOT, "docs", "index.html")
     try:
-        s = open(p, encoding="utf-8").read()
+        with open(p, encoding="utf-8") as f:
+            s = f.read()
         payload = s.split('type="application/json">')[1].split("</script>")[0]
-        d = json.loads(payload.replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&"))
-        rows = {r["address"]: r for r in d.get("rows", [])}
-        for x in d.get("lookalikes", []):
-            rows.setdefault(x["address"], x)
-        return rows, d.get("meta", {}).get("generated", "")
+        return json.loads(payload.replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&"))
     except (OSError, IndexError, ValueError):
-        return {}, ""
+        return {}
+
+
+def load_snapshot_rows():
+    """Rows from the latest published page (no key needed)."""
+    d = load_snapshot()
+    rows = {r["address"]: r for r in d.get("rows", [])}
+    for x in d.get("lookalikes", []):
+        rows.setdefault(x["address"], x)
+    return rows, d.get("meta", {}).get("generated", "")
 
 
 def live_api():
@@ -75,9 +83,14 @@ def live_api():
 def token_result(mint):
     if not wallet.valid_address(mint):
         return None, "That is not a valid Solana mint address."
-    rows, when = load_snapshot_rows()
+    snap = load_snapshot()
+    rows = {r["address"]: r for r in snap.get("rows", [])}
+    for x in snap.get("lookalikes", []):
+        rows.setdefault(x["address"], x)
+    when = (snap.get("meta") or {}).get("generated", "")
     r = rows.get(mint)
     src = "snapshot %s UTC" % when
+    trust_line = trustmeter.score_for(snap, r)["line"] if r is not None else trustmeter.NOT_IN_SNAPSHOT_LINE
     if r is None:
         api = live_api()
         if api is None:
@@ -107,9 +120,10 @@ def token_result(mint):
         gap_s,
         ("%.2f%%" % r["sell_1k_loss_pct_main"]) if r.get("sell_1k_loss_pct_main") is not None else "n/a",
         ("%.2f%%" % r["sell_10k_loss_pct_main"]) if r.get("sell_10k_loss_pct_main") is not None else "n/a",
-        NOTE, src))
+        DATA_NOTE, src))
     if r.get("flags"):
         desc = "Flags: %s. %s" % (r["flags"], desc)
+    desc = trust_line + " " + desc
     return {"title": title, "description": desc}, None
 
 

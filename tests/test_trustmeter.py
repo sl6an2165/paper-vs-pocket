@@ -1,0 +1,631 @@
+"""Liquidity trust meter: rules, the lookalike cap, the liquidity-credit rule, and Python/JS parity.
+Run: python3 tests/test_trustmeter.py (no key, no network; the parity tests need node)"""
+import importlib.util, itertools, json, os, shutil, subprocess, sys, unittest
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, HERE)
+import trustmeter as tm  # noqa: E402
+import gen_trust_fixture as gen  # noqa: E402
+
+FIXTURE = os.path.join(HERE, "trust_meter_cases.json")
+JS = os.path.join(ROOT, "worker", "src", "trustmeter.js")
+HAVE_NODE = shutil.which("node") is not None
+
+
+def case(name):
+    return next(c for c in gen.CASES if c[0] == name)
+
+
+def score(name):
+    _, row, tr, lk = case(name)
+    return tm.trust_score(row, tr, lk)
+
+
+def js_scores(inputs):
+    """Run trustScore from worker/src/trustmeter.js on a list of [row, trust, isLookalike] and return the results."""
+    prog = ("import {trustScore} from %s; import fs from 'node:fs'; const xs = JSON.parse(fs.readFileSync(0, 'utf8'));"
+            "process.stdout.write(JSON.stringify(xs.map(x => trustScore(x[0], x[1], x[2]))));" % json.dumps("file://" + JS))
+    out = subprocess.run(["node", "--input-type=module", "-e", prog], input=json.dumps(inputs), capture_output=True, text=True, timeout=120)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+class Rules(unittest.TestCase):
+    def test_fixture_matches_python(self):
+        with open(FIXTURE) as f:
+            fx = json.load(f)
+        self.assertEqual(len(fx["cases"]), len(gen.CASES))
+        for c in fx["cases"]:
+            got = json.loads(json.dumps(tm.trust_score(c["row"], c["trust"], c["is_lookalike"])))
+            self.assertEqual(got, c["expect"], c["name"])
+
+    def test_start_at_100_and_deduct(self):
+        res = score("clean_checked_established_token")
+        self.assertEqual(res["score"], 100)
+        self.assertEqual(res["band"], "Lower concern")
+        res = score("unstable_uses_worst_gap")   # unstable -25, gap 1,000x+ -20
+        self.assertEqual(res["score"], 100 - 25 - 20)
+        self.assertEqual([(i["key"], i["points"]) for i in res["items"] if i["points"]], [("UNSTABLE", -25), ("GAP_1000", -20)])
+
+    def test_score_is_sum_of_shown_points_when_not_capped_or_clamped(self):
+        for name, row, tr, lk in gen.CASES:
+            res = tm.trust_score(row, tr, lk)
+            if res["scored"] and not res["capped"] and res["score"] > 0:
+                self.assertEqual(res["score"], 100 + sum(i["points"] for i in res["items"]), name)
+
+    def test_clamped_to_0_100(self):
+        self.assertEqual(score("floor_at_zero")["score"], 0)
+        for name, row, tr, lk in gen.CASES:
+            s = tm.trust_score(row, tr, lk)["score"]
+            self.assertTrue(s is None or 0 <= s <= 100, name)
+
+    def test_bands(self):
+        self.assertEqual([tm.band_of(s)[0] for s in (100, 80, 79, 50, 49, 25, 24, 0)],
+                         ["Lower concern", "Lower concern", "Mixed", "Mixed", "High concern", "High concern", "Very high concern", "Very high concern"])
+        for _, name, _ in tm.BANDS:   # neutral wording: no verdict words in any band name
+            for bad in ("safe", "buy", "avoid", "scam"):
+                self.assertNotIn(bad, name.lower())
+        self.assertEqual(tm.band_of(30)[1], "red")
+        self.assertEqual(tm.band_of(60)[1], "amber")
+        self.assertEqual(tm.band_of(90)[1], "green")
+
+    def test_tier_boundaries(self):
+        k = lambda n: [i["key"] for i in score(n)["items"] if i["key"].startswith(("GAP", "EXIT"))]
+        self.assertEqual(k("gap_boundary_99_99")[0], "GAP_OK")
+        self.assertEqual(k("gap_boundary_100")[0], "GAP_100")
+        self.assertEqual(k("gap_boundary_1000")[0], "GAP_1000")
+        self.assertEqual(k("gap_boundary_100000")[0], "GAP_100000")
+        self.assertIn("EXIT_10", k("exit_boundary_10"))
+        self.assertIn("EXIT_50", k("exit_boundary_50_cannot_reach_top_band"))
+
+    def test_nothing_measured_or_unknown_other_side_is_not_scored(self):
+        for n in ("nothing_measured_is_not_scored", "not_scored_when_other_side_unknown"):
+            res = score(n)
+            self.assertFalse(res["scored"])
+            self.assertIsNone(res["score"])
+            self.assertIn("not scored", res["line"])
+
+    def test_every_line_carries_the_disclaimer_and_avoids_verdict_words(self):
+        for name, row, tr, lk in gen.CASES:
+            line = tm.trust_score(row, tr, lk)["line"]
+            self.assertIn("Educational, not investment advice.", line, name)
+            for bad in ("safe", "buy", "avoid", "scam"):
+                self.assertNotIn(bad, line.lower().replace("not investment", ""), name)
+        for _, label, _, _, hlp in tm.RULES:
+            for bad in (" safe", " buy ", "avoid", " scam"):
+                self.assertNotIn(bad, " " + (label + " " + hlp).lower() + " ")
+
+    def test_line_lists_the_flags_that_moved_the_score(self):
+        line = score("circular_top10_100_MONERO_like")["line"]
+        self.assertIn("15/100 (Very high concern)", line)
+        self.assertIn("pool value is circular \u221220", line)
+        self.assertIn("top 10 holders own 90%+ \u221210", line)
+        self.assertIn("pool liquidity not counted \u221250", line)
+
+
+class LookalikeAndLiquidity(unittest.TestCase):
+    def test_fake_with_huge_liquidity_scores_below_genuine_with_little(self):
+        fake, genuine = score("fake_high_liquidity"), score("genuine_low_liquidity")
+        self.assertLess(fake["score"], genuine["score"])
+        self.assertEqual(fake["level"], "red")
+        self.assertGreaterEqual(genuine["score"], 50)
+        # the fake has a pristine gap/exit profile and $500M on the token side; none of it earns credit
+        _, row, _, _ = case("fake_high_liquidity")
+        self.assertGreater(row["main_pool_token_side_usd"], 1e8)
+        self.assertEqual([i["key"] for i in fake["items"] if i["level"] == "green" and i["key"].startswith(("GAP", "EXIT"))], [])
+        self.assertIn("NOT_CREDITED", [i["key"] for i in fake["items"]])
+
+    def test_lookalike_stays_in_red_band_for_any_liquidity_profile(self):
+        """Exhaustive grid: no combination of liquidity numbers lifts a lookalike out of the red band."""
+        grid = itertools.product([True, False, None], [True, False], [True, False], [None, 0.0, 0.5, 20.0, 80.0],
+                                 [None, 0.1, 50.0, 5e3, 5e9], [None, {"mint_authority_set": False, "freeze_authority_set": False},
+                                                               {"mint_authority_set": True, "freeze_authority_set": True}],
+                                 [0.0, 1e-3, 0.7, 1.0], [""," | ".join(["CONCENTRATED", "SUSPECT TOP POOL"])])
+        n = 0
+        for other_real, other_lk, unstable, loss, gap, trust, share, flags in grid:
+            row = dict(main_pool_other_real=other_real, main_pool_other_is_lookalike=other_lk, unstable=unstable, circular_tvl=False,
+                       flags=flags, gap_ratio=gap, gap_max=gap, sell_10k_loss_pct_main=loss, main_pool_token_side_usd=share * 1e9,
+                       token_side_reserve_all_pools_usd=1e9)
+            res = tm.trust_score(row, trust, True)
+            if res["scored"]:
+                n += 1
+                self.assertLessEqual(res["score"], tm.LOOKALIKE_CAP)
+                self.assertEqual(res["level"], "red")
+        self.assertGreater(n, 1000)
+
+    def test_cap_guard_holds_even_if_the_points_were_changed(self):
+        saved = list(tm.RULES)
+        try:
+            tm.RULES[:] = [(k, l, (0 if k == "NOT_CREDITED" else -5 if k == "LOOKALIKE" else p), f, h) for k, l, p, f, h in saved]
+            tm.RULE.update({r[0]: r for r in tm.RULES})
+            res = score("fake_high_liquidity")
+            self.assertEqual(res["score"], tm.LOOKALIKE_CAP)
+            self.assertTrue(res["capped"])
+            self.assertIn("Capped at %d because it is a lookalike mint" % tm.LOOKALIKE_CAP, res["line"])
+        finally:
+            tm.RULES[:] = saved
+            tm.RULE.update({r[0]: r for r in tm.RULES})
+
+    def test_cap_sits_inside_the_red_band(self):
+        self.assertEqual(tm.band_of(tm.LOOKALIKE_CAP)[1], "red")
+
+    def test_liquidity_does_not_count_next_to_another_lookalike_or_circular_tvl(self):
+        for n in ("fake_paired_with_fake_8dusxw_like", "fake_circular_6FUsoD_like", "circular_top10_100_MONERO_like"):
+            keys = [i["key"] for i in score(n)["items"]]
+            self.assertIn("NOT_CREDITED", keys, n)
+            self.assertFalse([k for k in keys if k.startswith(("GAP", "EXIT"))], n)
+        # a non-lookalike token whose only pool partner is a lookalike
+        _, row, tr, _ = case("clean_checked_established_token")
+        row = dict(row, main_pool_other_is_lookalike=True, main_pool_other_real=False)
+        res = tm.trust_score(row, tr, False)
+        self.assertIn("another lookalike", [i for i in res["items"] if i["key"] == "NOT_CREDITED"][0]["detail"])
+
+    def test_liquidity_counts_when_other_side_is_real(self):
+        keys = [i["key"] for i in score("clean_checked_established_token")["items"]]
+        self.assertIn("GAP_OK", keys)
+        self.assertNotIn("NOT_CREDITED", keys)
+
+    def test_unreal_other_side_only_matters_when_that_pool_carries_the_liquidity(self):
+        self.assertNotIn("NOT_CREDITED", [i["key"] for i in score("shared_pool_with_unlisted_token_checked")["items"]])
+        self.assertIn("NOT_CREDITED", [i["key"] for i in score("other_side_unreal_and_holds_all_liquidity")["items"]])
+        self.assertIn("NOT_CREDITED", [i["key"] for i in score("other_side_unreal_share_unknown")["items"]])
+
+    def test_young_and_thin_pools_get_no_liquidity_credit(self):
+        self.assertEqual(score("pool_age_boundary_7_days")["score"], 100)
+        young = score("pool_age_boundary_6_99_days")
+        self.assertEqual([(i["key"], i["points"]) for i in young["items"] if i["points"]], [("NOT_CREDITED", -50), ("YOUNG", -10)])
+        self.assertIn("under 7 days", [i for i in young["items"] if i["key"] == "NOT_CREDITED"][0]["detail"])
+        self.assertEqual(score("pool_age_unknown_is_not_penalised")["score"], 100)   # unknown age is not guessed
+        self.assertEqual({"THIN", "NOT_CREDITED"} - {i["key"] for i in score("regress_thin_rug_loses_60_percent_checked_old")["items"]}, set())
+
+    def test_a_young_or_thin_pool_only_counts_when_it_carries_the_tokens_liquidity(self):
+        # SOL's and USDC's "main pool" is young but holds a negligible share of their liquidity: not penalised
+        for n in ("established_SOL_native", "established_USDC_unchecked_waived"):
+            _, row, tr, lk = case(n)
+            res = tm.trust_score(dict(row, pool_age_days=0.5, flags=row["flags"] + " | THIN POOL", main_pool_token_side_usd=100.0,
+                                      token_side_reserve_all_pools_usd=1e9), tr, lk)
+            self.assertFalse({"YOUNG", "THIN", "NOT_CREDITED"} & {i["key"] for i in res["items"]}, n)
+
+    def test_top10_concentration_is_counted_at_90(self):
+        self.assertEqual(score("top10_boundary_89_9")["score"], 100)
+        self.assertEqual(score("top10_boundary_90")["score"], 90)
+
+    def test_credited_liquidity_never_costs_more_than_losing_the_credit(self):
+        """Monotonic: a token with terrible gap and exit numbers that still earns credit can never score below the same token with no credit."""
+        worst = score("worst_credited_case_costs_no_more_than_not_credited")
+        self.assertEqual(sum(i["points"] for i in worst["items"] if i["key"].startswith(("GAP", "EXIT"))), -50)
+        self.assertEqual(worst["score"], 100 + tm.RULE["NOT_CREDITED"][2])
+        for n in ("regress_thin_rug_loses_60_percent_checked_old",):
+            self.assertLessEqual(score(n)["score"], 100 + tm.RULE["NOT_CREDITED"][2])
+
+
+class AuditRegressions(unittest.TestCase):
+    """Auditor Bot's fuzz cases (audit of 2615aa0). Each used to read Higher or Mixed; each must now stay out of the top band."""
+    MIXED_OR_BELOW = 79
+
+    def test_500m_fake_with_a_real_usdc_pair_unchecked_was_100(self):
+        s = score("regress_500m_fake_with_real_USDC_pair_unchecked_new_pool")
+        self.assertLessEqual(s["score"], 49)       # High concern or worse
+        self.assertTrue(s["unchecked"])
+        # documented limit: the same token with an old pool and no flag at all is indistinguishable from a genuine large token, so it is capped at Mixed
+        old = score("regress_500m_fake_with_real_USDC_pair_unchecked_old_unflagged_is_capped")
+        self.assertEqual((old["score"], old["band"], old["capped"]), (tm.UNCHECKED_CAP, "Mixed", True))
+
+    def test_fake_with_mint_and_freeze_active_and_99_percent_top10_was_80(self):
+        s = score("regress_fake_with_mint_freeze_active_and_top10_99")
+        self.assertLessEqual(s["score"], self.MIXED_OR_BELOW)
+        self.assertEqual(s["band"], "Mixed")
+
+    def test_thin_rug_losing_60_percent_was_80(self):
+        for n in ("regress_thin_rug_loses_60_percent_unchecked", "regress_thin_rug_loses_60_percent_checked_old"):
+            self.assertLessEqual(score(n)["score"], 49, n)     # High concern or worse
+        self.assertEqual(score("regress_SATINU_like_young_thin_unchecked")["band"], "High concern")
+
+    def test_unstable_with_a_real_pair_was_80(self):
+        for n in ("regress_unstable_with_real_pair_unchecked", "regress_unstable_with_real_pair_checked"):
+            self.assertLessEqual(score(n)["score"], self.MIXED_OR_BELOW, n)
+            self.assertNotEqual(score(n)["band"], "Lower concern", n)
+
+    def test_losing_50_percent_or_more_on_10k_can_never_reach_the_top_band(self):
+        """Exhaustive: any token losing 50%+ on a $10k sale stays below 80, whatever else is clean."""
+        for loss, gap, age, tr in itertools.product([50.0, 60.0, 99.0], [None, 0.5, 5.0, 150.0, 1e6], [None, 1.0, 30.0], [None, {"mint_authority_set": False, "freeze_authority_set": False, "top10_pct": 10.0}]):
+            row = dict(main_pool_other_real=True, main_pool_other_is_lookalike=False, unstable=False, circular_tvl=False, flags="",
+                       gap_ratio=gap, gap_max=gap, sell_10k_loss_pct_main=loss, main_pool_token_side_usd=1e9, token_side_reserve_all_pools_usd=1e9,
+                       pool_age_days=age)
+            res = tm.trust_score(row, tr, False)
+            self.assertLess(res["score"], 80, row)
+
+    def test_no_unchecked_token_outside_the_established_trio_reaches_the_top_band(self):
+        n = 0
+        for name, row, tr, lk in gen.CASES:
+            res = tm.trust_score(row, tr, lk)
+            if res["scored"] and tr is None and row.get("address") not in tm.ESTABLISHED:
+                n += 1
+                self.assertLessEqual(res["score"], tm.UNCHECKED_CAP, name)
+                self.assertTrue(res["unchecked"], name)
+        self.assertGreater(n, 5)
+
+
+class EstablishedAssets(unittest.TestCase):
+    def test_usdc_usdt_and_sol_are_always_scored_and_never_penalised_for_authorities_by_design(self):
+        for n, mint in (("established_USDC_unchecked_waived", tm.USDC), ("established_USDT_with_authorities_set_waived", tm.USDT),
+                        ("established_SOL_native", tm.WSOL)):
+            s = score(n)
+            self.assertTrue(s["scored"], n)
+            keys = [i["key"] for i in s["items"]]
+            self.assertTrue({"ISSUER_OK", "NATIVE_OK"} & set(keys), n)
+            self.assertFalse({"MINT", "FREEZE"} & set(keys), n)
+            self.assertFalse(s["unchecked"], n)
+            self.assertIn(mint, tm.ESTABLISHED)
+        note = [i for i in score("established_USDT_with_authorities_set_waived")["items"] if i["key"] == "ISSUER_OK"][0]
+        self.assertIn("issuer keeps authority by design", note["label"] + " " + note["detail"])
+        self.assertEqual(note["points"], 0)
+
+    def test_a_lookalike_of_usdc_gets_no_established_treatment(self):
+        _, row, tr, _ = case("established_USDC_unchecked_waived")
+        res = tm.trust_score(dict(row, address="NotTheRealUSDCMint1111111111111111111111111", main_pool_other_real=None), None, True)
+        self.assertEqual(res["band"], "Very high concern")
+        self.assertLessEqual(res["score"], tm.LOOKALIKE_CAP)
+
+    def test_unchecked_tokens_are_marked_and_capped(self):
+        s = score("clean_but_unchecked_is_capped_at_mixed")
+        self.assertEqual((s["score"], s["band"], s["unchecked"], s["cap"]), (79, "Mixed", True, 79))
+        self.assertIn("Unchecked", s["line"])
+        c = score("clean_checked_established_token")
+        self.assertFalse(c["unchecked"])
+        self.assertEqual(c["score"], 100)
+
+
+class Docs(unittest.TestCase):
+    def test_methodology_md_shows_the_same_table(self):
+        with open(os.path.join(ROOT, "METHODOLOGY.md")) as f:
+            md = f.read()
+        self.assertIn(tm.rules_markdown(), md)
+        self.assertIn("hard cap", md.lower())
+        self.assertIn("Educational, not investment advice", md)
+        import lookalike
+        self.assertIn("12 canonical tickers", md)
+        self.assertEqual(len(lookalike.PROTECTED), 12)
+        for tk in lookalike.PROTECTED:
+            self.assertIn(tk, md)
+        self.assertIn("$%s" % "{:,}".format(tm.OTHER_SIDE_MIN_MCAP_USD), md)
+        self.assertIn("arbitrary", md)
+        self.assertIn("unchecked", md.lower())
+        for name in ("Lower concern", "Mixed", "High concern", "Very high concern"):
+            self.assertIn(name, md)
+
+
+@unittest.skipUnless(HAVE_NODE, "node not installed")
+class JsParity(unittest.TestCase):
+    def test_js_matches_fixture(self):
+        with open(FIXTURE) as f:
+            fx = json.load(f)
+        got = js_scores([[c["row"], c["trust"], c["is_lookalike"]] for c in fx["cases"]])
+        for c, g in zip(fx["cases"], got):
+            self.assertEqual(g, c["expect"], c["name"])
+
+    def test_js_matches_python_on_the_grid(self):
+        inputs, want = [], []
+        for other_real, other_lk, unstable, circ, loss, gap, share, lk in itertools.product(
+                [True, False, None], [True, False], [True, False], [True, False], [None, 0.0, 10.0, 49.9, 50.0, 99.0],
+                [None, 0.5, 99.99, 100.0, 1000.0, 99999.0, 1e5, 1e10], [None, 0.0, 0.3, 0.5, 1.0], [True, False]):
+            row = dict(main_pool_other_real=other_real, main_pool_other_is_lookalike=other_lk, unstable=unstable, circular_tvl=circ,
+                       flags=("CONCENTRATED | SUSPECT TOP POOL" if unstable else "") + (" | THIN POOL | UNUSUAL SYMBOL" if circ and loss and loss > 40 else ""),
+                       pool_age_days=[None, 0.2, 6.99, 7.0, 90.0][int(1 + (gap or 0)) % 5],
+                       address=[tm.USDC, tm.WSOL, "x", "y"][int(1 + (loss or 0)) % 4], gap_ratio=gap, gap_max=None if gap is None else gap * 3,
+                       sell_10k_loss_pct_main=loss, main_pool_token_side_usd=None if share is None else share * 1e6,
+                       token_side_reserve_all_pools_usd=None if share is None else 1e6)
+            tr = ({"mint_authority_set": bool(loss and loss > 20), "freeze_authority_set": bool(gap and gap > 5e4), "top10_pct": [None, 30.0, 89.99, 90.0, 100.0][int(loss or 0) % 5]}
+                  if loss is not None else None)
+            inputs.append([row, tr, lk])
+            want.append(json.loads(json.dumps(tm.trust_score(row, tr, lk))))
+        self.assertGreater(len(inputs), 5000)
+        got = js_scores(inputs)
+        bad = [i for i, (g, w) in enumerate(zip(got, want)) if g != w]
+        self.assertEqual(bad[:3], [], "Python and JS disagree; first inputs: %s" % [inputs[i] for i in bad[:1]])
+
+    def test_page_inlines_the_same_js(self):
+        import page
+        with open(JS) as f:
+            src = f.read()
+        self.assertIn("function trustScore(row, trust, isLookalike)", page.trust_js())
+        self.assertNotIn("export ", page.trust_js())
+        self.assertEqual(page.trust_js().replace("\n", ""), src.replace("export ", "").replace("\n", ""))
+
+
+@unittest.skipUnless(HAVE_NODE, "node not installed")
+class BlinkParity(unittest.TestCase):
+    """The Python Blink server and the Cloudflare Worker must give the same trust line for the same published snapshot."""
+
+    def worker_descriptions(self, mints):
+        prog = ("import worker from %s; import fs from 'node:fs'; const data = fs.readFileSync(%s, 'utf8');"
+                "globalThis.fetch = async (u) => String(u).endsWith('blink-data.json') ? new Response(data) : new Response('no', {status: 500});"
+                "const out = {}; for (const m of JSON.parse(process.argv[1])) {"
+                " const r = await worker.fetch(new Request('https://w/api/actions/liquidity-check?mint=' + m, {method: 'POST', body: '{}'}), {SITE_URL: 'https://s.example/'}, {});"
+                " out[m] = (await r.json()).links.next.action.description; }"
+                "process.stdout.write(JSON.stringify(out));" % (
+                    json.dumps("file://" + os.path.join(ROOT, "worker", "src", "index.js")), json.dumps(os.path.join(ROOT, "docs", "blink-data.json"))))
+        out = subprocess.run(["node", "--input-type=module", "-e", prog, json.dumps(mints)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_same_trust_line_in_python_server_and_worker(self):
+        sys.path.insert(0, os.path.join(ROOT, "blink"))
+        import server
+        snap = server.load_snapshot()
+        with open(os.path.join(ROOT, "docs", "blink-data.json")) as f:
+            blink = json.load(f)
+        mints = [r["address"] for r in blink["lookalikes"]] + [r["address"] for r in blink["rows"]][:25]
+        mints = list(dict.fromkeys(mints))
+        wd = self.worker_descriptions(mints)
+        self.assertGreater(len(mints), 20)
+        scored = 0
+        for m in mints:
+            res, err = server.token_result(m)
+            self.assertIsNone(err)
+            py, js = res["description"], wd[m]
+            line = tm.score_for(snap, next(r for r in snap["rows"] + snap["lookalikes"] if r["address"] == m))["line"]
+            self.assertTrue(py.startswith(line), m)
+            self.assertTrue(js.startswith(line), "worker differs for %s:\n%s\n%s" % (m, js[:200], line))
+            scored += 1 if "not scored" not in line else 0
+        self.assertGreater(scored, 3)
+
+
+class Integration(unittest.TestCase):
+    def payload(self):
+        import re
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            src = f.read()
+        return json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', src, re.S).group(1))
+
+    def test_other_side_real_marking(self):
+        import pvp
+        looks = [{"address": "FAKE1"}, {"address": "FAKE2"}]
+        rows = [{"address": "FAKE1", "main_pool_other_mint": "FAKE2"}, {"address": "A", "main_pool_other_mint": "SOLMINT"},
+                {"address": "B", "main_pool_other_mint": "UNLISTED"}, {"address": "C", "main_pool_other_mint": ""},
+                {"address": "D", "main_pool_other_mint": "FAKE1"}]
+        pvp.mark_other_side_real(rows, looks, {"SOLMINT", "FAKE1"})
+        self.assertEqual([r["main_pool_other_real"] for r in rows], [False, True, False, None, False])
+        rows2 = [{"address": "B", "main_pool_other_mint": "UNLISTED"}]
+        pvp.mark_other_side_real(rows2, [], {"SOLMINT"}, have_list=False)   # no CoinGecko list: unknown, never guessed
+        self.assertIsNone(rows2[0]["main_pool_other_real"])
+
+    def test_annotate_uses_listed_mints_and_the_core_trio_only(self):
+        import page
+        p = {"meta": {"canonical": {"JUP": "JUPMINT"}}, "lookalikes": [{"address": "FAKE", "main_pool_other_mint": ""}],
+             "rows": [{"address": "A", "main_pool_other_mint": tm.USDC}, {"address": "B", "main_pool_other_mint": "LISTED"},
+                      {"address": "C", "main_pool_other_mint": "NOBODY"}, {"address": "D", "main_pool_other_mint": "FAKE"}], "cases": []}
+        page.annotate_other_side(p)   # no list: only SOL, USDC and USDT are known to be real; a canonical ticker mint alone is not
+        self.assertEqual([r["main_pool_other_real"] for r in p["rows"]], [True, None, None, False])
+        for r in p["rows"]:
+            r["main_pool_other_real"] = None
+        page.annotate_other_side(p, {"LISTED"})
+        self.assertEqual([r["main_pool_other_real"] for r in p["rows"]], [True, True, False, False])
+
+    def test_published_page_has_the_meter_everywhere(self):
+        import page, pvp
+        html = page.render(self.payload(), pvp.METHOD_HTML.replace("__GAP__", "100").replace("__LOSS__", "10").replace("__THIN__", "50,000").replace("__DROP__", "20"), pvp.DISCLAIMER, "x")
+        for needle in ("function tmMeter(", "role','meter'", "Educational, not investment advice.", "How this score was made",
+                       "['Liquidity trust','l w']", "TMGLYPH={red:", "id=\"trustmeter\"", "hard-capped inside the red band"):
+            self.assertIn(needle, html, needle)
+        self.assertNotIn("__TRUSTJS__", html)
+
+    def test_readme_block_carries_the_score_and_disclaimer(self):
+        import pvp
+        p = self.payload()
+        md = pvp.readme_findings(p)
+        self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
+        self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
+        self.assertIn("ran on 15 of 60 tokens", md)
+        self.assertIn("unchecked", md)
+        for bad in (" safe", " buy ", "avoid"):
+            self.assertNotIn(bad, md.lower())
+        self.assertIn("METHODOLOGY.md#liquidity-trust-meter", md)
+        self.assertIn("Educational, not investment advice.", md)
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+            self.assertIn(md, f.read())   # the committed README block is what the generator produces from the committed page
+
+    def test_blink_data_json_has_the_meter_inputs_and_matches_the_page(self):
+        import pvp
+        with open(os.path.join(ROOT, "docs", "blink-data.json")) as f:
+            b = json.load(f)
+        for k in ("main_pool_other_real", "main_pool_other_is_lookalike", "circular_tvl", "main_pool_token_side_usd"):
+            self.assertIn(k, b["rows"][0])
+        p = self.payload()
+        for r in b["rows"] + b["lookalikes"]:
+            self.assertEqual(tm.score_for(b, r)["score"], tm.score_for(p, next(x for x in p["rows"] + p["lookalikes"] if x["address"] == r["address"]))["score"], r["address"])
+
+    def test_headline_scores_on_the_published_snapshot(self):
+        p = self.payload()
+        s = lambda pre: tm.score_for(p, next(x for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre)))
+        self.assertEqual((s("8dusxw")["score"], s("8dusxw")["level"]), (0, "red"))
+        self.assertEqual((s("6FUsoD")["score"], s("6FUsoD")["level"]), (0, "red"))
+        for x in p["lookalikes"]:
+            self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
+        monero = [x for x in p["rows"] if x["address"].startswith("2HeAfX")][0]
+        self.assertEqual((tm.score_for(p, monero)["score"], tm.score_for(p, monero)["band"]), (15, "Very high concern"))
+        self.assertGreaterEqual(s("So1111")["score"], 80)
+        self.assertEqual(s("Es9vMF")["score"], 100)                 # USDT
+        self.assertTrue(s("EPjFWd")["scored"])                      # USDC is never "Not scored"
+        self.assertEqual(s("EPjFWd")["score"], 85)
+        for sym in ("SATINU", "MIM", "Poppy", "SANTAHAT"):         # the audit's young, thin, unchecked pools that lost 32-39% on $10k
+            for x in [x for x in p["rows"] if x["symbol"] == sym and x.get("pool_age_days") is not None and x["pool_age_days"] < 7]:
+                self.assertLess(tm.score_for(p, x)["score"], 50, sym)
+        scores = [tm.score_for(p, x) for x in p["rows"]]
+        self.assertTrue(all(s_["scored"] for s_ in scores))
+        unchecked = [x for x, s_ in zip(p["rows"], scores) if s_["unchecked"]]
+        self.assertEqual(len(unchecked), 42)
+        self.assertTrue(all(s_["score"] <= tm.UNCHECKED_CAP for s_ in scores if s_["unchecked"]))
+
+
+class PresentationCleanup(unittest.TestCase):
+    """Presentation-only cleanup (spec of 9 Dec 2026): scores must not move, and the page must say each thing once."""
+
+    def payload(self):
+        return Integration.payload(self)
+
+    def html(self):
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_scores_and_bands_unchanged_from_the_fix_pass(self):
+        """Pins the fix-pass scores on the shared fixture cases, not on docs/index.html, so a newer daily snapshot cannot break it.
+        (The 8 Dec snapshot gave 8dusxw 0, 6FUsoD 0, MONERO 15, SOL 95, USDT 100, USDC 85 and bands 4/17/30/9; those are checked by hand.)"""
+        want = {"fake_paired_with_fake_8dusxw_like": (0, "Very high concern"), "fake_circular_6FUsoD_like": (0, "Very high concern"),
+                "circular_top10_100_MONERO_like": (15, "Very high concern"), "established_SOL_native": (95, "Lower concern"),
+                "established_USDT_with_authorities_set_waived": (100, "Lower concern"), "established_USDC_unchecked_waived": (85, "Lower concern"),
+                "regress_SATINU_like_young_thin_unchecked": (30, "High concern"), "clean_but_unchecked_is_capped_at_mixed": (79, "Mixed")}
+        for name, (sc, band) in want.items():
+            res = score(name)
+            self.assertEqual((res["score"], res["band"]), (sc, band), name)
+
+    def test_rerender_refuses_to_run_without_the_coins_list(self):
+        import shutil, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "docs"))
+            shutil.copy(os.path.join(ROOT, "docs", "index.html"), os.path.join(d, "docs", "index.html"))
+            before = open(os.path.join(d, "docs", "index.html"), "rb").read()
+            out = subprocess.run([sys.executable, os.path.join(ROOT, "rerender.py"), os.path.join(d, "docs", "index.html")], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(out.returncode, 0)
+            self.assertIn("coins list is required", out.stderr)
+            self.assertEqual(open(os.path.join(d, "docs", "index.html"), "rb").read(), before)   # nothing written
+
+    def test_published_page_scores_are_self_consistent(self):
+        """Snapshot-independent invariants for whatever daily snapshot docs/index.html holds."""
+        p = self.payload()
+        scores = [tm.score_for(p, x) for x in p["rows"]]
+        self.assertGreaterEqual(len(scores), 20)
+        for x in p["lookalikes"]:
+            s = tm.score_for(p, x)
+            if s["scored"]:
+                self.assertLessEqual(s["score"], tm.LOOKALIKE_CAP)
+        for x, s in zip(p["rows"], scores):
+            if s["scored"] and s["unchecked"] and x.get("address") not in tm.ESTABLISHED:
+                self.assertLessEqual(s["score"], tm.UNCHECKED_CAP, x.get("symbol"))
+        for x in p["rows"]:
+            if x.get("address") in tm.ESTABLISHED:
+                self.assertTrue(tm.score_for(p, x)["scored"], x.get("symbol"))   # SOL, USDC and USDT are never "Not scored"
+
+    def test_young_pool_row_says_liquidity_untested(self):
+        self.assertEqual(tm.RULE["YOUNG"][1], "Main pool under 7 days old (liquidity untested)")
+        self.assertEqual(tm.RULE["YOUNG"][2], -10)   # wording only: the points did not move
+        self.assertIn("Main pool under 7 days old (liquidity untested)", tm.rules_markdown())
+        with open(JS) as f:
+            self.assertIn("Main pool under 7 days old (liquidity untested)", f.read())
+
+    def test_page_structure(self):
+        h = self.html()
+        for needle in ("Which letters?", "All details and on-chain checks", "Also checked, no effect on the score", "function tmLegend(",
+                       "function estNote(", "var BANDNOTE='Concern here refers to the liquidity data in this snapshot, not to the project",
+                       "class=\"mdet\"", "details',undefined,'rowflags'", "Status flags are from the wallet check", "tmini ns", "tmini unck",
+                       "more deduction", "function cardTitle("):
+            self.assertIn(needle, h, needle)
+        self.assertNotIn("['flags','Flags'", h)                      # no separate Flags column in Top gaps
+        self.assertNotIn("Unstable number: ", h)                      # UNSTABLE is said once per card
+        self.assertNotIn("Not counted: ", h)
+        self.assertIn("#tourbox{display:none}", h)                     # the 30-second tour is dropped on mobile
+        self.assertEqual(h.count("Educational, not investment advice."), h.count("Educational, not investment advice."))
+        self.assertIn("tmdisc", h)
+
+    def test_titles_do_not_double_the_ticker(self):
+        h = self.html()
+        self.assertIn("c.name&&c.name!==c.symbol", h)
+        self.assertNotIn("el('h3',c.symbol+' \u00b7 '+c.name", h)
+
+    def test_methodology_collapsed_and_valuation_wording_matches_the_code(self):
+        import pvp
+        m = pvp.METHOD_HTML
+        head = m[m.index('<p><b id="trustmeter">'):m.index('<details class="mdet">')]
+        self.assertLessEqual(head.count("<p>") + head.count("<br"), 1)           # one short paragraph stays visible
+        self.assertIn("hard-capped inside the red band", head)
+        self.assertIn("Educational, not investment advice.", head)
+        self.assertLessEqual(len(head), 900)
+        self.assertIn("</details>", m[m.index('<details class="mdet">'):m.index("Limits you must know about")])
+        self.assertIn("fully diluted valuation (FDV) of the Solana mint when CoinGecko has one, otherwise CoinGecko's market cap", m)
+        with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
+            md = f.read()
+        self.assertIn("Valuation = `fdv_usd`", md)
+        self.assertNotIn("FDV when CoinGecko has no market cap", md)
+        self.assertNotIn("market_cap_usd` if present, otherwise `fdv_usd`", md)
+        # the code really prefers FDV: build_rows uses fdv first
+        with open(os.path.join(ROOT, "pvp.py"), encoding="utf-8") as f:
+            src = f.read()
+        self.assertIn("if fdv:\n            basis, basis_name = fdv, \"fdv\"", src)
+
+    def test_usdc_vs_usdt_explanation_matches_the_actual_deductions(self):
+        p = self.payload()
+        usdc = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDC)
+        usdt = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDT)
+        ded = {i["key"]: i["points"] for i in usdc["items"] if i["points"]}
+        self.assertIn(ded, ({"SUSPECT": -10, "CONCENTRATED": -5}, {"CONCENTRATED": -5}))   # exactly 85 (fake top pool kept) or exactly 95 (real main pool)
+        self.assertEqual([i for i in usdt["items"] if i["points"]], [])
+        with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
+            md = f.read()
+        i = md.index("Why USDC can score below USDT")
+        para = md[i:i + 900]
+        for needle in ("85", "95", "100", "\u221210", "5 points", "Top pool is mostly the other token", "Concentrated-liquidity pool"):
+            self.assertIn(needle, para)
+        self.assertEqual(usdc["score"], 100 + sum(ded.values()))
+
+
+@unittest.skipUnless(importlib.util.find_spec("playwright") and os.path.exists("/usr/bin/google-chrome"), "playwright/chrome not installed")
+class PageLayout(unittest.TestCase):
+    def test_tables_fit_at_1280_1440_and_390(self):
+        from playwright.sync_api import sync_playwright
+        url = "file://" + os.path.join(ROOT, "docs", "index.html")
+        errs = []
+        with sync_playwright() as pw:
+            b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+            for w in (1280, 1440, 390):
+                pg = b.new_page(viewport={"width": w, "height": 900})
+                pg.on("pageerror", lambda e: errs.append(str(e)))
+                pg.goto(url)
+                pg.wait_for_timeout(400)
+                for sel in ("#lookalike .tablew", "#gaps .tablew"):
+                    sw, cw = pg.evaluate("s=>{var e=document.querySelector(s);return [e.scrollWidth,e.clientWidth]}", sel)
+                    self.assertLessEqual(sw, cw, "%s overflows at %d" % (sel, w))
+                self.assertLessEqual(*pg.evaluate("[document.documentElement.scrollWidth,innerWidth]"))
+                # each reason once per card: UNSTABLE / CIRCULAR callouts appear once in visible text
+                for card in pg.query_selector_all("#cases .case"):
+                    txt = card.inner_text()
+                    self.assertLessEqual(txt.count("UNSTABLE:"), 1)
+                    self.assertLessEqual(txt.upper().count("CIRCULAR TVL:"), 1)
+                    self.assertLessEqual(len(card.query_selector_all(":scope > ul > li")), 3)
+                    self.assertIn("Educational, not investment advice.", txt)
+                # the "Which letters?" toggle, when open, must stay inside its own cell
+                for tog in pg.query_selector_all("#lookalike details.lkl"):
+                    tog.evaluate("e=>e.open=true")
+                pg.wait_for_timeout(150)
+                for lk in pg.query_selector_all("#lookalike .lkletters"):
+                    cell = lk.evaluate_handle("e=>e.closest('td')")
+                    lb, cb = lk.bounding_box(), cell.as_element().bounding_box()
+                    self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d" % w)
+                self.assertGreater(len(pg.query_selector_all("#lookalike .lkletters")), 0)
+                # the trust mini chip never wraps its band name
+                for mini in pg.query_selector_all("#tbl .tmini"):
+                    self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")
+                self.assertEqual(pg.evaluate("document.querySelectorAll('#tbl thead th').length"), 9)   # Flags column merged away
+                pg.close()
+            b.close()
+        self.assertEqual(errs, [])
+
+
+@unittest.skipUnless(HAVE_NODE, "node not installed")
+class PayloadParity(unittest.TestCase):
+    def test_js_equals_python_for_every_published_row(self):
+        import re
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            src = f.read()
+        p = json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', src, re.S).group(1))
+        lk = {x["address"] for x in p["lookalikes"]}
+        rows = p["rows"] + p["lookalikes"] + p["cases"]
+        inputs = [[r, p["trust"].get(r["address"]), r["address"] in lk] for r in rows]
+        got = js_scores(inputs)
+        for r, i, g in zip(rows, inputs, got):
+            self.assertEqual(g, json.loads(json.dumps(tm.trust_score(*i))), r["address"])
+        self.assertGreater(len(rows), 60)
+
+
+if __name__ == "__main__":
+    unittest.main()

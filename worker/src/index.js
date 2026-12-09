@@ -13,6 +13,7 @@
  *
  * The key never leaves the Worker; responses never echo it. Educational, not investment advice.
  */
+import { trustScore, TRUST_NOT_IN_SNAPSHOT } from "./trustmeter.js";
 const CG_BASE = "https://api.coingecko.com/api/v3";
 const ACTION_PATH = "/api/actions/liquidity-check";
 const WSOL = "So11111111111111111111111111111111111111112";
@@ -20,6 +21,7 @@ const PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const NOTE = " Educational, not investment advice. Data provided by CoinGecko.";
+const DATA_NOTE = " Data provided by CoinGecko."; // token answers: the trust line already carries "Educational, not investment advice."
 export const ACTION_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,PUT,OPTIONS",
@@ -238,7 +240,9 @@ export function parseSnapshot(d) {
   const rows = {};
   (d.rows || []).forEach((x) => { rows[x.address] = x; });
   (d.lookalikes || []).forEach((x) => { if (!rows[x.address]) rows[x.address] = x; });
-  return { rows, trust: d.trust || {}, when: d.generated || (d.meta || {}).generated || "" };
+  const lk = {};
+  (d.lookalikes || []).forEach((x) => { lk[x.address] = true; });
+  return { rows, trust: d.trust || {}, lookalikes: lk, when: d.generated || (d.meta || {}).generated || "" };
 }
 async function snapshotRows(env) {
   const base = (env.SITE_URL || "").replace(/\/?$/, "/");
@@ -269,8 +273,9 @@ function completed(env, title, description) {
     type: "completed", icon: (env.SITE_URL || "").replace(/\/?$/, "/") + "icon.png", label: "Done", title, description } } } };
 }
 async function tokenAction(env, mint, ctx) {
-  const snap = (await snapshotRows(env)) || { rows: {}, trust: {}, when: "" };
+  const snap = (await snapshotRows(env)) || { rows: {}, trust: {}, lookalikes: {}, when: "" };
   let r = snap.rows[mint], src = "snapshot " + snap.when + " UTC";
+  const trustLineText = r ? trustScore(r, snap.trust[mint], !!snap.lookalikes[mint]).line : TRUST_NOT_IN_SNAPSHOT;
   if (!r) {
     const j = await cgFetch(env, "/onchain/networks/solana/tokens/multi/" + mint + "?include=top_pools", ctx);
     const t = (j.data || [])[0];
@@ -284,11 +289,11 @@ async function tokenAction(env, mint, ctx) {
   const h = headline(r);
   const title = (r.symbol || mint.slice(0, 6)) + ": " + fmtUsd(r.valuation_usd) + " on paper, " + h.pools;
   const pc = (x) => (x === null || x === undefined ? "n/a" : x.toFixed(2) + "%");
-  let desc = h.lead + "Gap " + h.gap + ". Estimated loss selling $1k: " + pc(r.sell_1k_loss_pct_main) + "; selling $10k: " + pc(r.sell_10k_loss_pct_main) + "." + NOTE + " (" + src + ")";
+  let desc = h.lead + "Gap " + h.gap + ". Estimated loss selling $1k: " + pc(r.sell_1k_loss_pct_main) + "; selling $10k: " + pc(r.sell_10k_loss_pct_main) + "." + DATA_NOTE + " (" + src + ")";
   const t = snap.trust[mint];
   if (t && (t.red_flags || []).length) desc = "On-chain red flags: " + t.red_flags.join(" ") + " " + desc;
   if (r.flags) desc = "Flags: " + r.flags + ". " + desc;
-  return completed(env, title, desc);
+  return completed(env, title, trustLineText + " " + desc);
 }
 
 export default {
