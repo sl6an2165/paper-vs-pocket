@@ -29,6 +29,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 import lookalike
+import mainpool
 import trust
 import trustmeter
 import page
@@ -377,7 +378,7 @@ def unusual_symbol(sym):
     return any(ord(ch) > 127 for ch in sym)
 
 
-def build_rows(tokens, pools, previous=None, now=None):
+def build_rows(tokens, pools, previous=None, now=None, sources=None):
     rows = []
     for addr, t in tokens.items():
         a = t["attributes"]
@@ -432,6 +433,7 @@ def build_rows(tokens, pools, previous=None, now=None):
         row = {
             "symbol": a.get("symbol", ""), "name": a.get("name", ""), "address": addr,
             "main_dex": dex, "main_pool": pa.get("address", ""),
+            "main_pool_source": (sources or {}).get(addr, mainpool.SRC_TOP),
             "pool_age_days": round(pool_age_days(pa.get("pool_created_at"), now), 1)
             if pool_age_days(pa.get("pool_created_at"), now) is not None else "",
             "price_usd": fnum(a.get("price_usd")),
@@ -510,7 +512,7 @@ def build_rows(tokens, pools, previous=None, now=None):
 
 
 CSV_COLUMNS = [
-    "symbol", "name", "address", "main_dex", "main_pool", "pool_age_days", "price_usd",
+    "symbol", "name", "address", "main_dex", "main_pool", "main_pool_source", "pool_age_days", "price_usd",
     "fdv_usd", "market_cap_usd", "valuation_basis", "valuation_usd",
     "token_side_reserve_all_pools_usd", "main_pool_tvl_usd", "main_pool_token_side_usd",
     "main_pool_quote_side_usd", "gap_ratio", "gap_ratio_fdv", "volume_24h_usd", "buys_24h", "sells_24h",
@@ -670,8 +672,16 @@ DEX pools, and estimates how much you would lose by selling USD 1,000 or USD 10,
 <li><b>Token-side liquidity (all pools)</b> = CoinGecko's <code>total_reserve_in_usd</code>: the value of this token held in
 all its pools. It counts the token side only, not both sides of each pair.</li>
 <li><b>Gap</b> = valuation / token-side liquidity. A gap of 100x means each dollar of the token in pools "supports" 100 dollars of valuation.</li>
-<li><b>Main pool</b> = CoinGecko's most liquid pool for the token (<code>include=top_pools</code>). Its token-side and quote-side
+<li><b>Main pool</b> = by default CoinGecko's top pool for the token (<code>include=top_pools</code>, ranked by reported TVL). Its token-side and quote-side
 values come from <code>include_composition=true</code>; if missing, the pool is assumed balanced (half of its TVL on each side).</li>
+<li><b>How the main pool is chosen when the top pool looks fake.</b> Anyone can seed a pool with a worthless token and a made-up price, so a fake pool can top CoinGecko's TVL ranking
+(SOL's top pool was MONERO/SOL: $1.89B TVL, $179k of SOL). The check runs <b>only</b> when the token's own side is under 1% of its top pool's TVL (the SUSPECT TOP POOL flag).
+We then ask CoinGecko for the token's pools (3 calls) and count each pool's <i>real liquidity</i>: the USD on the sides whose price a pool cannot set for itself, meaning the other side if it is
+wrapped SOL, USDC or USDT, plus the token's own side if the token is one of those three. A pool's own price for its own token is never trusted. The pool with the most real liquidity replaces CoinGecko's
+only if it holds at least $10,000 of it, at least 2&times; what CoinGecko's pool holds, and is not itself a suspect pool. For any token other than SOL, USDC and USDT, if the winner holds under 25% of all the real liquidity found,
+the liquidity is fragmented and CoinGecko's pool is kept. If a lookup fails, CoinGecko's pool is kept. At most 5 tokens are re-checked per run, so this adds at most 15 calls. Each token's drawer says
+how its main pool was picked (<code>main_pool_source</code> in the CSV). The $10,000, 2&times; and 25% limits are arbitrary starting points, not industry standards. Gap and exit estimates use all pools and do not change.
+Wrapped SOL's FDV is its wrapped supply on Solana, so its gap is not a meaningful measure.</li>
 <li><b>Estimated loss selling $T in the main pool</b> uses constant-product maths at a consistent mid price:
 you receive T&times;R/(R+T) dollars, where R is the value of the token side. Loss percent is T/(R+T).
 Example: R=$50,000, T=$1,000 gives about 1.96%; T=$10,000 gives about 16.67%. The other side's USD value
@@ -715,7 +725,7 @@ deduction that is never smaller than what those checks could cost) when the mint
 when the pool is under __YOUNG__ days old or thin (under $__THINUSD__), or when the other side is not a real asset while that pool holds at least half of the token's liquidity.</li>
 <li><b>What counts as a real other side:</b> wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists with a market value of at least $__MCAP__. For a partner token we already analyse that is the snapshot valuation (the Solana-mint FDV when available, otherwise market cap); for any other partner it is CoinGecko's market cap from one <code>/coins/markets</code> call per run. A listed token with no known value does not count. The threshold is an arbitrary starting point like the other thresholds: low enough that major listed tokens pass, high enough that a token a few hundred thousand dollars can move does not.</li>
 <li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A scam that imitates any other token is not flagged as a lookalike; it is judged by the other rules only.</li>
-<li><b>Established assets are scored on their main pool like any other token.</b> A concentrated-liquidity main pool whose reported TVL is mostly the other token (top pool is mostly the other token &minus;10, concentrated-liquidity pool &minus;5) lowers a score even for USDC: that is why USDC can show 85 in a snapshot and USDT, whose main pool has neither flag, shows 100. It describes that pool's data, not the asset.</li>
+<li><b>Established assets are scored on their main pool like any other token.</b> Their main pool is the pool with the most real liquidity (above). A concentrated-liquidity main pool costs 5 points, so USDC and SOL can show 95 while USDT, whose main pool has no such flag, shows 100. If the lookup fails in a run and a fake top pool stays, a further &minus;10 (top pool is mostly the other token) can apply. It describes that pool's data, not the asset.</li>
 <li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100. <i>Not scored</i> (not in the snapshot) and <i>unchecked</i> (scored, but on-chain checks not run) are different things.</li>
 </ul>
 __TRUSTRULES__
@@ -1429,7 +1439,8 @@ def main(argv=None):
         if not mints:
             raise PvpError("No tokens found in the pool lists.")
         tokens, pools = fetch_token_batches(api, mints)
-        rows = build_rows(tokens, pools, previous)
+        pool_sources = mainpool.apply_main_pool_overrides(api, tokens, pools)
+        rows = build_rows(tokens, pools, previous, sources=pool_sources)
         listed_mints = {}
         if args.no_lookalike:
             looks, canonical = [], dict(lookalike.FALLBACK_CANONICAL)

@@ -14,6 +14,7 @@ test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) tests/test_extra.py
 	$(PY) tests/test_trust.py
 	$(PY) tests/test_trustmeter.py
+	$(PY) tests/test_mainpool.py
 	$(PY) pvp.py --test --out report-test
 
 live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/

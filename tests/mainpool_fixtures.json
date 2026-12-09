@@ -1,0 +1,1685 @@
+{
+ "captured": "2026-12-09 ~20:45 Dubai (GeckoTerminal public API, same fields as CoinGecko onchain)",
+ "tokens": {
+  "SOL": {
+   "current_top": "4attA51Kz2DH9dZA9upJ1yWi5h12CdZaNJja1icNb7AY",
+   "pools": [
+    {
+     "address": "4attA51Kz2DH9dZA9upJ1yWi5h12CdZaNJja1icNb7AY",
+     "name": "MONERO / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 1982999801.2041,
+     "own": 187248.6312555178,
+     "other": 1982812552.5728424,
+     "other_mint": "FNzQYP6FJVDyuEyS7MKFYsfRNuaPa7HkShJFjb5oQZ6w",
+     "created": "2026-12-08T21:16:06Z"
+    },
+    {
+     "address": "HWwd82pM8UbLybbBMfCnBKJNikThREAF8nHTh9Jp9g8c",
+     "name": "MONERO / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 1980745347.4473,
+     "own": 187334.45602776247,
+     "other": 1980558012.9912696,
+     "other_mint": "2HeAfXbSTiEhbW4ENtScdwYonXzf1CMt3NJQv4ZVtUg7",
+     "created": "2026-12-05T21:51:01Z"
+    },
+    {
+     "address": "E7g5wowF7tcqNgsdtBkrYxaR4vCKL1WpqUYtkskPRGya",
+     "name": "MONERO / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 985343160.5793,
+     "own": 203096.11763796216,
+     "other": 985140064.4616637,
+     "other_mint": "5rMsN4ndKBjfpid5cd3K5UMZWPNFq8wYras5bKua51Yk",
+     "created": "2026-12-08T07:21:22Z"
+    },
+    {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "name": "SOL / USDC",
+     "dex": "orca",
+     "tvl": 14864000.3355,
+     "own": 11687287.398296595,
+     "other": 3176712.9374777465,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:06Z"
+    },
+    {
+     "address": "DqCeMoJtnJn9g4St9TiQy4qiRzqLBshF61WojNwZSJWg",
+     "name": "MONERO / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 1039198639.3941,
+     "own": 0.06598532121890997,
+     "other": 1039198639.3281133,
+     "other_mint": "4kHFyxj9zXRVz3wNVVBnFvYLpfJEpZEAUwrSAm214RW2",
+     "created": "2026-12-08T11:16:08Z"
+    },
+    {
+     "address": "G3g1DxK54sydHfoo9DGzTCn5XqNvgMJkQga7ujWiajXw",
+     "name": "ETCHY / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 130773541.6935,
+     "own": 0.01704490162236693,
+     "other": 130773541.67645521,
+     "other_mint": "BUUTNWtpQP5R7B45eeURCVqpzGyKd3i1efTYiDz2VuRV",
+     "created": "2026-12-09T13:22:37Z"
+    },
+    {
+     "address": "3M8ifMASd67U5JAeYhYSu7tR7j9WCSXrNhyqA6jkNBN5",
+     "name": "ETCHY / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 130720550.6014,
+     "own": 0.19855118802734478,
+     "other": 130720550.40284893,
+     "other_mint": "8nDi9aYbk1txWgAYLwFUdoBqBMQdyqriK5vNWPah6D7k",
+     "created": "2026-12-08T19:25:33Z"
+    },
+    {
+     "address": "5UEeoauRDxAEViqnsdK8fuwXnJQdBMx6HpVRtFMT79qi",
+     "name": "USOV / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 130507579.6687,
+     "own": 12567.565264991881,
+     "other": 130495012.103435,
+     "other_mint": "GMc7iCwZNiW9z6ZY398ogpa3cBBHYE9Kg4FqsGZwVKzH",
+     "created": "2026-12-09T13:19:51Z"
+    },
+    {
+     "address": "Cm5Nae4cWh3xcrsEQcvRRkWvs4K8hZ6Lk3sAYzu5jQdW",
+     "name": "USOV / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 130655264.9441,
+     "own": 2.197964346524428,
+     "other": 130655262.74613583,
+     "other_mint": "8FG1Z7kCJceMkjZuCpGVSn1y9zkSJuwaFqndPn68Aopm",
+     "created": "2026-12-08T04:20:30Z"
+    },
+    {
+     "address": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "tvl": 2544250.337,
+     "own": 1846473.736551813,
+     "other": 697776.6004481863,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:06Z"
+    },
+    {
+     "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+     "name": "SOL / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 5158936.8059,
+     "own": 4019702.714232194,
+     "other": 1139234.0916678074,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:00Z"
+    },
+    {
+     "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "tvl": 4321596.7279,
+     "own": 6.250386987712349e-08,
+     "other": 4321596.72789994,
+     "other_mint": "8eV23vBiARH2QEWmC2F1EQPV8An69FQCXQXBUdBu8fA1",
+     "created": "2026-12-08T23:50:15Z"
+    },
+    {
+     "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+     "name": "WETH / SOL",
+     "dex": "orca",
+     "tvl": 3670541.8204,
+     "own": 2764594.478835723,
+     "other": 905947.341564278,
+     "other_mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+     "created": "2026-05-01T00:00:04Z"
+    },
+    {
+     "address": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+     "name": "ZEC / SOL",
+     "dex": "orca",
+     "tvl": 2924446.9362,
+     "own": 773864.4346151486,
+     "other": 2150582.501584849,
+     "other_mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+     "created": "2026-05-09T02:35:31Z"
+    },
+    {
+     "address": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2",
+     "name": "SOL / USDC",
+     "dex": "raydium",
+     "tvl": 9876034.4919,
+     "own": 4933673.023075237,
+     "other": 4942361.46882474,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:00Z"
+    },
+    {
+     "address": "CXLbHMCgPz3UAe9WV64N1yGxQpxpFeZjQMVaqS14XBph",
+     "name": "KAS / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 15174201.8766,
+     "own": 28181.170076952985,
+     "other": 15146020.70652307,
+     "other_mint": "CjRzo3H4roaw8s8ZukKKbT4DWSiFk7PsJNiqQ1K1UpkC",
+     "created": "2026-12-07T21:51:29Z"
+    },
+    {
+     "address": "CeaZcxBNLpJWtxzt58qQmfMBtJY8pQLvursXTJYGQpbN",
+     "name": "cbBTC / SOL",
+     "dex": "orca",
+     "tvl": 4079724.8522,
+     "own": 2762105.5917958915,
+     "other": 1317619.2604041086,
+     "other_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "created": "2026-05-01T00:00:39Z"
+    },
+    {
+     "address": "BGm1tav58oGcsQJehL9WXBFXF7D27vZsKefj4xJKD5Y",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "tvl": 2377377.5022,
+     "own": 1838911.5281360769,
+     "other": 538465.9740639238,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:06Z"
+    },
+    {
+     "address": "BJB1e4efurYsdgNNV6eNyNjtrMgLzbh5WDFeGKREamoP",
+     "name": "DOOMSDAY / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 12697477.2889,
+     "own": 12516.686887437836,
+     "other": 12684960.602012562,
+     "other_mint": "Ei3Yo1Ua9mMuGiR8Ez4r8ksbj3Zad6WV4W2ejjsvL3b9",
+     "created": "2026-12-09T10:39:02Z"
+    },
+    {
+     "address": "GTP4qcAMXoWzxC7rE7rmSHw5jW5hYpQxvoLjhYegqizd",
+     "name": "NIGHT / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 12700592.9967,
+     "own": 50125.96391485189,
+     "other": 12650467.03278512,
+     "other_mint": "GBBvCj3j3G9EknyZ2dmySd6EuawZWoCvfb96XvZKPS6T",
+     "created": "2026-12-05T13:29:23Z"
+    },
+    {
+     "address": "ArsSEdX1AWsu2cR51F4RHTcg45MPowLEuoqHmFHpDtwW",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "tvl": 0.0312,
+     "own": 0.01884674916996787,
+     "other": 0.012353250831454434,
+     "other_mint": "6punkA8oEvEFGb3BEbnXnJuUgizPRaymDBmBEWCazK7H",
+     "created": "2026-12-08T21:04:32Z"
+    },
+    {
+     "address": "DFPjJ4pK5WHkMmBPKiovqrbTG1kg4yCc7sonrBnN9D3V",
+     "name": "QRL / SOL",
+     "dex": "pumpswap",
+     "tvl": 0.001217523469,
+     "own": 0.0012144175413401708,
+     "other": 3.1059277799971173e-06,
+     "other_mint": "6itiiRbJ2tDdDjSdFeu1pM3wdBX4se7YSrTc7gVBskug",
+     "created": "2026-12-08T14:41:44Z"
+    },
+    {
+     "address": "57haiUrj2fL77rH3vVu5BYtA3G4yHR54iqRx4jErdR6i",
+     "name": "QRL / SOL",
+     "dex": "pumpswap",
+     "tvl": 9.56290882e-07,
+     "own": 5.000201124328269e-07,
+     "other": 4.5627076929815256e-07,
+     "other_mint": "7M4j4mexwEoXVsVxbLa36rixybJh7uBf2fVesv6Fw1m3",
+     "created": "2026-12-09T09:13:20Z"
+    },
+    {
+     "address": "DJw3TYAopX5paAogRjGR48QvWy77GQjSTEEBhN1h1Kw4",
+     "name": "AU79 / SOL",
+     "dex": "pumpswap",
+     "tvl": 0.001813771995,
+     "own": 0.0017843087070148103,
+     "other": 2.9463288231895324e-05,
+     "other_mint": "8ZHp6Q9K4bf6yTdkQmdMVTEipUag8cdkMDeaAht3ar6s",
+     "created": "2026-12-09T01:18:49Z"
+    },
+    {
+     "address": "7e39s1Q56guVJo9eG5ZfSjH6uE7cxpjJhrsg1WWHhFEF",
+     "name": "QTC / SOL",
+     "dex": "pumpswap",
+     "tvl": 1.55192668527596e-06,
+     "own": 7.799113450321848e-07,
+     "other": 7.720153402437735e-07,
+     "other_mint": "AHwpVnSeCzohBpV1mNnRWhZmWg9Cy9fJdgYgMJ4fxMP6",
+     "created": "2026-12-08T16:15:27Z"
+    },
+    {
+     "address": "GTw9WGDbpftAsMxWJ431a5PRo1Ms2WVN8pdd2a1rW9vZ",
+     "name": "GTA 7 VII / SOL",
+     "dex": "pumpswap",
+     "tvl": 159952.3738,
+     "own": 80303.92902775013,
+     "other": 79962.31762119933,
+     "other_mint": "139k2CSrQEmgDK9kgx2Hx3drXcZtVj8qvKqV8jiCNzVT",
+     "created": "2026-12-09T12:07:06Z"
+    },
+    {
+     "address": "4UzHazmR9uqqUFzEuiyZpF1wpeumYTR2t9a9WFHJG7D8",
+     "name": "ANTS / SOL",
+     "dex": "pumpswap",
+     "tvl": 0.001206638728,
+     "own": 0.001201591370784415,
+     "other": 5.0473572645613085e-06,
+     "other_mint": "BrX94XC9jhptyZZJquKMjF8p2pDZeDn1NoQvUf5CFRtV",
+     "created": "2026-12-08T18:04:37Z"
+    },
+    {
+     "address": "DkRGxzA6FpbvYNi4dJhBtCvbMZmC3qNX8xAhdiibhgYN",
+     "name": "ACR / SOL",
+     "dex": "pumpswap",
+     "tvl": 173860.1931,
+     "own": 87397.61906875695,
+     "other": 86462.57403124284,
+     "other_mint": "78P8rzCF4zJmEXVzLn6HT3Ph831CM7qmhsFFpf8c93aJ",
+     "created": "2026-12-09T14:00:29Z"
+    },
+    {
+     "address": "GpigXcyZ22pjMeB1EPeHsoC5SimgWiQ1CbzPvQEoer7",
+     "name": "MQX / SOL",
+     "dex": "pumpswap",
+     "tvl": 9.07530236864038e-07,
+     "own": 4.7631784977702154e-07,
+     "other": 4.312123870870159e-07,
+     "other_mint": "Ad2yyUZKnFvMdmopR1xstkzSKGzZRjMUSQfUzaJ2TsRJ",
+     "created": "2026-12-09T03:21:13Z"
+    },
+    {
+     "address": "8GGdCR8rzAiz7VJcJj6LZZ6DbLnUD7oZNchUYoMkCZyb",
+     "name": "STRN / SOL",
+     "dex": "pumpswap",
+     "tvl": 8.333135929e-07,
+     "own": 4.369877043295284e-07,
+     "other": 3.96325888816745e-07,
+     "other_mint": "HyUiN3jjLVwtkx6ga2hCuJJCc6FcTGLai6QamdaDKGgM",
+     "created": "2026-12-09T10:58:44Z"
+    }
+   ]
+  },
+  "USDC": {
+   "current_top": "GCiMqrBydhwQgWq2G7JN1nXSqz71A3keEJmXyVmadS6h",
+   "pools": [
+    {
+     "address": "GCiMqrBydhwQgWq2G7JN1nXSqz71A3keEJmXyVmadS6h",
+     "name": "STELLAR / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1806821473.0305,
+     "own": 30071.45302966524,
+     "other": 1806791401.5774627,
+     "other_mint": "78kK7ei8ZEcofUAv7Ruozh2CECbLVhD13Fz9wuzqjXLM",
+     "created": "2026-12-09T01:45:30Z"
+    },
+    {
+     "address": "Fy7C5rMaUKjSpVqALcDcvUT6AZsMjhgjVsmMQkJnoXug",
+     "name": "MONERO / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 791023506.6449,
+     "own": 608.1974919531433,
+     "other": 791022898.4474092,
+     "other_mint": "EWnw3693Arpk7qdXrMNS7xfWqkK6ffzr7mPDumaoC2w4",
+     "created": "2026-12-08T00:58:38Z"
+    },
+    {
+     "address": "6nZfZE76wXYCSnRwmpQs1Dvz9QqyYNEzffDRUccHKvQy",
+     "name": "MONERO / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 5936412852.5467,
+     "own": 7135.002872266053,
+     "other": 5936405717.543822,
+     "other_mint": "HmQttuEy8HNbhtyf6dGNHSMN43hdwsEQUMgGwGcBx9Mm",
+     "created": "2026-12-05T05:48:22Z"
+    },
+    {
+     "address": "6fYS7zGwvUX8sPj2tjPkhkoMNESCuzMa3xMP6mZ3KsqL",
+     "name": "GRAM / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 9983726884.9759,
+     "own": 31224.90796163384,
+     "other": 9983695660.067934,
+     "other_mint": "6RACWnu4SpfQeMKQU5288T5UFQFd3EdDPe5KDJooHwze",
+     "created": "2026-12-01T13:10:07Z"
+    },
+    {
+     "address": "3qJY4jK579PR6j7QCfgqKMJ2oxXujrHbGb5tW3LmBRFx",
+     "name": "STRN / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 2721883606.7021,
+     "own": 79511.87929609582,
+     "other": 2721804094.822806,
+     "other_mint": "8YEnLWAn91Rp8B9paQmVXsG8uphfWBms713qQjPoSTRN",
+     "created": "2026-12-09T12:09:01Z"
+    },
+    {
+     "address": "35aFe6FhR7CnbLJE5ma8c93YJ2pkrURCTYv2GvVTAack",
+     "name": "Solana / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1554663304.9521,
+     "own": 8104.62853286723,
+     "other": 1554655200.3235662,
+     "other_mint": "6Dyz9eEBoQaXMcU3SNhAva1rZ1EsfjADsaYJFMGnK52G",
+     "created": "2026-11-23T16:54:50Z"
+    },
+    {
+     "address": "7A1oEJnZeVX1RSBuq5TePjsywmbniJoniwtt7jFawfVM",
+     "name": "STELLAR / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1327499741.6763,
+     "own": 20286.04033940227,
+     "other": 1327479455.6359572,
+     "other_mint": "7bNRkqwEM7wozoQRxRQtR21gxQLCxREHZwSjiwR2ox2b",
+     "created": "2026-11-23T17:02:00Z"
+    },
+    {
+     "address": "HMJMEdQZnXmxYmSkV63vSbksyvgS7fgpQwk9ZHMnLRVg",
+     "name": "HYPE / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1222597570.5834,
+     "own": 8045.895929564359,
+     "other": 1222589524.6874719,
+     "other_mint": "5tgEgAD3PDvBAd7EXtg2sPbGiwRdwhL3J7TnZDnCeTsC",
+     "created": "2026-12-08T16:44:04Z"
+    },
+    {
+     "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+     "name": "SOL / USDC",
+     "dex": "orca",
+     "tvl": 14867711.4255,
+     "own": 3175565.931601131,
+     "other": 11692145.49389888,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:06Z"
+    },
+    {
+     "address": "4xgvoc9bQv6L5o8pJMLWMkuDen5iMCdVktwrFCgkEcv",
+     "name": "BTW / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 2255413549.7215,
+     "own": 8082.147059574738,
+     "other": 2255405467.5744457,
+     "other_mint": "CR51KvtyUWnvarjgBjmMSshqEUuEdCixUBw7m7r6VQca",
+     "created": "2026-12-01T16:10:36Z"
+    },
+    {
+     "address": "72M2oFKRDEFFNkkRWL24uUtVbECgKeLdaFaaF3VQYKer",
+     "name": "MONERO / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 877160196.6719,
+     "own": 50256.65887079989,
+     "other": 877109940.0130284,
+     "other_mint": "H9SRWUjAP9ig638yCWmYXD93HicWsJMzcdrtVvWuz7Zw",
+     "created": "2026-12-08T20:32:06Z"
+    },
+    {
+     "address": "GhrdYUMuDWe85hgtkyTZQMEMh29ZMZiX57aomT1wqLy6",
+     "name": "APT / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 4800307257.7149,
+     "own": 8347.198357738349,
+     "other": 4800298910.516539,
+     "other_mint": "E88itbQfWqe5FS2UH7cfqQwg77cd9t88ZKzkKGG5KYMz",
+     "created": "2026-11-14T18:23:34Z"
+    },
+    {
+     "address": "3ZRXShKgogqoTkE94Gi3bcKkBjigQiBVphyeGqWjBPew",
+     "name": "EUL / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1297722019.4134,
+     "own": 7052.702252888097,
+     "other": 1297714966.7111444,
+     "other_mint": "85WuFgePif5sg6VEb9KtXFkqSyngt3mWDaRF9CwWSSkL",
+     "created": "2026-11-30T16:23:09Z"
+    },
+    {
+     "address": "9ZDtC9GdooHvLcYa5CX3f65vHHAqMzVU7KujC5R6rEef",
+     "name": "XLM / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1236387562.1036,
+     "own": 10101.375293251342,
+     "other": 1236377460.7283046,
+     "other_mint": "wLwMfPp1qVKYX5hHhqR7Hhc86bu1NNprUmF5EhMf3Gp",
+     "created": "2026-11-24T15:47:27Z"
+    },
+    {
+     "address": "B1YkMYdKL6gwBz6qUat5BKSYxKN7DqxgjixDnoQemLSS",
+     "name": "STELLAR / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1936625738.2851,
+     "own": 0.0034975812118362756,
+     "other": 1936625738.2816024,
+     "other_mint": "CuHxM1pdwXYwhHeAmT36wyctwmnHnLhtZYv2JKXRBXLM",
+     "created": "2026-12-08T10:12:02Z"
+    },
+    {
+     "address": "8EA4X4qBCZQWs7iei1BkfEcRRTZizkR8YpkpqLaBLM4X",
+     "name": "TAO / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 5165902070.64,
+     "own": 35.1264100428331,
+     "other": 5165902035.513584,
+     "other_mint": "AcAmkPV1piWjt4MQZGLUSZ8eyfngcUjpMEbGXe4k2zMr",
+     "created": "2026-06-18T10:48:00Z"
+    },
+    {
+     "address": "8c5nwvX245wsJRhzvZvqK4vyNeV6Si6QC7cCnM3JcABP",
+     "name": "XRP / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1499498415.9713,
+     "own": 12591.82704632838,
+     "other": 1499485824.1442523,
+     "other_mint": "AgeaU2uYcMKbRzxym9ziPBqMrZAPKNWiXjo4bDrDuyY4",
+     "created": "2026-09-30T17:31:44Z"
+    },
+    {
+     "address": "HYjLBhNxgfqpgcTqiZ2ZrN4ACMm3FDHWBQNuYwCN6BqL",
+     "name": "NEAR / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 595023987.7695,
+     "own": 8114.563133535432,
+     "other": 595015873.2063662,
+     "other_mint": "CXWbBxALea2XQdbsbLUKQ24Rf6DuTZ9htUyUMH85hv8L",
+     "created": "2026-12-05T05:47:22Z"
+    },
+    {
+     "address": "7QDQPV3rKZxVCL9H3w7bpHkSsUFssWRAYHqPpoY11BH",
+     "name": "TAO / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 4584066253.2438,
+     "own": 28.044191058385767,
+     "other": 4584066225.199605,
+     "other_mint": "CYjwXHjBpYU34yD7LSyAcYLdRpypWTHyBUKE6kxUvoLm",
+     "created": "2026-07-11T14:13:10Z"
+    },
+    {
+     "address": "FiHMQs3yYxL4eXXveHm94J5YFMSembKZQXfXPbk9B8jH",
+     "name": "TRC20-USDT / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1003007235.8394,
+     "own": 8088.193265922503,
+     "other": 1002999147.646138,
+     "other_mint": "5fyacM7DQbNE48VCYKmH8y59xH1REVrZ9kEj5uyJsEcC",
+     "created": "2026-12-03T14:46:01Z"
+    },
+    {
+     "address": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "tvl": 2544250.337,
+     "own": 697776.6004481863,
+     "other": 1846473.736551813,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:06Z"
+    },
+    {
+     "address": "FJs4LN9SpSUW5gdePMbBitncsLfh7ZvE7r4XaVUQ7LXt",
+     "name": "ANT / USDC",
+     "dex": "meteora",
+     "tvl": 267056.7873,
+     "own": 74392.8518137033,
+     "other": 192663.9354862958,
+     "other_mint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+     "created": "2026-11-19T19:25:09Z"
+    },
+    {
+     "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+     "name": "USDT / USDC",
+     "dex": "byreal",
+     "tvl": 1085640.4595,
+     "own": 224826.07913327919,
+     "other": 860814.38036672,
+     "other_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "created": "2026-05-01T00:02:19Z"
+    },
+    {
+     "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+     "name": "SOL / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 5156963.4463,
+     "own": 1137739.0877229567,
+     "other": 4019224.3585770405,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:00Z"
+    },
+    {
+     "address": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+     "name": "SOL / USDC",
+     "dex": "humidifi",
+     "tvl": 101399.0032,
+     "own": 51.44396378217443,
+     "other": 101347.55923621543,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:00Z"
+    },
+    {
+     "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
+     "name": "cbBTC / USDC",
+     "dex": "orca",
+     "tvl": 2894979.5351,
+     "own": 940311.662815115,
+     "other": 1954667.8722848853,
+     "other_mint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+     "created": "2026-05-01T00:00:05Z"
+    },
+    {
+     "address": "EXMcKF76kmBUH8xZ5fi1jv3ezh3eVQCeL4rQbpjCRxvF",
+     "name": "USDG / USDC",
+     "dex": "manifest",
+     "tvl": 0.0,
+     "own": 0.0,
+     "other": 0.0,
+     "other_mint": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+     "created": "2026-04-17T18:01:59Z"
+    },
+    {
+     "address": "8sjV1AqBFvFuADBCQHhotaRq5DFFYSjjg1jMyVWMqXvZ",
+     "name": "USDT / USDC",
+     "dex": "manifest",
+     "tvl": 0.0,
+     "own": 0.0,
+     "other": 0.0,
+     "other_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "created": "2026-04-17T18:01:15Z"
+    },
+    {
+     "address": "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR",
+     "name": "SOL / USDC",
+     "dex": "meteora",
+     "tvl": 148215.6503,
+     "own": 29155.158737875856,
+     "other": 119408.89173043823,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:00Z"
+    },
+    {
+     "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
+     "name": "ZEC / USDC",
+     "dex": "orca",
+     "tvl": 3124597.9745,
+     "own": 718689.1487906398,
+     "other": 2405908.825709361,
+     "other_mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+     "created": "2026-05-01T00:05:06Z"
+    }
+   ]
+  },
+  "USDT": {
+   "current_top": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+   "pools": [
+    {
+     "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+     "name": "USDT / USDC",
+     "dex": "byreal",
+     "tvl": 1084993.5487,
+     "own": 863127.4887590491,
+     "other": 221866.05994095365,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:02:19Z"
+    },
+    {
+     "address": "54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ",
+     "name": "ANTFUN / USDT",
+     "dex": "meteora",
+     "tvl": 8418567.0123,
+     "own": 3581906.7884471524,
+     "other": 4836660.2238528505,
+     "other_mint": "CWZ6BsdnjkDVTGkmL6bGbJXXig6ceef12KvyGQW14cMt",
+     "created": "2026-07-10T04:29:57Z"
+    },
+    {
+     "address": "BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU",
+     "name": "USDC / USDT 0.01%",
+     "dex": "raydium-clmm",
+     "tvl": 1458846.0913,
+     "own": 599439.0495743796,
+     "other": 859407.0417256202,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:59Z"
+    },
+    {
+     "address": "2a22SAbsT9Scvzzb5fJ2DG8eQEaKtmknbrvJiaK8GzWr",
+     "name": "YTK / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 192734847.1262,
+     "own": 987.0910250582178,
+     "other": 192733860.03517485,
+     "other_mint": "5W1Jrr6YqLJfWyGaQ5V4jpSR1ZsVLVEotPBkkKMnehTv",
+     "created": "2026-12-07T17:47:28Z"
+    },
+    {
+     "address": "4fuUiYxTQ6QCrdSq9ouBYcTM7bqSwYTSyLueGZLTy4T4",
+     "name": "USDC / USDT",
+     "dex": "orca",
+     "tvl": 831380.5909,
+     "own": 187089.22141714764,
+     "other": 644291.369482851,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:01:48Z"
+    },
+    {
+     "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
+     "name": "USDT / USDC",
+     "dex": "jup-lend-amm",
+     "tvl": 3054248.8169,
+     "own": 1929191.9970791491,
+     "other": 1125056.8198208497,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-08-10T05:38:01Z"
+    },
+    {
+     "address": "EQzJeFUPmb1nyYq5UzenTMTXkCwESvfV9sGMzWVwvxnH",
+     "name": "BCH / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 953514273.4244,
+     "own": 855.3904983101206,
+     "other": 953513418.033902,
+     "other_mint": "9LN9xtyFijcvkw3cMaXGYihsFqgn3rna1cPtEArqLc3Z",
+     "created": "2026-12-09T06:16:51Z"
+    },
+    {
+     "address": "DwqgAMW8pBuqfuP9pTqh9CgQFo4xkDhbsUMmJez2Y92E",
+     "name": "D\u039fGE / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 67135464.7927,
+     "own": 5.523850286407234,
+     "other": 67135459.26884945,
+     "other_mint": "Cxpq8jppQdBs5YLUV1tF7WVQ6Wk7btp3GukDehHYD6ae",
+     "created": "2026-11-11T21:51:42Z"
+    },
+    {
+     "address": "TJUB4LVTubCpHhccmWZ44vWvchKYYt134mYrwGDgfoW",
+     "name": "DOGE / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 43726690.4542,
+     "own": 402.5540811256501,
+     "other": 43726287.9001189,
+     "other_mint": "BefQV7QZVhmo8RxsjHj5dsFdxmjgqjHuGepnbdGxwyqV",
+     "created": "2026-11-29T10:18:22Z"
+    },
+    {
+     "address": "4jB6gtBFRH6hXwktStzeoa8WVSUPdZZy2GFoPX6Gn49u",
+     "name": "\ua4d3\u039fGE / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 51729356.8581,
+     "own": 447.3340517761882,
+     "other": 51728909.52404823,
+     "other_mint": "3na62iQViLkj52y8GRqb4agaPP2JyoGtEgDLzKry3A7y",
+     "created": "2026-11-30T19:22:15Z"
+    },
+    {
+     "address": "3nMFwZXwY1s1M5s8vYAHqd4wGs4iSxXE4LRoUMMYqEgF",
+     "name": "SOL / USDT 0.01%",
+     "dex": "raydium-clmm",
+     "tvl": 513762.2646,
+     "own": 133065.29107135243,
+     "other": 380696.97352864785,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:00Z"
+    },
+    {
+     "address": "AvRqU3gwZjNpVPasmvcRH1ubbzJ8Ai31NoVHRwJnnDmX",
+     "name": "USDC / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 5983402626.345,
+     "own": 5.129077784263622,
+     "other": 5983402621.215928,
+     "other_mint": "TaMChY1b7Be9McHbp9uCePp8QDDGhrsCK1tAMLEnx98",
+     "created": "2026-03-13T23:56:58Z"
+    },
+    {
+     "address": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
+     "name": "USDT / USDC",
+     "dex": "pancakeswap-v3-solana",
+     "tvl": 2195288.9896,
+     "own": 1134436.6564065565,
+     "other": 1060852.3331934419,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2025-07-03T10:03:39Z"
+    },
+    {
+     "address": "6cGW1VLMkffiKBFeCurmCzsFxJCuFsDPicQU6tihV7m5",
+     "name": "USDT / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 1265842272.3684,
+     "own": 7.437721453448757,
+     "other": 1265842264.9306724,
+     "other_mint": "2NyvfcjP3Hg2qzVdkP1aB3y1EocYPeZvB8FKjAkwvyow",
+     "created": "2026-01-29T18:09:44Z"
+    },
+    {
+     "address": "DVa7Qmb5ct9RCpaU7UTpSaf3GVMYz17vNVU67XpdCRut",
+     "name": "RAY / USDT",
+     "dex": "raydium",
+     "tvl": 1308859.9703,
+     "own": 653542.7367785004,
+     "other": 655317.2335214993,
+     "other_mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+     "created": "2026-05-01T00:00:18Z"
+    },
+    {
+     "address": "7XawhbbxtsRcQA8KTkHT9f9nc6d69UwqCDh6U5EEbEmX",
+     "name": "SOL / USDT",
+     "dex": "raydium",
+     "tvl": 753930.8538,
+     "own": 376497.10524410626,
+     "other": 377433.74855589273,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:06Z"
+    },
+    {
+     "address": "36ndY3r6BhJbUZhCsYxXGK8uzM2Uji8hjrsmB3y4VDYw",
+     "name": "USDC / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 921786814.5861,
+     "own": 5.396548448369791,
+     "other": 921786809.1895536,
+     "other_mint": "CjcvM9Puv3qzcNvPq9m3XqAPRvAMeKSDZEw1sEonRbQH",
+     "created": "2026-03-04T22:52:04Z"
+    },
+    {
+     "address": "D5xNGCxJX8ia4TVnApCr3wBBihsaEi2r1sKnuLA6ZnXE",
+     "name": "USDT / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 1120562045.7014,
+     "own": 7.598882352479824,
+     "other": 1120562038.1025236,
+     "other_mint": "TsXirBSUhpKTA8uB9QCQKjakZgLW5BQGtty9f2jfTM8",
+     "created": "2026-03-13T23:32:45Z"
+    },
+    {
+     "address": "Hym3ErqPjbsvCRRAV2BAggnfxfnxRGdj8ZrRAmrDFenb",
+     "name": "USDC / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 1012231723.0065,
+     "own": 9.375962328335198,
+     "other": 1012231713.6305352,
+     "other_mint": "8r5mco9UCh6Ub8dZQSvbPSmRiD6KRTcCR3ofYQeMKfxF",
+     "created": "2026-03-12T17:03:30Z"
+    },
+    {
+     "address": "ExpAokrHsdxWUU6btUnWH3Nw4GrX3YiuRsybCE8Wk8fr",
+     "name": "USDC / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 976434079.6453,
+     "own": 5.487756422620557,
+     "other": 976434074.1575422,
+     "other_mint": "GcKKF1nKR6gCXUdBjm5Aw8UUaD9R13DRtDtEBfZREZfJ",
+     "created": "2026-03-07T11:38:20Z"
+    },
+    {
+     "address": "8sjV1AqBFvFuADBCQHhotaRq5DFFYSjjg1jMyVWMqXvZ",
+     "name": "USDT / USDC",
+     "dex": "manifest",
+     "tvl": 0.0,
+     "own": 0.0,
+     "other": 0.0,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-04-17T18:01:15Z"
+    },
+    {
+     "address": "GPHRA3MJGT4ERmsq3sgt9Mcf3WVdG81oJia7yuLZ6ixU",
+     "name": "USDT / USDC",
+     "dex": "hadron",
+     "tvl": 12907.1346,
+     "own": 6168.300391141102,
+     "other": 6738.834208855782,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-07-16T12:41:58Z"
+    },
+    {
+     "address": "6QMHKtrN8f6aqDphoFFcbYWAm7m2KwXyfFFRDUiA9bum",
+     "name": "XAUt0 / USDT",
+     "dex": "meteora",
+     "tvl": 158531.6393,
+     "own": 81523.53650889035,
+     "other": 77008.10279111238,
+     "other_mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+     "created": "2026-12-02T13:37:59Z"
+    },
+    {
+     "address": "5kfEHdRZJ8tJn4E6MH5CATVD7s7zVN292rxs7AnPzgyp",
+     "name": "SOL / USDT",
+     "dex": "meteora-dlmm-pro",
+     "tvl": 91501.8372,
+     "own": 17220.788927348978,
+     "other": 74281.04827265113,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-12-01T09:17:40Z"
+    },
+    {
+     "address": "HULPH39ikTov5n4AKVCbrPTG1rStXCcsdvu7Q1QpuayK",
+     "name": "SOL / USDT",
+     "dex": "meteora",
+     "tvl": 91692.1194,
+     "own": 17909.458686159007,
+     "other": 73782.66071384354,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-12-01T09:34:23Z"
+    },
+    {
+     "address": "EVQ5sXPQvqVtiLHhFAYSr2ZEyStD8FpUHfDjqFUVMprj",
+     "name": "SOL / USDT",
+     "dex": "meteora-dlmm-pro",
+     "tvl": 1084.2048,
+     "own": 550.3956593057001,
+     "other": 533.8091406943018,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-12-06T04:10:05Z"
+    },
+    {
+     "address": "7tRxsHPnNEfuErqoSC6eVBmCB6subfiqVuJ9NGWNBanD",
+     "name": "VJRA / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 6551.924,
+     "own": 3873.8742893026006,
+     "other": 2678.049710694701,
+     "other_mint": "6eAecVV5kkahx9RLrMWW2RPuRdWqBJkHePAaX8iQHCya",
+     "created": "2026-07-30T16:22:02Z"
+    },
+    {
+     "address": "HFcQBCMvHhifEX5UPtPFpc5e6K5yz9dgC67fKCNzNupA",
+     "name": "CC / USDT",
+     "dex": "raydium-clmm",
+     "tvl": 87555.7776,
+     "own": 44857.58416768254,
+     "other": 42698.193432315784,
+     "other_mint": "9fQdbtgJDvBXAX9QefbsSXBiEzMsv79ve4Lj7cbJeh2M",
+     "created": "2026-11-29T02:14:30Z"
+    },
+    {
+     "address": "2ZpMe2JCc9hsNDJgV2oGUyVhCuociD3TNEdBcjF8KMbz",
+     "name": "XAUt0 / USDT",
+     "dex": "meteora-dlmm-pro",
+     "tvl": 157552.5892,
+     "own": 82887.10145167979,
+     "other": 74665.48774832067,
+     "other_mint": "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P",
+     "created": "2026-12-02T13:19:59Z"
+    },
+    {
+     "address": "CZ5LCWPhFZPZxsb2756DbbScAEcErzzkm3T5Bj5n4pCi",
+     "name": "ONYC / USDT",
+     "dex": "orca",
+     "tvl": 24323.4376,
+     "own": 16450.594224472654,
+     "other": 7872.84337552641,
+     "other_mint": "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5",
+     "created": "2026-02-13T02:00:04Z"
+    }
+   ]
+  },
+  "8dusxw": {
+   "current_top": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+   "pools": [
+    {
+     "address": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+     "name": "\u054d\u0405\u13a0\u0422 / \u054d\u0405\u13a0\u0422",
+     "dex": "meteora-damm-v2",
+     "tvl": 1120972325.8425,
+     "own": 1.3604535207131132,
+     "other": 1120972324.4820418,
+     "other_mint": "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
+     "created": "2026-11-30T16:46:49Z"
+    },
+    {
+     "address": "5xHphsZXu8eLUtbZgphES21pA1ixViYje7SHMGSN7SXb",
+     "name": "\u054d\u0405\u13a0\u0422 / SOL",
+     "dex": "meteora-damm-v2",
+     "tvl": 835830658.847,
+     "own": 835830657.6389651,
+     "other": 1.2080340229130446,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-12-03T14:59:06Z"
+    },
+    {
+     "address": "A8XJN91vJCSMcEqoNXT5UmiupLV1BSTCQwZi5JAmm6ZF",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora-damm-v2",
+     "tvl": 26.1339,
+     "own": 21.1446495148348,
+     "other": 4.98925048516521,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-11-29T23:18:25Z"
+    },
+    {
+     "address": "83MTNoaJQ23wufWGb5FpydvR9SbWhYD1dzCG1TUqdTET",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora-damm-v2",
+     "tvl": 0.4987,
+     "own": 0.2041428064347261,
+     "other": 0.29455719356527404,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-11-30T05:25:51Z"
+    },
+    {
+     "address": "Gv45fuJQdDFE7Chw1vp8ChoUj34AoxDnp7CGCLfWyce5",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora",
+     "tvl": 81396.8641,
+     "own": 81396.49059162269,
+     "other": 0.3735083801001529,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-12-02T23:46:07Z"
+    },
+    {
+     "address": "B3jBgX9HwxkWAW5TdevgVdGsn2Md2fD19em4BhBEHYzC",
+     "name": "U\u054fD\u03a4 / \u054d\u0405\u13a0\u0422",
+     "dex": "meteora-damm-v2",
+     "tvl": 9065.104,
+     "own": 5117.634247645561,
+     "other": 3947.4697523548525,
+     "other_mint": "AL4TFAJQ1hYwT6GkvEesEVujsva2xgMd4yLLWQNibqoV",
+     "created": "2026-12-03T00:55:40Z"
+    },
+    {
+     "address": "6jfzqNdq79jDgfLS9TGAYAtPurpxDpn2ErGC4UJ16BDp",
+     "name": "\u054d\u0405\u13a0\u0422 / USDT",
+     "dex": "meteora-damm-v2",
+     "tvl": 127.4047,
+     "own": 127.40469108956484,
+     "other": 8.910435446093725e-06,
+     "other_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "created": "2026-11-30T02:58:56Z"
+    },
+    {
+     "address": "BeM5XGab7y13XNoZS3b7qwn6ruu4vNWBbevtnxd7CNfp",
+     "name": "\u054d\u0405\u13a0\u0422 / USDT",
+     "dex": "meteora",
+     "tvl": 2.6025,
+     "own": 2.602458258543158,
+     "other": 4.174145683917752e-05,
+     "other_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "created": "2026-12-02T23:48:14Z"
+    },
+    {
+     "address": "FXDQDgQ5yrKckaC74TK1cYAPT132YPt5JStECuoSzKPw",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora-dbc",
+     "tvl": 0.0,
+     "own": 0.0,
+     "other": 0.0,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-11-29T22:40:20Z"
+    }
+   ]
+  },
+  "6FUsoD": {
+   "current_top": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+   "pools": [
+    {
+     "address": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+     "name": "\u054d\u0405\u13a0\u0422 / \u054d\u0405\u13a0\u0422",
+     "dex": "meteora-damm-v2",
+     "tvl": 1120972325.8425,
+     "own": 1120972324.4820418,
+     "other": 1.3604535207131132,
+     "other_mint": "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv",
+     "created": "2026-11-30T16:46:49Z"
+    },
+    {
+     "address": "F2NxXqpEDWYobqmxLU4LPDs8HjnaVedjSnM7vYDPkhwW",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora-damm-v2",
+     "tvl": 0.5174,
+     "own": 0.22863485466004738,
+     "other": 0.28876514532034087,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-12-03T21:56:38Z"
+    },
+    {
+     "address": "B91yTehTCqRGEWJRhoke2otFxKccPb6hc8KrCoMbo2kF",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora-damm-v2",
+     "tvl": 206218793.398,
+     "own": 206218793.39799485,
+     "other": 5.529367074442556e-06,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-10-24T06:48:26Z"
+    },
+    {
+     "address": "4w4TUKxy4Z1CgboHAV1GMfb13KEC6QWJGXTUZpq6Rqxa",
+     "name": "\u054d\u0405\u13a0\u0422 / USDC",
+     "dex": "meteora-dbc",
+     "tvl": 0.0,
+     "own": 0.0,
+     "other": 0.0,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-10-24T06:33:36Z"
+    }
+   ]
+  },
+  "MONERO2HeA": {
+   "current_top": "HWwd82pM8UbLybbBMfCnBKJNikThREAF8nHTh9Jp9g8c",
+   "pools": [
+    {
+     "address": "HWwd82pM8UbLybbBMfCnBKJNikThREAF8nHTh9Jp9g8c",
+     "name": "MONERO / SOL",
+     "dex": "raydium-clmm",
+     "tvl": 1980745347.4473,
+     "own": 1980558012.9912696,
+     "other": 187334.45602776247,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-12-05T21:51:01Z"
+    }
+   ]
+  },
+  "JUP": {
+   "current_top": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+   "pools": [
+    {
+     "address": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+     "name": "JUP / SOL",
+     "dex": "meteora",
+     "tvl": 1418659.5876,
+     "own": 774795.4281656084,
+     "other": 643864.1594343912,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
+     "name": "JUP / SOL",
+     "dex": "orca",
+     "tvl": 431023.3939,
+     "own": 228015.6472277901,
+     "other": 203007.74667220892,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:03Z"
+    },
+    {
+     "address": "HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
+     "name": "JUP / USDC",
+     "dex": "meteora",
+     "tvl": 181060.0813,
+     "own": 128827.46459982911,
+     "other": 52232.61670016856,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-05-27T22:12:00Z"
+    },
+    {
+     "address": "2QrWsSWrGvoAqkDC5XSGqjS752RWLaopqAaGrbugSxBL",
+     "name": "JUP / JitoSOL",
+     "dex": "meteora",
+     "tvl": 308781.5004,
+     "own": 161426.87585984677,
+     "other": 147354.62454015054,
+     "other_mint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
+     "name": "JUP / SOL",
+     "dex": "meteora",
+     "tvl": 168311.3636,
+     "own": 71073.7515767,
+     "other": 97237.61202329675,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-04-24T11:12:00Z"
+    },
+    {
+     "address": "EZVkeboWeXygtq8LMyENHyXdF5wpYrtExRNH9UwB1qYw",
+     "name": "JUP / SOL 0.05%",
+     "dex": "raydium-clmm",
+     "tvl": 40048.2706,
+     "own": 22150.63145579359,
+     "other": 17897.63914420819,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-02-08T02:04:35Z"
+    },
+    {
+     "address": "6cDtJkcJKFEsGDhptmgvy3XtbwyRqnW3GoGcmnwVzJ7U",
+     "name": "JUP / bSOL",
+     "dex": "meteora",
+     "tvl": 163222.052,
+     "own": 84942.21112292926,
+     "other": 78279.84087707217,
+     "other_mint": "bSo13r4TkiE4KumL71LsHTPpL2euBYLFx6h9HP3piy1",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "4Ui9QdDNuUaAGqCPcDSp191QrixLzQiLxJ1Gnqvz3szP",
+     "name": "JUP / USDC",
+     "dex": "orca",
+     "tvl": 33963.3409,
+     "own": 27341.393615959092,
+     "other": 6621.947284043087,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:00:03Z"
+    },
+    {
+     "address": "3xNGdc58axYtrJ64STQz5TrdQWVtWHLR888iRBbWZnEe",
+     "name": "MET / JUP",
+     "dex": "meteora",
+     "tvl": 114951.7072,
+     "own": 37212.90291425281,
+     "other": 77738.8042857483,
+     "other_mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+     "created": "2025-10-25T12:43:00Z"
+    },
+    {
+     "address": "Eio6hAieGTAmKgfvbEfbnXke6o5kfEd74tqHm2Z9SFjf",
+     "name": "JUP / SOL",
+     "dex": "meteora",
+     "tvl": 16476.1467,
+     "own": 6168.326807847721,
+     "other": 10307.819892151214,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:03Z"
+    },
+    {
+     "address": "EoFtFBgdBXzKeqZc5dtYGvnKicWEvfEZGTZQM9eFTJ6b",
+     "name": "MET / JUP",
+     "dex": "meteora",
+     "tvl": 30842.2644,
+     "own": 19701.942913070565,
+     "other": 11140.321486928678,
+     "other_mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+     "created": "2025-10-28T04:02:00Z"
+    },
+    {
+     "address": "9ZpFyuMaHjSbM8feuarrWf4VZN2gmLxtwEc3e471n1KN",
+     "name": "JUP / RAY 0.25%",
+     "dex": "raydium-clmm",
+     "tvl": 14012.2668,
+     "own": 6675.129169850447,
+     "other": 7337.1376301518185,
+     "other_mint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+     "created": "2024-02-23T20:00:01Z"
+    },
+    {
+     "address": "AUgbdzNob9S8MiVHm4Qruqz3VsZGoqtMZnSzv45juDbL",
+     "name": "JUP / USDC",
+     "dex": "meteora",
+     "tvl": 79134.9537,
+     "own": 62082.65682804551,
+     "other": 17052.296871951232,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "7qt1qBnQ5CNNpMH1no6jYAzuyazP5QWXsUZB7dot5kga",
+     "name": "JUP / SOL",
+     "dex": "meteora",
+     "tvl": 9742.5513,
+     "own": 8092.5741635227305,
+     "other": 1649.977136479995,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:01:12Z"
+    },
+    {
+     "address": "6sT1fW2omQZxvUVnfrqSULdrauZ7tGDgdBcZcZF3Fu73",
+     "name": "USDC / JUP",
+     "dex": "meteora",
+     "tvl": 7957.2108,
+     "own": 6093.839835951763,
+     "other": 1863.370964049892,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-07-06T18:03:51Z"
+    },
+    {
+     "address": "BdFK8v9bVSe9pSXSdGZfL4pzjRpeSyfrkePGiM1cZEdt",
+     "name": "JUPCAT / JUP",
+     "dex": "raydium",
+     "tvl": 25595.858,
+     "own": 12797.928999998589,
+     "other": 12797.928999998538,
+     "other_mint": "AaEhFTX4naHSWSXz9TVe5QgLbtSLT8ZqYJGZzDDcoroh",
+     "created": "2026-09-06T10:16:53Z"
+    },
+    {
+     "address": "Hk25q7zys179Awoyaa15DVT8DmLECwyha1F8Drp3r9Bj",
+     "name": "MET / JUP",
+     "dex": "meteora",
+     "tvl": 16137.4254,
+     "own": 4405.750248427222,
+     "other": 11731.675151574465,
+     "other_mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
+     "created": "2025-10-22T20:18:34Z"
+    },
+    {
+     "address": "HHMcXebyUakhxnZavV9LBspv8SgsphoEbfhCjz8xPGe1",
+     "name": "JUP / USDC",
+     "dex": "meteora",
+     "tvl": 20837.7453,
+     "own": 16171.060613543386,
+     "other": 4666.684686457248,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "3v2am7LrJD3Vc3XN6b6gH8whQqXbR3u2La3N4BdCzxu3",
+     "name": "JUP / PYTH 1%",
+     "dex": "raydium-clmm",
+     "tvl": 30577.8215,
+     "own": 1618.9723145981663,
+     "other": 28958.849185400893,
+     "other_mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
+     "created": "2024-02-08T02:04:35Z"
+    },
+    {
+     "address": "BhQEFZCRnWKQ21LEt4DUby7fKynfmLVJcNjfHNqjEF61",
+     "name": "JUP / USDC",
+     "dex": "meteora",
+     "tvl": 12708.8568,
+     "own": 12472.397169957469,
+     "other": 236.4596300438429,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-05-21T15:22:00Z"
+    },
+    {
+     "address": "HytGMpgATNyqF2pH1rvZ3JsK3EFneSSb66cTPRLs1va5",
+     "name": "MM / JUP",
+     "dex": "meteora",
+     "tvl": 1587.1127,
+     "own": 1079.4999430266607,
+     "other": 507.612756972703,
+     "other_mint": "Ax8PSfCXxmxb8C8kYTzN5CPpTe6PyeZfFf8rrXNCjupx",
+     "created": "2026-06-06T23:48:18Z"
+    },
+    {
+     "address": "Ap2PQRQS88iZWwCbg1z1PSdoF26WKGR4Ep49W8GiLnqy",
+     "name": "SOL / JUP",
+     "dex": "meteora",
+     "tvl": 1953.9801,
+     "own": 1033.1525907344958,
+     "other": 920.8276770508487,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-07-15T18:41:01Z"
+    },
+    {
+     "address": "HQ9qdjarsttksTJhooX9RV9GbiHRCZMsH2kJECQBPX9L",
+     "name": "PEAK / JUP",
+     "dex": "meteora-dbc",
+     "tvl": 1085.1888,
+     "own": 5.992048416771474,
+     "other": 1079.1967515840277,
+     "other_mint": "58xkVR1tvSK3cPiRwSQqdLSCiR8zafkNpnpgmE7Ajupx",
+     "created": "2026-12-08T17:34:02Z"
+    },
+    {
+     "address": "4h9SaY7YMVtKfTewpGFq8StWJgGdRN3gVD7XmAGCSbki",
+     "name": "JUP / SOL",
+     "dex": "orca",
+     "tvl": 452.8746,
+     "own": 125.66538217934632,
+     "other": 327.2092178228649,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2025-06-05T20:11:06Z"
+    },
+    {
+     "address": "GaRZqVJCpRMsM12ZTaP13zpaY6npHw2SeruZRWY2GGfn",
+     "name": "JUP / USDC",
+     "dex": "orca",
+     "tvl": 1787.4923,
+     "own": 1380.6943748503443,
+     "other": 406.79792515215314,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T00:04:27Z"
+    },
+    {
+     "address": "8ZBbyDGErfqvY65fRZnm6dtQBe3REuAPqzRN7819fzeW",
+     "name": "JUP / SOL",
+     "dex": "meteora",
+     "tvl": 5800.1258,
+     "own": 4790.1215161606915,
+     "other": 1010.0042838415886,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "DkVN7RKTNjSSER5oyurf3vddQU2ZneSCYwXvpErvTCFA",
+     "name": "JUP / SOL",
+     "dex": "orca",
+     "tvl": 507.1707,
+     "own": 429.6317381707794,
+     "other": 77.53896182947209,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-01-31T16:23:03Z"
+    },
+    {
+     "address": "HrLmpzp8Nu5wkn9SGZYSS9Ms6deTvMgGc6BETp4161ZX",
+     "name": "JUP / USDC",
+     "dex": "orca",
+     "tvl": 10970.5425,
+     "own": 8324.342392114786,
+     "other": 2646.2001078854682,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-01-30T07:13:03Z"
+    },
+    {
+     "address": "EgcgMpmGnGvU3Wa8T6gvmEN6pfSXXSxPTbYNEHVh8cZk",
+     "name": "JUP / SOL",
+     "dex": "orca",
+     "tvl": 8166.7546,
+     "own": 6417.374110379542,
+     "other": 1749.3804896223094,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-01-29T09:33:03Z"
+    },
+    {
+     "address": "HyhMt7jPKJ1LLXQTm5wjf5f4kWqAeTeKQZvMq8TtZnPV",
+     "name": "JUP / USDC",
+     "dex": "meteora",
+     "tvl": 10287.8495,
+     "own": 7659.155289371935,
+     "other": 2628.69421063006,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-03-19T03:11:43Z"
+    }
+   ]
+  },
+  "BONK": {
+   "current_top": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+   "pools": [
+    {
+     "address": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+     "name": "Bonk / SOL",
+     "dex": "orca",
+     "tvl": 190040.9146,
+     "own": 131580.17065643865,
+     "other": 58427.72662855061,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2026-05-01T00:00:04Z"
+    },
+    {
+     "address": "31p1hptjhFo6ZD8oBqkfutNXQKGGPyi7YcEAfsyKW777",
+     "name": "Bonk / USDC",
+     "dex": "meteora",
+     "tvl": 187545.7958,
+     "own": 119541.77283223631,
+     "other": 68004.02296776103,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-05-01T01:08:20Z"
+    },
+    {
+     "address": "AtcGozT6i1GR3wJAjVwRwmt7qbHqZrBUqKs2DcMAKoVe",
+     "name": "Bonk / SOL",
+     "dex": "meteora",
+     "tvl": 31434.8783,
+     "own": 21742.454451559304,
+     "other": 9692.423848438637,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "3ne4mWqdYuNiYrYZC9TrA3FcfuFdErghH97vNPbjicr1",
+     "name": "Bonk / SOL",
+     "dex": "orca",
+     "tvl": 49052.9459,
+     "own": 30468.63615089639,
+     "other": 18584.309749103926,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2023-07-05T14:33:04Z"
+    },
+    {
+     "address": "GtKKKs3yaPdHbQd2aZS4SfWhy8zQ988BJGnKNndLxYsN",
+     "name": "Bonk / SOL 0.25%",
+     "dex": "raydium-clmm",
+     "tvl": 19675.1433,
+     "own": 11466.101364060802,
+     "other": 8209.041935939209,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-02-08T02:04:35Z"
+    },
+    {
+     "address": "BqnpCdDLPV2pFdAaLnVidmn3G93RP2p5oRdGEY2sJGez",
+     "name": "Bonk / SOL",
+     "dex": "orca",
+     "tvl": 83001.6992,
+     "own": 34469.68061877911,
+     "other": 48532.01858122061,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2023-07-05T14:39:01Z"
+    },
+    {
+     "address": "8syMG8MuCqUMm88xZbrdS6jpRe6SpgZ954cXgcTqeWWg",
+     "name": "Goji / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 2104.458,
+     "own": 30.302949419350306,
+     "other": 2074.155050578756,
+     "other_mint": "ERBhK4RmwNB5KeVwYaP52aadi6zWr6AVtejR9hrRbonk",
+     "created": "2026-12-08T18:14:06Z"
+    },
+    {
+     "address": "8QaXeHBrShJTdtN1rWCccBxpSVvKksQ2PCu5nufb2zbk",
+     "name": "Bonk / USDC",
+     "dex": "orca",
+     "tvl": 30382.5906,
+     "own": 17927.228001645526,
+     "other": 12455.362598354455,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2023-07-05T14:33:05Z"
+    },
+    {
+     "address": "G7mw1d83ismcQJKkzt62Ug4noXCjVhu3eV7U5EMgge6Z",
+     "name": "Bonk / USDC",
+     "dex": "raydium",
+     "tvl": 19314.5363,
+     "own": 9651.53521336723,
+     "other": 9663.001086635071,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2023-01-05T08:16:55Z"
+    },
+    {
+     "address": "HVNwzt7Pxfu76KHCMQPTLuTCLTm6WnQ1esLv4eizseSv",
+     "name": "Bonk / SOL",
+     "dex": "raydium",
+     "tvl": 11191.0028,
+     "own": 5591.5837111401515,
+     "other": 5599.418782588003,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2023-01-05T08:27:43Z"
+    },
+    {
+     "address": "7eexH14UjhNxJe6zTT3f1Vb1E8iACsBMVaWheDEmxdT2",
+     "name": "Bonk / SOL",
+     "dex": "meteora",
+     "tvl": 5020.8601,
+     "own": 1823.3225536371017,
+     "other": 3197.53754636255,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-03-19T03:11:43Z"
+    },
+    {
+     "address": "DXcHnSiSUkcM1wyUv4PgohHBc8xtUHhqEu3fwYrU7ri9",
+     "name": "Porsche / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 1714.8537,
+     "own": 9.347332111293085,
+     "other": 1705.5063678887032,
+     "other_mint": "2iEcmuV1DS7WDA4QxAruxnCcLrCMVZJW5byUfKpHz9f2",
+     "created": "2026-12-08T17:00:08Z"
+    },
+    {
+     "address": "278P6iwdEeX5tUFMGxmi2tii3EAho4iHzfiroKLKCQKj",
+     "name": "Bonk / SOL",
+     "dex": "meteora",
+     "tvl": 12880.8569,
+     "own": 6820.055073156043,
+     "other": 6060.801826846049,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-03-20T03:23:17Z"
+    },
+    {
+     "address": "2Sra9Xw28W25LecbFhHzV4nP2BoWx7G1mqyMJPnJHFF5",
+     "name": "BOP / Bonk",
+     "dex": "raydium",
+     "tvl": 11895.0137,
+     "own": 5969.412316741808,
+     "other": 5969.412316741813,
+     "other_mint": "527PdUTGwcFxVEMXt8tyRJA1nYbVedgSiSfh4s2LWTWz",
+     "created": "2026-09-22T05:28:12Z"
+    },
+    {
+     "address": "2PFjDQu21irkA9jhLKJ1LL7uxNXF3Kr2KRDFeN9BR3CD",
+     "name": "KNOT / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 1852.4073,
+     "own": 139.77329521943315,
+     "other": 1712.6340047805666,
+     "other_mint": "HWRi5v8YcJq6uKHDHVH8TYjSkVHdKJZczEq4hxVnbonk",
+     "created": "2026-12-08T17:26:57Z"
+    },
+    {
+     "address": "6oFWm7KPLfxnwMb3z5xwBoXNSPP3JJyirAPqPSiVcnsp",
+     "name": "Bonk / SOL",
+     "dex": "meteora",
+     "tvl": 3908.2394,
+     "own": 3550.828179292608,
+     "other": 357.4112207096975,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-05-10T09:34:00Z"
+    },
+    {
+     "address": "2ZfS5ci8BgYQrGHPm9iBGZS12A9dVs1vFwtyStp1qz8W",
+     "name": "RISK / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 2311.391,
+     "own": 4.463252538269564,
+     "other": 2306.9277474590094,
+     "other_mint": "ERF7FBFMzWgFT7esJ411y5uHJ3sAZX86PCkgGn9Dbonk",
+     "created": "2026-12-09T16:28:29Z"
+    },
+    {
+     "address": "8ENvb8LhhKA76o1Nac9b79iEKd7EX75G8Zom3AkZaXZj",
+     "name": "C\u00e3o / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 1748.3095,
+     "own": 4.80456946768315,
+     "other": 1743.504930531048,
+     "other_mint": "GkYzTUzjjQSBhXPH8uaC8K39ixCWzUS8EHxs8SiSfztb",
+     "created": "2026-12-08T17:28:38Z"
+    },
+    {
+     "address": "AL5kXiPiTvXycZkanqN2bUtEX7s8M7NVB7aYh8Eg9cDH",
+     "name": "Goji / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 2097.0968,
+     "own": 2.970086130315976,
+     "other": 2094.126713866821,
+     "other_mint": "BwKYsrRB2LCdYkCCqADHUo3jkYYQfhpQUuzMhG15bonk",
+     "created": "2026-12-08T17:28:52Z"
+    },
+    {
+     "address": "GNip8T3fq7MtdC5sFQvaKVHb2cRUWFGarqzYeyCKkUpd",
+     "name": "Goji / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 2324.4315,
+     "own": 2.337090593598695,
+     "other": 2322.094409405518,
+     "other_mint": "6xpgsJrxXQgtg6JXQaHHurPoYBMAeHwmnqCJAmoUbonk",
+     "created": "2026-12-08T17:28:48Z"
+    },
+    {
+     "address": "DQTHRJjrEjh3y3dXMCZAqGukQycAGDzx7aCwGojpMoVi",
+     "name": "Goji / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 1137.4779,
+     "own": 3.6656018053091897,
+     "other": 1133.8122981962733,
+     "other_mint": "Hay8orPorPK2f4FupXKVQdn62REJKQkXspFx2LSt4Yra",
+     "created": "2026-12-08T18:14:16Z"
+    },
+    {
+     "address": "8pkwq1NGYGWyuRv9tDsedN2ypPdahkJjeZSBFWPCXF7b",
+     "name": "OLIVE / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 2169.3795,
+     "own": 2.4694199977472713,
+     "other": 2166.910080003125,
+     "other_mint": "DMkJYWsxUmrqTipDSHvBz36R7cdtrR62Pz6XUZJBbonk",
+     "created": "2026-12-08T18:07:26Z"
+    },
+    {
+     "address": "DGex5A1dUMcoSLpQWiQCrkzQNYhNJxVuYVgvTsbkvAb3",
+     "name": "Goji / Bonk",
+     "dex": "letsbonk-fun",
+     "tvl": 2092.8798,
+     "own": 2.1861517927279257,
+     "other": 2090.6936482059914,
+     "other_mint": "DbcLvnskNqvLCnCBEs8GFndiigArXiuQZTAqyDitbonk",
+     "created": "2026-12-08T17:54:52Z"
+    },
+    {
+     "address": "4GCZjhhiXsT558eRfgbR52njPRp4zdbDT8pxPQw2Vwgs",
+     "name": "Bonk / USDC",
+     "dex": "saros-amm",
+     "tvl": 538.4033,
+     "own": 268.9705926999122,
+     "other": 269.4327072982605,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2025-05-13T09:03:40Z"
+    },
+    {
+     "address": "3UwfrdLTpAjxTRni1boc5HUWe6hzc4HgE5yLdvEp2Noc",
+     "name": "Bonk / USDC",
+     "dex": "raydium-clmm",
+     "tvl": 1936.4753,
+     "own": 1638.4453533453654,
+     "other": 298.02994665361103,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2026-04-01T09:46:49Z"
+    },
+    {
+     "address": "N4xy6PT672fPyA969nQy7jTQ17AsMZ1jrbgm8ZvRKYK",
+     "name": "Bonk / USDC",
+     "dex": "meteora",
+     "tvl": 6046.9107,
+     "own": 3252.464162476021,
+     "other": 2794.4465375232376,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-03-20T03:23:17Z"
+    },
+    {
+     "address": "56Ekyu6uBpTna3LR2qkjHjNbDNkCLWK2Lt3uWh7J2R8Z",
+     "name": "Bonk / $WIF",
+     "dex": "orca",
+     "tvl": 1587.6724,
+     "own": 851.5967853364881,
+     "other": 736.0756146650796,
+     "other_mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+     "created": "2026-05-01T00:45:07Z"
+    },
+    {
+     "address": "6hRYPD37NiGyXhndK1KHi2iAikNYr8qXQCDTRAgq6gdX",
+     "name": "Bonk / USDC",
+     "dex": "orca",
+     "tvl": 14.9613,
+     "own": 6.695759880293264,
+     "other": 8.265540121353059,
+     "other_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "created": "2024-06-23T02:28:00Z"
+    },
+    {
+     "address": "4VG8VFNo3EXiTA75mhh48qv55S6m3VA2uTQCzEt8kczb",
+     "name": "Bonk / SOL",
+     "dex": "orca",
+     "tvl": 49.8894,
+     "own": 25.030797120277285,
+     "other": 24.858602880222172,
+     "other_mint": "So11111111111111111111111111111111111111112",
+     "created": "2024-03-18T00:36:00Z"
+    },
+    {
+     "address": "3CYoy8LsiHpvLoMchTkX1HMita9ng5vR2maRoQbeYgsW",
+     "name": "PUMP / Bonk",
+     "dex": "raydium-clmm",
+     "tvl": 14.5843,
+     "own": 7.222109624447969,
+     "other": 7.362190378286659,
+     "other_mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+     "created": "2025-08-01T21:42:23Z"
+    }
+   ]
+  }
+ }
+}

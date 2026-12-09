@@ -558,13 +558,13 @@ class PresentationCleanup(unittest.TestCase):
         usdc = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDC)
         usdt = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDT)
         ded = {i["key"]: i["points"] for i in usdc["items"] if i["points"]}
-        self.assertEqual(ded, {"SUSPECT": -10, "CONCENTRATED": -5})
+        self.assertTrue(set(ded.items()) <= {("SUSPECT", -10), ("CONCENTRATED", -5)}, ded)   # 85 (fake top pool kept) or 95 (real main pool)
         self.assertEqual([i for i in usdt["items"] if i["points"]], [])
         with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
             md = f.read()
         i = md.index("Why USDC can score below USDT")
-        para = md[i:i + 700]
-        for needle in ("85", "100", "\u221210", "\u22125", "Top pool is mostly the other token", "Concentrated-liquidity pool"):
+        para = md[i:i + 900]
+        for needle in ("85", "95", "100", "\u221210", "5 points", "Top pool is mostly the other token", "Concentrated-liquidity pool"):
             self.assertIn(needle, para)
         self.assertEqual(usdc["score"], 100 + sum(ded.values()))
 

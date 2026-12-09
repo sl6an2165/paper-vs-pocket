@@ -68,7 +68,7 @@ git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
-make test        # 99 Python unit tests + synthetic test mode (cd worker && npm test: 16 more)
+make test        # 129 Python unit tests + synthetic test mode (cd worker && npm test: 16 more)
 ```
 
 For live data you need your own free CoinGecko Demo key ([get one here](https://www.coingecko.com/en/api/pricing)). Put it in your shell, not in a file:
@@ -84,7 +84,7 @@ make blink                                  # local read-only Solana Action on h
 
 Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`python` instead of `python3`).
 
-**Budget.** A full live run uses about 15 CoinGecko calls, and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
+**Budget.** A full live run uses about 15 CoinGecko calls (plus 3 for each token whose top pool looks fake and gets its main pool re-checked, at most 5 tokens, so at most 15 more; the 9 Dec data needed 6), and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
 
 **Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
 
@@ -97,6 +97,7 @@ CoinGecko data is the core of every number on the page.
 | `GET /onchain/networks/solana/pools?sort=h24_volume_usd_desc&page=1..10` | discover the most-traded Solana tokens (pools under $1k TVL are skipped as wash-trading noise) |
 | `GET /onchain/networks/solana/trending_pools` | add trending tokens |
 | `GET /onchain/networks/solana/tokens/multi/{up to 30 mints}?include=top_pools&include_composition=true` | FDV, market cap, price, decimals, `total_reserve_in_usd` (token-side liquidity across all pools), launchpad status, and the main pool's two sides. Also used to price every wallet holding |
+| `GET /onchain/networks/solana/tokens/{mint}/pools` (sorted by 24h volume, and unsorted) and `GET /onchain/networks/solana/pools/multi/{up to 30 addresses}?include_composition=true` | only for a token whose top pool looks fake (the SUSPECT TOP POOL test): find the pool holding the most real SOL, USDC or USDT, 3 calls per token, at most 5 tokens per run |
 | `GET /coins/list?include_platform=true` (cached 7 days) | canonical Solana mints for USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP and PUMP, plus which mints CoinGecko lists at all |
 | `GET /onchain/search/pools?query=USDT|USDC&network=solana` | find same-ticker tokens outside the top pools for the lookalike alert |
 | `GET /onchain/networks/solana/tokens/{mint}/info` (cached 12 h) | holder count and top-10 holder share, used for the concentration red flag when the public RPC rate-limits |
@@ -123,6 +124,7 @@ wallet.py         Solana RPC reader + paper-vs-pocket scoring
 lookalike.py      Unicode skeletons + canonical-mint classification
 page.py           the self-contained public page (no external scripts or fonts)
 trust.py          on-chain red flags: mint/freeze authority, holder concentration, Pyth feed check
+mainpool.py       picks the main pool by real liquidity when CoinGecko's top pool looks fake (3 extra calls per such token)
 trustmeter.py     liquidity trust meter: the one rule table and scoring function (JS twin: worker/src/trustmeter.js)
 worker/           live Cloudflare Worker: keyless CoinGecko proxy, read-only RPC relay, Blink (DEPLOY.md)
 blink/server.py   read-only Solana Action
