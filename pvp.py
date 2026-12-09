@@ -740,9 +740,9 @@ __TRUSTRULES__
 <li>Reserves and FDV can be manipulated or stale; token supply data can be wrong.</li>
 <li>Flag thresholds (gap above __GAP__x, 10k loss above __LOSS__%, pool TVL under $__THIN__, liquidity down more than __DROP__% since the last snapshot) are arbitrary starting points chosen by the author, not industry standards.</li>
 </ul>
-<p><b>Outside lists (information only).</b> Next to a token the page can show chips from other public lists: CoinGecko's Solana coin list ("Not on CoinGecko's coin list"), Jupiter's Token API ("Jupiter: verified", "Not on Jupiter verified list", "Jupiter: audit flags it suspicious") and RugCheck's summary ("RugCheck: good, warning or danger", from its own risk score: under 1,000 good, 1,000 to 5,000 warning, over 5,000 danger). They are shown as the source reports them and <b>never change a score</b>. Jupiter is read in one batched request and RugCheck for at most 20 tokens per run, both cached 6 hours; if a source is down its chips are simply missing. Being on or off a list says little by itself: new real tokens are often unlisted.</p>
-<p><b>Community reports.</b> The page has a "Report a fake" link to a GitHub issue form (mint, the token it imitates, reason, links). Nothing submitted appears on the page. Sultan reads each report and, if he approves it, adds it by hand to <code>community_reports.json</code>; only entries in that file produce a "Community-reported (reviewed)" chip. That label means <b>reported and reviewed</b>, not "proven scam": it can be wrong and can be removed.</p>
-<p><b>Best pair and the slippage meter (separate tab, information only).</b> For the largest Solana tokens by 24h volume (plus SOL) the tab lists each token's pools grouped by what it is paired with (USDC, USDT, SOL, other) and estimates the percent lost selling a size you pick: size ÷ (token side + size), the same constant-product estimate as above, where the token side is half the pool's value (or the reported token side when the pool's composition was checked and it is smaller). It ignores fees and MEV and concentrated-liquidity pools can differ. Bands: under 1% Low, 1 to 3% Moderate, 3 to 10% High, 10% or more Very high. The tab also shows the size as a share of the pool's 24h volume. <b>Best pair</b> = the pool with the lowest estimate at the chosen size among pools paired with USDC, USDT or SOL that carry no suspect-pool, lookalike-partner, unknown-partner or no-trading flag and are priced within __FAR__% of the median (a sale into any other token returns that token and needs a second swap). <b>Price out of line</b> = a pool of at least $__MINCMP__ whose price differs by more than __OOL__% from the liquidity-weighted median price of the token's pools (a reason to look closer: it can be a thin pool, a stale price or a fake pool). The optional Jupiter line is a real routed quote from Jupiter's Metis router at the time shown (nothing is swapped), compared with CoinGecko's price; it includes fees, the pool estimate does not. This tab does not change any score. It is built by a separate, capped run (one CoinGecko call per token plus up to four checks) and not by the daily run.</p>
+<p><b>Outside lists (information only).</b> Each token card has one line, "Outside lists: &hellip;", that opens to chips from other public lists: CoinGecko's Solana coin list ("Not on CoinGecko's coin list") and Jupiter's Token API ("Jupiter: verified", "Not on Jupiter verified list", "Jupiter: audit flags it suspicious", shown only when Jupiter's data really says so; a token with no audit data gets no such chip). They are shown as the source reports them and <b>never change a score</b>. Jupiter is read in one batched request, cached 6 hours, and credited ("Powered by Jupiter"); if it is down its chips are simply missing. Being on or off a list says little by itself: new real tokens are often unlisted.</p>
+<p><b>Community reports.</b> The page has a "Report a fake" link to a GitHub issue form (mint, the token it imitates, what you saw, links). Report tokens, not people. Nothing submitted appears on the page. Each report is reviewed by hand and, if approved, added to <code>community_reports.json</code>; only entries in that file produce a "Community-reported (reviewed)" chip, which links the public issue and never repeats the reporter's words. That label means <b>reported and reviewed</b>, not "proven scam": it can be wrong and can be removed. A "Dispute or remove a label" link in the footer opens a form for that.</p>
+<p><b>Best pair (separate tab, information only).</b> For the largest Solana tokens by 24h volume (plus SOL, one entry per ticker) the tab lists each token's pools grouped by what it is paired with (USDC, USDT, SOL, other) and estimates the percent lost <b>if the size you pick were sold into that one pool</b>. The pool's fee comes first, then the price move your sale causes, worked out from how much of this token the pool holds (half the pool's value, or the reported amount when the split was checked and it is smaller). The fee is read from the pool's name when it shows a fee tier; otherwise <b>0.25% is assumed</b> and the card says so. Network fees and MEV are ignored and concentrated-liquidity pools can differ. Bands: under 1% Low, 1 to 3% Moderate, 3 to 10% High, 10% or more Very high. The tab also shows the size as a share of the pool's 24h volume, and warns when a pool's 24h volume is more than 100 times its value (wash trading or very fast turnover: the volume figure is unreliable). <b>Cheapest pool</b> = the lowest estimate at the chosen size among pools paired with USDC, USDT or SOL that carry no suspect-pool, lookalike-partner, unknown-partner or no-trading flag and are priced within __FAR__% of the median (a sale into any other token returns that token and needs a second swap). <b>Price out of line</b> = a pool of at least $__MINCMP__ whose price differs by more than __OOL__% from the liquidity-weighted median price of the token's pools (a reason to look closer: it can be a thin pool, a stale price or a fake pool). The Jupiter box is a real routed quote from Jupiter's Metis router at the time shown (nothing is swapped), compared with Jupiter's own small $100 quote, not with CoinGecko's price; it is kept apart from the single-pool estimates. This tab does not change any score. It is built by a separate, capped manual run, not the daily run, so it shows when its snapshot was read, is marked old after 48 hours and hidden after 7 days.</p>
 <p>This page describes data. It is not advice and does not tell anyone to buy, sell or hold anything.</p>
 """.replace("__FAR__", "10").replace("__MINCMP__", "10,000").replace("__OOL__", "2").replace("__CAP__", str(trustmeter.LOOKALIKE_CAP)).replace("__UNCHK__", str(trustmeter.UNCHECKED_CAP)).replace("__YOUNG__", str(trustmeter.YOUNG_POOL_DAYS)).replace("__THINUSD__", "{:,}".format(trustmeter.THIN_POOL_USD)).replace("__MCAP__", "{:,}".format(trustmeter.OTHER_SIDE_MIN_MCAP_USD)).replace("__TICKERS__", "USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP, PUMP").replace("__TRUSTRULES__", trustmeter.rules_html())
 
@@ -1393,10 +1393,10 @@ def main(argv=None):
     ap.add_argument("--trust-online", action="store_true", help=argparse.SUPPRESS)  # demo: record trust signals into fixtures
     ap.add_argument("--proxy-url", default=os.environ.get("PVP_PROXY_URL", ""),
                     help="URL of the deployed keyless proxy (worker/); the page then checks any wallet with no key")
-    ap.add_argument("--no-outside", action="store_true", help="skip the outside lists (Jupiter and RugCheck chips); CoinGecko-list and community chips stay")
+    ap.add_argument("--no-outside", action="store_true", help="skip the outside lists (Jupiter chips); CoinGecko-list and community chips stay")
     ap.add_argument("--reports", default=os.path.join(HERE, "community_reports.json"), help="hand-curated community_reports.json")
     ap.add_argument("--pairs", action="store_true", help="live: also build the Best pair tab (own CoinGecko cap, see --pairs-max-calls)")
-    ap.add_argument("--pairs-max-calls", type=int, default=25, help="CoinGecko call cap for the Best pair run alone (default 25 = 21 pool lists + 2 checks + 2 spare)")
+    ap.add_argument("--pairs-max-calls", type=int, default=25, help="CoinGecko call cap for the Best pair run alone (default 25: up to 20 pool lists + up to 4 checks = 24, 1 spare)")
     ap.add_argument("--pairs-tokens", type=int, default=20, help="tokens in the Best pair tab (by 24h volume, plus SOL)")
     ap.add_argument("--no-pairs-jupiter", action="store_true", help="skip the Jupiter (Metis) routed-quote comparison in the Best pair tab")
     ap.add_argument("--pairs-fixture", default=os.path.join(HERE, "fixtures", "pairs", "pairs.json"), help="demo: recorded Best pair payload")
@@ -1513,11 +1513,13 @@ def main(argv=None):
     mcaps = other_side_mcaps(api, other_mints, listed_mints, scored_rows)
     mark_other_side_real(scored_rows, looks, real_other_side_mints(listed_mints, mcaps), have_list=bool(listed_mints))
     outside_lists, outside_meta = outside_mod.build(
-        rows, looks, listed=set(listed_mints), trust_keys=list(trust_res), reports_path=args.reports,
+        rows, looks, listed=set(listed_mints), reports_path=args.reports,
         cache_dir=(os.path.join(HERE, "fixtures", "outside") if modename == "demo" else os.path.join(args.cache_dir, "outside")),
         offline=(modename == "demo"), enabled=(modename != "test" and not args.no_outside))
     meta_extra["outside"] = outside_meta
     pairs_data = None
+    site_dir = args.site if args.site is not None else os.path.join(HERE, "docs")
+    pairs_store = os.path.join(site_dir, "pairs.json") if site_dir else None
     if modename == "demo" and os.path.exists(args.pairs_fixture):
         with open(args.pairs_fixture, encoding="utf-8") as f:
             pairs_data = json.load(f)
@@ -1525,13 +1527,27 @@ def main(argv=None):
         import pairs as pairs_mod       # imported here: pairs.py imports pvp
         papi = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=args.pairs_max_calls,
                        monthly_cap=args.monthly_cap, refresh=False)
-        pairs_data = pairs_mod.run(papi, rows, looks, tokens,
-                                   listed=set(listed_mints), top=args.pairs_tokens, jupiter=not args.no_pairs_jupiter,
-                                   cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"))
+        pairs_data = pairs_mod.run(papi, rows, looks, tokens, listed=set(listed_mints), top=args.pairs_tokens,
+                                   jupiter=not args.no_pairs_jupiter, cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"))
         if pairs_data:
             os.makedirs(args.out, exist_ok=True)
             with open(os.path.join(args.out, "pairs.json"), "w", encoding="utf-8") as f:
                 json.dump(pairs_data, f, indent=1)
+    if modename == "live" and pairs_data is None and pairs_store:
+        # the daily run does not build the tab; it carries the last `make live-pairs` snapshot forward with its own timestamp, and the page
+        # marks it stale (older than PAIRS_STALE_HOURS) or hides it (older than PAIRS_HIDE_DAYS)
+        try:
+            with open(pairs_store, encoding="utf-8") as f:
+                pairs_data = json.load(f)
+        except (OSError, ValueError):
+            pairs_data = None
+    if modename == "live" and pairs_data and pairs_store:
+        try:
+            os.makedirs(os.path.dirname(pairs_store), exist_ok=True)
+            with open(pairs_store, "w", encoding="utf-8") as f:
+                json.dump(pairs_data, f, indent=1)
+        except OSError:
+            pass
     days = sorted({p["date"] for ser in history.values() for p in ser})
     method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))

@@ -1,7 +1,11 @@
-/* Slippage maths for the Best pair tab. The Python twin is pairs.py (slippage, band, share_of_volume, best_pool); tests/test_pairs.py
-   runs both on the same inputs. Estimated percent lost selling `trade` USD into a pool whose token side is worth `side` USD (constant
-   product, no fees, no MEV): trade / (side + trade). */
-function pmSlip(trade, side) { if (!(side >= 1) || !(trade > 0)) return null; return 100 * trade / (side + trade); }
+/* Loss maths for the Best pair tab. The Python twin is pairs.py (slippage, band, share_of_volume, best_pool); tests/test_pairs.py runs both on
+   the same inputs. Estimated percent lost selling `trade` USD into ONE pool that holds `side` USD of the token, fee included: the pool takes its
+   fee first (t = trade * (1 - fee)) and pays out t * side / (side + t); loss = 1 - payout / trade. With no fee: trade / (side + trade). */
+function pmSlip(trade, side, feePct) {
+  if (!(side >= 1) || !(trade > 0)) return null;
+  var f = Math.max(0, Math.min(feePct || 0, 100)) / 100, t = trade * (1 - f);
+  return 100 * (1 - t * side / (side + t) / trade);
+}
 var PM_BANDS = [[1, 'low', 'Low'], [3, 'moderate', 'Moderate'], [10, 'high', 'High'], [Infinity, 'very-high', 'Very high']];
 function pmBand(pct) { for (var i = 0; i < PM_BANDS.length; i++) { if (pct < PM_BANDS[i][0]) return { key: PM_BANDS[i][1], label: PM_BANDS[i][2] }; } return { key: 'very-high', label: 'Very high' }; }
 function pmShare(trade, vol) { return vol > 0 ? 100 * trade / vol : null; }
@@ -10,8 +14,16 @@ function pmBest(pools, size) {
   var best = null, bs = null;
   for (var i = 0; i < pools.length; i++) {
     var p = pools[i]; if (!p.eligible) continue;
-    var s = pmSlip(size, p.side); if (s === null) continue;
+    var s = pmSlip(size, p.side, p.fee_pct); if (s === null) continue;
     if (best === null || s < bs || (s === bs && p.tvl > best.tvl)) { best = p; bs = s; }
   }
   return best;
+}
+/* How old is the pairs snapshot? `generated` is "YYYY-MM-DD HH:MM" in UTC. Returns 'fresh', 'stale' (older than staleH hours) or 'hidden'
+   (older than hideD days). A missing or unreadable time counts as hidden: the page never shows pairs it cannot date. Python twin: pairs.freshness. */
+function pmFresh(generated, nowMs, staleH, hideD) {
+  var t = Date.parse(String(generated || '').replace(' ', 'T') + ':00Z');
+  if (isNaN(t)) return 'hidden';
+  var h = (nowMs - t) / 3600000;
+  return h > hideD * 24 ? 'hidden' : h > staleH ? 'stale' : 'fresh';
 }

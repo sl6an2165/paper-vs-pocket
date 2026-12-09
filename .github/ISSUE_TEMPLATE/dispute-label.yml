@@ -1,0 +1,41 @@
+name: Dispute or remove a label
+description: "Ask for a label on a token (for example Community-reported, Out of line, or a flag) to be corrected or removed."
+title: "[Dispute] "
+labels: ["dispute"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Labels are reasons to look closer, never proof. If you think one is wrong, say so here and it will be re-checked by hand. A label that cannot be backed up is removed.
+        Please keep it about the token and the numbers, not about people. Do not post private keys, seed phrases or personal data. Educational, not investment advice.
+  - type: input
+    id: mint
+    attributes:
+      label: Mint address of the token
+      description: The token's mint (32 to 44 characters).
+    validations:
+      required: true
+  - type: input
+    id: label
+    attributes:
+      label: Which label or number do you dispute?
+      placeholder: "e.g. Community-reported (reviewed), or Out of line on the Best pair tab"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why is it wrong, and what should it say instead?
+      description: Facts and public links (explorer, official announcement, the project's own page).
+    validations:
+      required: true
+  - type: dropdown
+    id: ask
+    attributes:
+      label: What are you asking for?
+      options:
+        - Correct the label
+        - Remove the label
+        - Remove the token from the page
+    validations:
+      required: true

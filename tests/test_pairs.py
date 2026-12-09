@@ -69,6 +69,33 @@ class Maths(unittest.TestCase):
         for size, side in ((1_000, 80_000), (10_000, 80_000), (10_000, 3e6)):
             self.assertAlmostEqual(pr.slippage(size, side), pvp.sell_loss(size, side)[1], places=12)
 
+    def test_fee_is_included(self):
+        base, with_fee = pr.slippage(10_000, 1_000_000), pr.slippage(10_000, 1_000_000, 0.25)
+        self.assertAlmostEqual(with_fee, 1.2351790886, places=8)
+        self.assertGreater(with_fee, base + 0.24)                       # about the fee itself plus the price move on the smaller amount
+        self.assertEqual(pr.slippage(10_000, 1_000_000, 0), base)
+        self.assertAlmostEqual(pr.slippage(10_000, 1_000_000, 100), 100.0)   # a 100% fee loses everything
+        self.assertAlmostEqual(pr.slippage(10_000, 1_000_000, -5), base)     # a nonsense fee is ignored, not rewarded
+
+    def test_fee_comes_from_the_pool_name_or_the_documented_default(self):
+        self.assertEqual(pr.fee_of("USDC / USDT 0.01%"), (0.01, "from the pool's name"))
+        self.assertEqual(pr.fee_of("SOL / USDC 0.04%")[0], 0.04)
+        self.assertEqual(pr.fee_of("SOL / USDC"), (pr.DEFAULT_FEE_PCT, "assumed 0.25%"))
+        self.assertEqual(pr.fee_of(None)[0], pr.DEFAULT_FEE_PCT)
+        self.assertEqual(pr.fee_of("100% / X")[0], pr.DEFAULT_FEE_PCT)    # a percent in the middle of a name is not a fee tier
+        self.assertEqual(pr.DEFAULT_FEE_PCT, 0.25)
+
+    def test_pool_records_carry_the_fee_and_use_it(self):
+        t = analyse([pool("p1", USDC, 2_000_000, name="TOK / USDC 0.01%"), pool("p2", USDC, 2_000_000, name="TOK / USDC")])
+        p = {x["address"]: x for x in t["pools"]}
+        self.assertEqual((p["p1"]["fee_pct"], p["p1"]["fee_src"]), (0.01, "from the pool's name"))
+        self.assertEqual((p["p2"]["fee_pct"], p["p2"]["fee_src"]), (0.25, "assumed 0.25%"))
+        self.assertAlmostEqual(p["p1"]["slip"]["10000"], pr.slippage(10_000, p["p1"]["side"], 0.01))
+        self.assertLess(p["p1"]["slip"]["10000"], p["p2"]["slip"]["10000"])
+        self.assertEqual(t["best"]["10000"]["address"], "p1")             # same depth: the cheaper fee wins
+        self.assertIn("fee included", t["best"]["10000"]["reason"])
+        self.assertIn("if sold into this one pool", t["best"]["10000"]["reason"])
+
     def test_bands_at_the_boundaries(self):
         cases = [(0, "low"), (0.999, "low"), (1.0, "moderate"), (2.999, "moderate"), (3.0, "high"), (9.999, "high"), (10.0, "very-high"), (55, "very-high")]
         for pct, key in cases:
@@ -98,10 +125,13 @@ class Maths(unittest.TestCase):
         sizes = [100, 1_000, 10_000, 100_000, 1_000_000]
         sides = [0.5, 1, 500, 40_000, 1e6, 5e8]
         js = open(os.path.join(ROOT, "pairmath.js")).read() + """
-var out={slip:[],band:[],share:[]};
+var out={slip:[],band:[],share:[],fee:[],fresh:[]};
 var S=%s,R=%s;
 S.forEach(function(s){R.forEach(function(r){out.slip.push(pmSlip(s,r));});});
 [0,0.5,0.999,1,1.001,2.999,3,9.999,10,10.001,70].forEach(function(p){out.band.push(pmBand(p).key);});
+S.forEach(function(s){R.forEach(function(r){[0,0.01,0.25,1,30].forEach(function(f){out.fee.push(pmSlip(s,r,f));});});});
+var N=Date.parse('2026-12-10T12:00:00Z');
+['2026-12-10 11:00','2026-12-08 12:00','2026-12-08 11:59','2026-12-03 12:00','2026-12-03 11:59','junk',''].forEach(function(g){out.fresh.push(pmFresh(g,N,48,7));});
 out.share=[pmShare(10000,2500000),pmShare(10000,0),pmShare(10000,null)];
 var pools=[{address:'a',eligible:true,side:1e6,tvl:5},{address:'b',eligible:true,side:2e6,tvl:4},{address:'c',eligible:false,side:9e9,tvl:9},{address:'d',eligible:true,side:2e6,tvl:8}];
 out.best=pmBest(pools,10000).address;out.none=pmBest([{eligible:false,side:1e6,tvl:1}],1000);
@@ -110,6 +140,13 @@ console.log(JSON.stringify(out));""" % (json.dumps(sizes), json.dumps(sides))
         py = [pr.slippage(s, r) for s in sizes for r in sides]
         for a, b in zip(res["slip"], py):
             self.assertTrue((a is None and b is None) or abs(a - b) < 1e-9, (a, b))
+        feepy = [pr.slippage(s, r, f) for s in sizes for r in sides for f in (0, 0.01, 0.25, 1, 30)]
+        for a, b in zip(res["fee"], feepy):
+            self.assertTrue((a is None and b is None) or abs(a - b) < 1e-9, (a, b))
+        now = pr.datetime(2026, 12, 10, 12, 0, tzinfo=pr.timezone.utc)
+        pyfresh = [pr.freshness(g, now) for g in ("2026-12-10 11:00", "2026-12-08 12:00", "2026-12-08 11:59", "2026-12-03 12:00", "2026-12-03 11:59", "junk", "")]
+        self.assertEqual(res["fresh"], pyfresh)
+        self.assertEqual(pyfresh, ["fresh", "fresh", "stale", "stale", "hidden", "hidden", "hidden"])
         self.assertEqual(res["band"], [pr.band(p)[0] for p in (0, 0.5, 0.999, 1, 1.001, 2.999, 3, 9.999, 10, 10.001, 70)])
         self.assertAlmostEqual(res["share"][0], pr.share_of_volume(10000, 2500000))
         self.assertEqual(res["share"][1:], [None, None])
@@ -189,6 +226,30 @@ class Choice(unittest.TestCase):
     def test_dust_pools_are_left_out(self):
         t = analyse([pool("dust", USDC, 10, vol=5), pool("ok", USDC, 100_000)])
         self.assertEqual([p["address"] for p in t["pools"]], ["ok"])
+
+
+class WashVolume(unittest.TestCase):
+    def test_threshold_is_one_hundred_times_the_pool(self):
+        self.assertEqual(pr.WASH_VOLUME_RATIO, 100.0)
+        t = analyse([pool("ok", USDC, 100_000, vol=9_900_000), pool("edge", USDC, 100_000, vol=10_000_000), pool("wash", USDC, 171_000, vol=28_000_000)])
+        flags = {p["address"]: p["flags"] for p in t["pools"]}
+        self.assertNotIn("VOLUME FAR ABOVE POOL", flags["ok"])
+        self.assertNotIn("VOLUME FAR ABOVE POOL", flags["edge"])          # exactly 100x is not "above"
+        self.assertIn("VOLUME FAR ABOVE POOL", flags["wash"])             # the ACR case: $28M on a $171k pool
+        self.assertIn("VOLUME FAR ABOVE POOL", pr.FLAG_HELP)
+        self.assertIn("unreliable", pr.FLAG_HELP["VOLUME FAR ABOVE POOL"])
+
+    def test_dust_pools_do_not_trigger_the_warning(self):
+        t = analyse([pool("dust", SOL, 0.02, vol=24_000_000), pool("ok", USDC, 100_000, vol=50_000)])
+        self.assertNotIn("VOLUME FAR ABOVE POOL", [f for p in t["pools"] for f in p["flags"]])
+        self.assertIsNone(t["volume_warning"])
+        self.assertEqual(pr.WASH_MIN_POOL_USD, 1000.0)
+
+    def test_the_card_gets_a_warning_for_the_biggest_pool(self):
+        t = analyse([pool("wash", USDC, 171_000, vol=28_000_000), pool("fine", USDC, 100_000, vol=50_000)])
+        vw = t["volume_warning"]
+        self.assertEqual((vw["address"], round(vw["ratio"])), ("wash", 164))
+        self.assertIsNone(analyse([pool("fine", USDC, 100_000, vol=50_000)])["volume_warning"])
 
 
 class OutOfLine(unittest.TestCase):
@@ -293,6 +354,21 @@ class Run(unittest.TestCase):
         self.assertIn("SOL", syms)
         self.assertNotIn("FAKE", syms)
         self.assertNotIn("ZERO", syms)
+
+    def test_one_entry_per_ticker(self):
+        real, copy1, copy2 = "R" * 40, "C" * 40, "D" * 40
+        rows = [{"address": copy1, "symbol": "STRN", "price_usd": 1, "volume_24h_usd": 9e6, "main_pool_tvl_usd": 5e4, "flags": ""},
+                {"address": real, "symbol": "strn", "price_usd": 1, "volume_24h_usd": 3e6, "main_pool_tvl_usd": 4e6, "flags": ""},
+                {"address": copy2, "symbol": "STRN", "price_usd": 1, "volume_24h_usd": 1e6, "main_pool_tvl_usd": 1e3, "flags": ""},
+                {"address": "S" * 40, "symbol": "OTHER", "price_usd": 1, "volume_24h_usd": 1e6, "main_pool_tvl_usd": 1e6, "flags": ""}]
+        got = pr.pick_tokens(rows, [], top=10)
+        self.assertEqual([t["address"] for t in got if t["symbol"].upper() == "STRN"], [real])      # most money in its pool, not most volume
+        hidden = [x for t in got if t["address"] == real for x in t["same_ticker_hidden"]]
+        self.assertEqual(sorted(x["address"] for x in hidden), sorted([copy1, copy2]))
+        self.assertEqual(len({t["symbol"].upper() for t in got}), len(got))
+        core = [{"address": SOL, "symbol": "SOL", "volume_24h_usd": 1, "main_pool_tvl_usd": 1, "flags": ""},
+                {"address": "F" * 40, "symbol": "SOL", "volume_24h_usd": 9e9, "main_pool_tvl_usd": 9e9, "flags": ""}]
+        self.assertEqual(pr.pick_tokens(core, [], top=5)[0]["address"], SOL)                       # the real mint beats a bigger fake
 
     def test_call_math(self):
         rows = self.rows(3)
@@ -411,6 +487,32 @@ class Jupiter(unittest.TestCase):
         self.assertTrue(all(t["jupiter"] is None for t in toks))
 
 
+class JupiterSmallQuote(unittest.TestCase):
+    def test_compared_with_its_own_small_quote_not_coingecko(self):
+        def fetch(url, **k):
+            amt = int(url.split("amount=")[1].split("&")[0])
+            usd = amt / 1e6 * 2.0                                       # the token is $2; Jupiter returns 99.5% of $100, 99% of $1k, 98% of $10k
+            frac = 0.995 if usd <= 100 else 0.99 if usd <= 1000 else 0.98
+            return {"outAmount": str(int(usd * frac * 1e6)), "routePlan": [{"swapInfo": {"label": "Orca"}}]}
+        # CoinGecko says $2.20, which would read as a 9% LOSS if used as the reference; Jupiter's own small quote says 1.5% and 0.5%
+        toks = [{"address": TOK, "price_usd": 2.2}]
+        st = pr.add_jupiter(toks, {TOK: 6}, outside.Cache(tempfile.mkdtemp()), fetch, lambda s: None)
+        j = toks[0]["jupiter"]
+        self.assertTrue(st["ok"])
+        self.assertAlmostEqual(j["1000"]["vs_small_pct"], 100 * (1 - 0.99 / 0.995), places=3)
+        self.assertAlmostEqual(j["10000"]["vs_small_pct"], 100 * (1 - 0.98 / 0.995), places=3)
+        self.assertAlmostEqual(j["1000"]["small_out_usd"], 100 / 2.2 * 2.0 * 0.995, places=3)   # the reference quote is stored beside the figure
+        self.assertEqual(pr.JUP_REF_USD, 100)
+
+    def test_unusable_small_quote_means_no_numbers(self):
+        toks = [{"address": TOK, "price_usd": 2.0}]
+        pr.add_jupiter(toks, {TOK: 6}, outside.Cache(tempfile.mkdtemp()), lambda u, **k: {"outAmount": "1", "routePlan": []}, lambda s: None)
+        self.assertEqual(toks[0]["jupiter"], {"unusable": True})
+
+    def test_quote_budget_covers_the_run(self):
+        self.assertGreaterEqual(pr.JUP_MAX_QUOTES, pr.TOP_TOKENS * 3)    # 20 tokens x ($100 reference + $1k + $10k)
+
+
 class Fixtures(unittest.TestCase):
     def test_recorded_real_payload_is_consistent(self):
         d = json.load(open(os.path.join(ROOT, "fixtures", "pairs", "pairs.json")))
@@ -422,13 +524,25 @@ class Fixtures(unittest.TestCase):
                 if b["address"]:
                     p = [x for x in t["pools"] if x["address"] == b["address"]][0]
                     self.assertTrue(p["eligible"])
-                    self.assertAlmostEqual(b["slippage_pct"], pr.slippage(int(s), p["side"]), places=9)
-                    others = [pr.slippage(int(s), x["side"]) for x in t["pools"] if x["eligible"] and x["side"]]
+                    self.assertAlmostEqual(b["slippage_pct"], pr.pool_slip(p, int(s)), places=9)
+                    others = [pr.pool_slip(x, int(s)) for x in t["pools"] if x["eligible"] and x["side"]]
                     self.assertLessEqual(b["slippage_pct"], min(others) + 1e-12)
             for p in t["pools"]:
                 if "OUT OF LINE" in p["flags"]:
                     self.assertGreater(abs(p["dev_pct"]), pr.OUT_OF_LINE_PCT)
                 self.assertEqual(p["eligible"], pr.eligible(p))
+        syms = [t["symbol"].upper() for t in d["tokens"]]
+        self.assertEqual(len(syms), len(set(syms)))                      # one entry per ticker
+        self.assertTrue(all("fee_pct" in p and "fee_src" in p for t in d["tokens"] for p in t["pools"]))
+        for t in d["tokens"]:
+            for k, q in (t.get("jupiter") or {}).items():
+                if isinstance(q, dict) and "vs_small_pct" in q:
+                    self.assertIn("small_out_usd", q)
+
+    def test_the_payload_dates_itself_for_the_staleness_check(self):
+        d = json.load(open(os.path.join(ROOT, "fixtures", "pairs", "pairs.json")))
+        self.assertRegex(d["generated"], r"^\d{4}-\d\d-\d\d \d\d:\d\d$")
+        self.assertEqual((d["stale_hours"], d["hide_days"], d["default_fee_pct"]), (48, 7, 0.25))
 
 
 if __name__ == "__main__":

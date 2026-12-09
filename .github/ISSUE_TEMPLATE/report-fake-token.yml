@@ -1,13 +1,16 @@
 name: Report a suspected fake token
-description: "Tell us about a Solana token that imitates another one. Sultan reads every report; none is shown on the page until he has approved it."
+description: "Report a Solana TOKEN that imitates another one (tokens, not people). A report is reviewed by hand before anything is shown on the page."
 title: "[Fake report] "
 labels: ["fake-report"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you. **A report is a claim, not proof.** Nothing here appears on the page automatically. Sultan reviews each report by hand, and only an approved report becomes a "Community-reported (reviewed)" chip, which means "reported and looked at", not "proven scam".
-        Please do not post private keys, seed phrases or personal data. Educational, not investment advice.
+        **Report tokens, not people.** Describe the token (its mint, what it imitates, what you checked). Please do not name, accuse or post details about any person, wallet owner or team, and do not post private keys, seed phrases or personal data. Reports that do are closed and edited.
+
+        **A report is a claim, not proof.** Nothing here appears on the page automatically. Each report is reviewed by hand, and only an approved report becomes a "Community-reported (reviewed)" chip, which means "reported and looked at", not "proven scam". The page never repeats a reporter's wording as a fact; it only links to this public issue.
+
+        Think a label on the page is wrong? Use the "Dispute or remove a label" form instead. Educational, not investment advice.
   - type: input
     id: mint
     attributes:
@@ -46,5 +49,5 @@ body:
     attributes:
       label: Before you send
       options:
-        - label: I understand the report will be public, that it may be wrong, and that it is only shown on the page if it is approved.
+        - label: I am reporting a token, not a person. I understand the report will be public, that it may be wrong, and that it is only linked from the page if it is approved.
           required: true

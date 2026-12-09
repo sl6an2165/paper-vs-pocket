@@ -3,6 +3,7 @@ import html
 import json
 import os
 import trustmeter
+import wallet
 from datetime import datetime, timezone
 
 ATTRIBUTION_URL = "https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral"
@@ -138,6 +139,7 @@ def write_page(path, rows, summary, meta, method_html, disclaimer, lookalikes=()
 
 
 REPORT_URL = "https://github.com/sl6an2165/paper-vs-pocket/issues/new?template=report-fake-token.yml"
+DISPUTE_URL = "https://github.com/sl6an2165/paper-vs-pocket/issues/new?template=dispute-label.yml"
 
 
 def pairmath_js():
@@ -155,7 +157,7 @@ def trust_js():
 
 def render(payload, method_html, disclaimer, generated):
     """The page HTML for an (annotated) payload. Shared by pvp.py and rerender.py."""
-    return (TEMPLATE.replace("__PAIRMATHJS__", pairmath_js()).replace("__REPORT__", REPORT_URL).replace("__TRUSTJS__", trust_js()).replace("__DISCLAIMER__", html.escape(disclaimer))
+    return (TEMPLATE.replace("__BURN__", json.dumps(wallet.BURN_ADDRESSES)).replace("__PAIRMATHJS__", pairmath_js()).replace("__REPORT__", REPORT_URL).replace("__DISPUTE__", DISPUTE_URL).replace("__TRUSTJS__", trust_js()).replace("__DISCLAIMER__", html.escape(disclaimer))
             .replace("__ATTR__", ATTRIBUTION_URL).replace("__GT__", GT_URL).replace("__METHOD__", method_html)
             .replace("__GENERATED__", html.escape(generated)).replace("__SITE__", SITE_URL)
             .replace("__PAYLOAD__", json_for_html(payload)))
@@ -402,6 +404,11 @@ details.lkl{margin:2px 0 0;padding:0;border:0;background:none}details.lkl>summar
 .ochip:focus{outline:2px solid var(--link);outline-offset:1px}
 .odetail{font-size:12.5px;color:#334155;margin:2px 0 4px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .onote{font-size:12px;color:#475569;margin:2px 0 6px}
+details.odet{margin:6px 0 2px}details.odet>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#334155;list-style:none}details.odet>summary::-webkit-details-marker{display:none}details.odet>summary:before{content:"\25B8 ";color:var(--link)}details.odet[open]>summary:before{content:"\25BE "}details.odet>summary.hasflag{color:#9a3412}
+.warnbox{background:var(--warnbg);border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:7px 10px;margin:8px 0;font-size:13.5px}
+.jbox{margin:10px 0 0;padding:8px 10px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:13px}.jbox b{display:block;margin-bottom:2px}
+.snapnote{font-size:13px;font-weight:600;color:#334155;margin:6px 0}.snapnote.stale{color:var(--bad)}
+.ticknote{font-size:12.5px;color:#475569;margin:4px 0}
 a.reportfake{display:inline-block;font-size:13px;font-weight:600}
 nav.jump a.rf{border-style:dashed}
 .lkreport{font-size:12.5px;margin:6px 0 0}
@@ -458,7 +465,7 @@ nav.jump a.rf{border-style:dashed}
 <div id="modebanner"></div>
 <section class="blk" id="case"><h2>Case file: when the paper number is not real money</h2>
 <p class="sub">The biggest gaps between headline valuation and the money in a token's pools, ranked by gaps that held across daily runs (one odd day is not enough).<span class="longsub"> Every number links to GeckoTerminal so you can check it. A gap is a reason to look closer, not proof of wrongdoing.</span></p>
-<div class="cases" id="cases"></div><p class="note tmcov"></p><div class="legendbox"></div></section>
+<div class="cases" id="cases"></div><p class="onote" id="reportnote">Outside-list chips come from other public lists and never change a score. Spotted a fake? <a href="__REPORT__" target="_blank" rel="noopener">Report it</a> (reviewed by hand before any label appears; report tokens, not people) or <a href="__DISPUTE__" target="_blank" rel="noopener">dispute a label</a>.</p><p class="note tmcov"></p><div class="legendbox"></div></section>
 
 
 <section class="blk" id="tourbox"><h2>30-second tour</h2><p class="sub">Three links that show what this does. Every one is a shareable URL.</p><div class="tour" id="tour"></div></section>
@@ -508,7 +515,7 @@ nav.jump a.rf{border-style:dashed}
 
 <section class="blk" id="pairs"><h2>Best pair: where is it cheapest to sell, and is the price real?</h2>
 <p class="sub">For the largest Solana tokens by 24h volume: every pool grouped by what the token is paired with (USDC, USDT, SOL, other), the estimated percent lost selling a size you choose, and any pool whose price is out of line with the rest. Information only; it does not change any score.</p>
-<div class="sizebar" id="sizebar"></div><div class="bandkey" id="bandkey"></div><div id="pairsum" class="note"></div><div id="pairool"></div><div id="pairsbox"></div><p class="pmeth" id="pairmeth"></p></section>
+<div class="snapnote" id="pairsnap"></div><div class="sizebar" id="sizebar"></div><div class="bandkey" id="bandkey"></div><div id="pairsum" class="note"></div><div id="pairool"></div><div id="pairsbox"></div><p class="pmeth" id="pairmeth"></p></section>
 
 <section class="blk" id="method"><h2>Methodology and assumptions</h2>__METHOD__</section>
 
@@ -516,13 +523,13 @@ nav.jump a.rf{border-style:dashed}
 <details><summary>Why not just use DexScreener, Birdeye or RugCheck?</summary><p>Those are excellent for one token or one pair at a time. A DexScreener pair page shows that pair's FDV and liquidity; RugCheck lists risks such as low liquidity or unlocked LP for one mint. Paper vs Pocket answers a different question across the whole market at once: ranked by how far the headline valuation outruns the token-side liquidity in all of its pools, with an estimated cost of exiting $1k and $10k, lookalike tickers checked against CoinGecko's own canonical mints, a per-wallet "what could I actually get out" total, and a dated history so you can see liquidity drain over time. It is open source and runs from a static page.</p></details>
 <details><summary>Can an oracle tell me a token is a scam?</summary><p>No. Oracles such as Pyth publish prices for established assets. We use Pyth's public feed list as one signal: if a token calls itself USDT, real USDT has a Pyth feed, and this mint is not CoinGecko's canonical USDT mint, that is worth knowing. Pyth's list names assets, not Solana mints, so we never claim a feed belongs to a mint. The stronger checks are on the token itself: whether mint and freeze authority are still set, and how concentrated the holders are. All of these are red flags, not verdicts.</p></details>
 <details><summary>Is this telling me to buy or sell anything?</summary><p>No. It describes public data. It never recommends buying, selling or holding any token.</p></details>
-<details><summary>How accurate are the exit estimates?</summary><p>They are rough. Constant-product maths at a consistent mid price, ignoring fees, MEV and routing. Concentrated-liquidity pools can be deeper or shallower near the price than TVL suggests. Treat the numbers as an order of magnitude, and see the UNSTABLE and CIRCULAR TVL labels.</p></details>
+<details><summary>How accurate are the exit estimates?</summary><p>They are rough. A simple pool model (the pool\u2019s price moves as you sell into it, at a consistent mid price), ignoring fees, MEV and routing. Concentrated-liquidity pools can be deeper or shallower near the price than TVL suggests. Treat the numbers as an order of magnitude, and see the UNSTABLE and CIRCULAR TVL labels.</p></details>
 <details><summary>Does the wallet check need my keys or a wallet connection?</summary><p>Never. It reads public balances from Solana RPC with your address only. No signing, no seed phrase, no private key, ever.</p></details>
 <details><summary>Can I run it myself?</summary><p>Yes. <code>make demo</code> rebuilds this page from recorded real CoinGecko and Solana responses with no key in under a second. <code>make live</code> uses your own free Demo key from an environment variable.</p></details>
 </section>
 </main>
 <div id="drawer"><div class="panel" id="dpanel"></div></div>
-<footer>__DISCLAIMER__<br><a href="__REPORT__" target="_blank" rel="noopener">Report a fake token</a> (reviewed by hand; a label means reported, not proven).<br>Data provided by <a href="__ATTR__" target="_blank" rel="noopener">CoinGecko</a>. On-chain data provided by <a href="__GT__" target="_blank" rel="noopener">GeckoTerminal</a>. Wallet balances, mint accounts and holder lists from Solana RPC. Pyth feed list from Pyth Hermes. Not affiliated with or endorsed by CoinGecko or Pyth. Generated __GENERATED__ UTC.</footer>
+<footer>__DISCLAIMER__<br><a href="__REPORT__" target="_blank" rel="noopener">Report a fake token</a> (tokens, not people; reviewed by hand; a label means reported, not proven) · <a href="__DISPUTE__" target="_blank" rel="noopener">Dispute or remove a label</a><br>Data provided by <a href="__ATTR__" target="_blank" rel="noopener">CoinGecko</a>. On-chain data provided by <a href="__GT__" target="_blank" rel="noopener">GeckoTerminal</a>. Wallet balances, mint accounts and holder lists from Solana RPC. Pyth feed list from Pyth Hermes. Token list data and routed quotes: <a href="https://jup.ag" target="_blank" rel="noopener">Powered by Jupiter</a>. Not affiliated with or endorsed by CoinGecko, Pyth or Jupiter. Generated __GENERATED__ UTC.</footer>
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
 (function(){
@@ -530,7 +537,7 @@ nav.jump a.rf{border-style:dashed}
 var P=JSON.parse(document.getElementById('payload').textContent);
 var PMAX=300,rows=P.rows||[],meta=P.meta||{},sum=P.summary||{},LK=P.lookalikes||[],CASES=P.cases||[],WAL=P.wallets||[],HIST=P.history||{},TRUST=P.trust||{},DAYS=meta.days||[],PROXY=meta.proxy_url||'';
 var MINT_RE=/^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-var OUT=P.outside||{},PAIRS=P.pairs||null,REPORT_URL='__REPORT__';
+var OUT=P.outside||{},PAIRS=P.pairs||null,REPORT_URL='__REPORT__',BURN=__BURN__;
 __PAIRMATHJS__
 function $(id){return document.getElementById(id);}
 function el(t,txt,cls){var e=document.createElement(t);if(txt!==undefined&&txt!==null)e.textContent=txt;if(cls)e.className=cls;return e;}
@@ -599,7 +606,7 @@ var FLAGHELP=[['FDV','Fully diluted valuation: price × the token\u2019s total (
  ['GAP>','The headline valuation divided by the token-side liquidity in all its pools. GAP>100× means the valuation is more than 100 times what sits in the pools.'],
  ['EXIT10k>','Estimated loss on a $10,000 sale into the token\u2019s pools, even on the generous model, is above 10%.'],
  ['CONCENTRATED','The pool uses concentrated liquidity (CLMM/DLMM), so its TVL is not the depth near the current price and the result is only a rough guide. Keyword guess on the DEX id; may miss some.'],
- ['SUSPECT TOP POOL','The token side of its main pool is under 1% of that pool\u2019s TVL, so the reported TVL mostly comes from the other token.'],
+ ['SUSPECT TOP POOL','Less than 1% of its main pool\u2019s value is this token, so the reported pool value mostly comes from the other coin.'],
  ['MC EXCEEDS FDV','CoinGecko\u2019s market cap is more than 1.5× its FDV, which cannot be true if both are right: a data problem.'],
  ['UNSTABLE','Across the daily runs so far, the largest reading of token-side liquidity is 50× or more the smallest (zero readings ignored). Don\u2019t lean on any single day\u2019s number.'],
  ['CIRCULAR TVL','The main pool\u2019s reported TVL is at least $100k but its other side is under 0.1% of it, so that TVL is priced by the token\u2019s own price. A separate label: it says nothing about day-to-day movement.'],
@@ -684,13 +691,18 @@ function estNote(res,r){if(!res||!res.scored||!ESTABLISHED[r.address])return '';
 rows.forEach(function(r){var t=trustFor(r);r._tm=t.score;r._tmres=t;});
 var NCHK=(meta.trust_checked!==undefined&&meta.trust_checked!==null)?meta.trust_checked:Object.keys(TRUST).length;
 Array.prototype.forEach.call(document.querySelectorAll('.tmcov'),function(b){b.textContent='On-chain checks (mint and freeze authority, top holders) ran on '+NCHK+' of '+rows.length+' tokens this run: every lookalike and the biggest flagged gaps. The rest are marked "unchecked" and their liquidity trust score cannot exceed '+UNCHECKED_CAP+' (Mixed), except SOL, USDC and USDT.';});
-/* outside lists: chips from other public lists. Information only, never part of the score. Tap a chip for its detail. */
-function outChips(m){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return null;var d=el('div');var row=el('div',undefined,'ochips');var l=el('span','Outside lists','olabel');l.title='What other public lists say about this token. Information only: not part of the score.';row.appendChild(l);
- var det=el('div',undefined,'odetail');det.style.display='none';var cur=null;
+/* outside lists: chips from other public lists. Information only, never part of the score. One summary line per token; tap it to see the chips, tap a chip for its detail. */
+function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return null;
+ var nf=0,nn=0,np=0,credit=false;o.chips.forEach(function(c){if(c.level==='flag')nf++;else if(c.level==='note')nn++;else np++;if(c.credit)credit=true;});
+ var parts=[];if(nf)parts.push(nf+(nf>1?' flags':' flag'));if(nn)parts.push(nn+(nn>1?' not on a list':' not on a list'));if(np)parts.push(np+' confirmed');
+ var d=el('details',undefined,'odet');if(open)d.open=true;d.appendChild(el('summary','Outside lists: '+parts.join(' \u00b7 '),'osum'+(nf?' hasflag':'')));
+ var row=el('div',undefined,'ochips');var det=el('div',undefined,'odetail');det.style.display='none';var cur=null;
  o.chips.forEach(function(c){var s=el('span',c.text,'ochip '+c.level);s.tabIndex=0;s.setAttribute('role','button');s.title=c.detail||'';
-  function open(){if(cur===c){det.style.display='none';cur=null;return;}cur=c;det.textContent=c.detail||c.text;if(c.url){det.appendChild(document.createTextNode(' '));det.appendChild(link(c.url,'Source'));}det.style.display='block';}
-  s.addEventListener('click',open);s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});row.appendChild(s);});
- d.appendChild(row);d.appendChild(det);var on=el('div','From other public lists, shown for information. They never change the score. Spotted a fake? ','onote');on.appendChild(link(REPORT_URL,'Report it'));on.appendChild(document.createTextNode('. Reports are reviewed by hand.'));d.appendChild(on);return d;}
+  function openD(){if(cur===c){det.style.display='none';cur=null;return;}cur=c;det.textContent=c.detail||c.text;if(c.url){det.appendChild(document.createTextNode(' '));det.appendChild(link(c.url,'Source'));}det.style.display='block';}
+  s.addEventListener('click',openD);s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();openD();}});row.appendChild(s);});
+ d.appendChild(row);d.appendChild(det);
+ if(credit){var cr=el('div',undefined,'onote');cr.appendChild(link('https://jup.ag','Powered by Jupiter'));d.appendChild(cr);}
+ return d;}
 /* case file */
 (function(){var box=$('cases');if(!CASES.length){box.appendChild(el('p','No token in this snapshot crossed the case-file bar (valuation of $1M or more and a gap above 1,000×).','note'));return;}
  var groups=[],gmap={};CASES.forEach(function(c){var k=(c.symbol||'')+'\u0000'+(c.name||'');if(!gmap[k]){gmap[k]={main:c,others:[]};groups.push(gmap[k]);}else gmap[k].others.push(c);});
@@ -745,7 +757,7 @@ function outChips(m){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return null;v
   var c2=el('td');c2.appendChild(vlink(gtToken(x.address),usd(x.valuation_usd)));r.appendChild(c2);
   var c3=el('td');c3.appendChild(vlink(gtToken(x.address),poolsTxt(x)));var cr=el('div',undefined,'chiprow');if(x.unstable)cr.appendChild(flagChip('UNSTABLE'));if(x.circular_tvl)cr.appendChild(flagChip('CIRCULAR TVL'));if(cr.children.length)c3.appendChild(cr);if((x.days_seen||0)>=2&&!nz(x.reserve_min)&&!nz(x.reserve_max))c3.appendChild(el('small','range '+usd(x.reserve_min)+' – '+usd(x.reserve_max)+' over\u00a0'+x.days_seen+'\u00a0runs','rng'));r.appendChild(c3);
   r.appendChild(el('td',gapTxt(x)));
-  var ct=el('td',undefined,'l w');var tres=trustFor(x);ct.appendChild(tmMini(tres));var oc3=OUT[x.address];if(oc3&&oc3.chips){var cr2=el('div',undefined,'chiprow');oc3.chips.forEach(function(c){var s=el('span',c.text,'ochip '+c.level);s.title=c.detail||'';cr2.appendChild(s);});ct.appendChild(cr2);}r.appendChild(ct);
+  var ct=el('td',undefined,'l w');var tres=trustFor(x);ct.appendChild(tmMini(tres));var oc3=outChips(x.address);if(oc3)ct.appendChild(oc3);r.appendChild(ct);
   var c5=el('td',undefined,'l w');var t=TRUST[x.address];if(t){var rf=t.red_flags||[];c5.appendChild(el('b',rf.length?rf.length+' red flag'+(rf.length>1?'s':''):'none found'));
    rf.slice(0,2).forEach(function(f){c5.appendChild(el('small','• '+f.split(':')[0].split(' (')[0]));});if(rf.length>2)c5.appendChild(el('small','• +'+(rf.length-2)+' more in the card'));}
   else c5.appendChild(el('small','not checked this run'));r.appendChild(c5);tb.appendChild(r);});
@@ -902,7 +914,7 @@ function buildWallet(addr,mints,priced,done,toks,amounts,nacc,nempty,partial){va
 async function liveCheck(){var addr=$('waddr').value.trim(),key=$('wkey').value.trim(),url=$('wrpc').value.trim(),max=parseInt($('wmax').value,10)||300,st=$('wstatus');
  var run=++LIVERUN;var ac=(typeof AbortController!=='undefined')?new AbortController():null;LIVECTL=ac;
  if(PROXY){url=PROXY+'/rpc';key='';max=Math.min(max,PMAX);}
- if(!MINT_RE.test(addr)){st.textContent='That does not look like a Solana address.';return;}if(!PROXY&&!/^https:\/\//.test(url)){st.textContent='Paste an RPC URL that starts with https:// and accepts browser requests (the public mainnet endpoint does not).';return;}
+ if(!MINT_RE.test(addr)){st.textContent='That does not look like a Solana address.';return;}if(Object.prototype.hasOwnProperty.call(BURN,addr)){st.textContent='This is '+BURN[addr]+', a burn address. Tokens sent here cannot be moved by anyone, so a paper or pocket value is not meaningful. Nothing was checked.';return;}if(!PROXY&&!/^https:\/\//.test(url)){st.textContent='Paste an RPC URL that starts with https:// and accepts browser requests (the public mainnet endpoint does not).';return;}
  if(!PROXY&&!key){st.textContent='Paste your own free CoinGecko Demo API key (CoinGecko requires a key for onchain token data).';return;}
  var sig=ac?{signal:ac.signal}:{};
  $('wgo').disabled=true;var cb=$('wcancel');if(cb)cb.disabled=false;
@@ -956,54 +968,69 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
 (function(){
  var tab=$('tabpairs');
  if(!PAIRS||!PAIRS.tokens||!PAIRS.tokens.length){tab.style.display='none';return;}
+ var FRESH=(typeof pmFresh==='function')?pmFresh(PAIRS.generated,Date.now(),PAIRS.stale_hours||48,PAIRS.hide_days||7):'fresh';
+ if(meta.mode!=='live')FRESH='fresh';   /* demo and test pages replay recorded data and say so in their banner */
+ if(FRESH==='hidden'){tab.style.display='none';return;}
+ if(FRESH==='stale')tab.firstChild.textContent='Best pair (old data)';
  var T=PAIRS.tokens,SZ=PAIRS.default_size||10000,PRESETS=[1000,10000,100000],FH=PAIRS.flag_help||{};
  var GROUPS=['USDC','USDT','SOL'];
  function money(v){return usd(v);}
  function sizeTxt(v){return v>=1e6?'$'+(v/1e6)+'M':v>=1000?'$'+(v/1000)+'k':'$'+v;}
  function bandOf(p){return p===null?{key:'na',label:'n/a'}:pmBand(p);}
- function sbar(pct){var b=bandOf(pct),d=el('div',undefined,'sbar b-'+b.key);d.setAttribute('role','img');d.setAttribute('aria-label',pct===null?'slippage unknown':'estimated slippage '+pct.toFixed(2)+' percent, '+b.label);var f=el('i');f.style.width=(pct===null?0:Math.max(2,Math.min(pct,10)*10))+'%';d.appendChild(f);[10,30].forEach(function(x){var k=el('span',undefined,'tick');k.style.left=x+'%';d.appendChild(k);});return d;}
+ function sbar(pct){var b=bandOf(pct),d=el('div',undefined,'sbar b-'+b.key);d.setAttribute('role','img');d.setAttribute('aria-label',pct===null?'estimated loss unknown':'estimated loss '+pct.toFixed(2)+' percent, '+b.label);var f=el('i');f.style.width=(pct===null?0:Math.max(2,Math.min(pct,10)*10))+'%';d.appendChild(f);[10,30].forEach(function(x){var k=el('span',undefined,'tick');k.style.left=x+'%';d.appendChild(k);});return d;}
  function pc(v){return v===null||v===undefined?'n/a':(v<0.01?'<0.01':v<10?v.toFixed(2):v.toFixed(1))+'%';}
  function shareTxt(s){return s===null?'no 24h volume':s<0.01?'under 0.01%':s<10?s.toFixed(2)+'%':s.toFixed(0)+'%';}
- function lossLine(pool,size){var s=pool.reliable===false?null:pmSlip(size,pool.side);var box=el('div');if(pool.reliable===false){box.appendChild(el('div','Slippage not estimated: this pool\u2019s value depends on the price of a token other than USDC, USDT or SOL, which the pool sets itself.','sline'));return box;}if(s===null){box.appendChild(el('div','Not enough liquidity data to estimate.','sline'));return box;}
-  var b=pmBand(s);var l=el('div',undefined,'sline b-'+b.key);l.appendChild(document.createTextNode('A '+sizeTxt(size)+' sale here loses about '+usd(size*s/100)+' ('));l.appendChild(el('span',pc(s),'spct'));l.appendChild(document.createTextNode(')'));l.appendChild(el('span',b.label,'sband'));box.appendChild(l);
-  box.appendChild(el('div',sizeTxt(size)+' is '+shareTxt(pmShare(size,pool.vol24))+' of a day\u2019s trading in this pool.','sline'));return box;}
- function flagChip(f,host,extra){var s=el('span',f,'pf'+(/SUSPECT|OUT OF LINE|FAR OFF|LOOKALIKE|UNKNOWN/.test(f)?' r':''));s.tabIndex=0;s.setAttribute('role','button');var h=FH[f]||'';s.title=h;
+ function slipOf(p,size){return p.reliable===false?null:pmSlip(size,p.side,p.fee_pct);}
+ function lossLine(pool,size){var box=el('div');if(pool.reliable===false){box.appendChild(el('div','Loss not estimated: this pool\u2019s value depends on the price of a coin other than USDC, USDT or SOL, which the pool sets itself.','sline'));return box;}
+  var s=slipOf(pool,size);if(s===null){box.appendChild(el('div','Not enough liquidity data to estimate.','sline'));return box;}
+  var b=pmBand(s);var l=el('div',undefined,'sline b-'+b.key);l.appendChild(document.createTextNode('If sold into this one pool, a '+sizeTxt(size)+' sale loses about '+usd(size*s/100)+' ('));l.appendChild(el('span',pc(s),'spct'));l.appendChild(document.createTextNode(', fee included)'));l.appendChild(el('span',b.label,'sband'));box.appendChild(l);
+  var unrel=(pool.flags||[]).indexOf('VOLUME FAR ABOVE POOL')>=0;
+  box.appendChild(el('div',sizeTxt(size)+' is '+shareTxt(pmShare(size,pool.vol24))+' of the reported 24h trading in this pool'+(unrel?' (that volume figure looks unreliable).':'.'),'sline'));return box;}
+ function flagChip(f,host){var s=el('span',f,'pf'+(/SUSPECT|OUT OF LINE|FAR OFF|LOOKALIKE|UNKNOWN|VOLUME/.test(f)?' r':''));s.tabIndex=0;s.setAttribute('role','button');var h=FH[f]||'';s.title=h;
   function open(){var d=host.querySelector('.odetail');if(!d){d=el('div',undefined,'odetail');host.appendChild(d);}if(d.dataset.f===f&&d.style.display!=='none'){d.style.display='none';return;}d.dataset.f=f;d.textContent=h;d.style.display='block';}
   s.addEventListener('click',open);s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});return s;}
  function poolRow(t,p,size,isBest){var d=el('div',undefined,'pool'+(isBest?' best':''));
   var c1=el('div');var nm=el('div',undefined,'nm');nm.appendChild(el('span',p.group==='Other'?p.partner:p.group,'qg '+p.group));nm.appendChild(vlink(gtPool(p.address),p.name||'pool'));nm.appendChild(el('small',(p.dex||'dex')+(p.concentrated?' \u00b7 concentrated liquidity':'')+(nz(p.age_days)?' \u00b7 '+(p.age_days<1?'under a day':Math.floor(p.age_days)+' d')+' old':'')));c1.appendChild(nm);d.appendChild(c1);
   var c2=el('div',undefined,'nums');c2.appendChild(el('span','Pool value '+money(p.tvl)));c2.appendChild(el('span','24h volume '+money(p.vol24)));
-  c2.appendChild(el('span',p.reliable===false?'Token side not estimated (partner token priced by the pool itself)':'Token side '+(p.side===null?'unknown':money(p.side))+' ('+p.side_src+')'));
+  c2.appendChild(el('span',p.reliable===false?'This token in the pool: not estimated (the other coin is priced by the pool itself)':'This token in the pool: '+(p.side===null?'unknown':money(p.side))+' ('+p.side_src+')'));
+  c2.appendChild(el('span','Pool fee '+(nz(p.fee_pct)?'unknown':p.fee_pct+'%')+' ('+(String(p.fee_src||'assumed').indexOf('assumed')===0?'assumed':p.fee_src)+')'));
   c2.appendChild(el('span',nz(p.dev_pct)?'Price: not compared (small pool or no median)':'Price '+(p.dev_pct>=0?'+':'\u2212')+Math.abs(p.dev_pct).toFixed(2)+'% vs median'));d.appendChild(c2);
-  var c3=el('div');c3.appendChild(sbar(p.reliable===false?null:pmSlip(size,p.side)));c3.appendChild(lossLine(p,size));var fl=el('div',undefined,'pflags');if(isBest)fl.appendChild(el('span','\u2713 best pair at '+sizeTxt(size),'pf bestchip'));if(!p.eligible)fl.appendChild(el('span','not counted for best pair','pf'));(p.flags||[]).forEach(function(f){fl.appendChild(flagChip(f,c3));});if(fl.children.length)c3.appendChild(fl);d.appendChild(c3);return d;}
- function groupBest(pools,size){var out={};GROUPS.forEach(function(g){var ps=pools.filter(function(p){return p.group===g;});var b=pmBest(ps,size);if(b)out[g]={pool:b,pct:pmSlip(size,b.side)};});return out;}
- function reason(t,size,best,gb){if(!best)return 'No pool qualifies at this size: every pool is flagged or has no usable liquidity.';var gs=Object.keys(gb).filter(function(g){return gb[g].pool!==best;}).sort(function(a,b){return gb[a].pct-gb[b].pct;});
-  var s='The '+(best.group==='Other'?best.partner:best.group)+' pool on '+(best.dex||'its DEX')+' loses about '+pc(pmSlip(size,best.side))+'.';var o=gs.filter(function(g){return g!==best.group;});if(o.length){s+=' The best '+(o[0]==='Other'?gb[o[0]].pool.partner:o[0])+' pool loses about '+pc(gb[o[0]].pct)+'.';}return s;}
+  var c3=el('div');c3.appendChild(sbar(slipOf(p,size)));c3.appendChild(lossLine(p,size));var fl=el('div',undefined,'pflags');if(isBest)fl.appendChild(el('span','\u2713 cheapest pool at '+sizeTxt(size),'pf bestchip'));if(!p.eligible)fl.appendChild(el('span','not counted for cheapest pool','pf'));(p.flags||[]).forEach(function(f){fl.appendChild(flagChip(f,c3));});if(fl.children.length)c3.appendChild(fl);d.appendChild(c3);return d;}
+ function groupBest(pools,size){var out={};GROUPS.forEach(function(g){var ps=pools.filter(function(p){return p.group===g;});var b=pmBest(ps,size);if(b)out[g]={pool:b,pct:pmSlip(size,b.side,b.fee_pct)};});return out;}
+ function reason(t,size,best,gb){if(!best)return 'No pool qualifies at this size: every pool is flagged or has no usable liquidity.';var o=Object.keys(gb).filter(function(g){return g!==best.group;}).sort(function(a,b){return gb[a].pct-gb[b].pct;});
+  var s='The '+best.group+' pool on '+(best.dex||'its DEX')+' loses about '+pc(pmSlip(size,best.side,best.fee_pct))+'.';if(o.length){s+=' The cheapest '+o[0]+' pool loses about '+pc(gb[o[0]].pct)+'.';}return s;}
  function tokenCard(t,size){var d=el('div',undefined,'ptok');var h=el('h3');h.appendChild(document.createTextNode(t.symbol||short(t.address)));h.appendChild(el('small',(t.name&&t.name!==t.symbol?t.name+' \u00b7 ':'')+short(t.address)+' \u00b7 24h volume '+money(t.volume_24h_usd)+(nz(t.price_usd)?' \u00b7 price '+(t.price_usd<0.01?t.price_usd.toPrecision(3):'$'+t.price_usd.toFixed(t.price_usd<10?4:2)).replace('$$','$'):'')));d.appendChild(h);
+  if((t.same_ticker_hidden||[]).length){d.appendChild(el('div','Other tokens also use the ticker '+t.symbol+'. This one has the most money in its pool; the others ('+t.same_ticker_hidden.map(function(x){return short(x.address);}).join(', ')+') are not shown. Check the mint before trusting a ticker.','ticknote'));}
+  if(t.volume_warning){var vw=t.volume_warning;d.appendChild(el('div','Warning: this token\u2019s biggest pool shows '+money(vw.volume)+' of 24h volume on a pool worth '+money(vw.pool_value)+' ('+(vw.ratio>=1000?'over 1,000':Math.round(vw.ratio))+' times its value). That pattern can come from wash trading or very fast turnover, so treat the volume figure as unreliable.','warnbox'));}
   var best=pmBest(t.pools,size),gb=groupBest(t.pools,size);var pb=el('div',undefined,'pbest');
-  if(best){var b=pmBand(pmSlip(size,best.side));pb.appendChild(el('b','Best pair at '+sizeTxt(size)+': '+(best.group==='Other'?best.partner:best.group)+' on '+(best.dex||'?')));pb.appendChild(document.createTextNode(' \u00b7 about '+pc(pmSlip(size,best.side))+' lost \u00b7 '+b.label));}else pb.appendChild(el('b','No eligible pool at this size'));d.appendChild(pb);
-  var gr=el('div',undefined,'sline');gr.appendChild(document.createTextNode('Best by quote asset: '));var keys=Object.keys(gb);if(!keys.length)gr.appendChild(document.createTextNode('none'));keys.forEach(function(g,i){var x=gb[g];if(i)gr.appendChild(document.createTextNode(' \u00b7 '));var s=el('span',(g==='Other'?x.pool.partner:g)+' '+pc(x.pct),x.pool===best?'spct b-'+bandOf(x.pct).key:'');gr.appendChild(s);});d.appendChild(gr);
+  if(best){var b=pmBand(pmSlip(size,best.side,best.fee_pct));pb.appendChild(el('b','If sold into this one pool at '+sizeTxt(size)+', the cheapest is '+best.group+' on '+(best.dex||'?')));pb.appendChild(document.createTextNode(': about '+pc(pmSlip(size,best.side,best.fee_pct))+' lost (fee included) \u00b7 '+b.label));}else pb.appendChild(el('b','No eligible pool at this size'));d.appendChild(pb);
+  var gr=el('div',undefined,'sline');gr.appendChild(document.createTextNode('Cheapest pool by paired coin: '));var keys=Object.keys(gb);if(!keys.length)gr.appendChild(document.createTextNode('none'));keys.forEach(function(g,i){var x=gb[g];if(i)gr.appendChild(document.createTextNode(' \u00b7 '));gr.appendChild(el('span',g+' '+pc(x.pct),x.pool===best?'spct b-'+bandOf(x.pct).key:''));});d.appendChild(gr);
   d.appendChild(el('div',reason(t,size,best,gb),'sline'));
   t.pools.forEach(function(p){d.appendChild(poolRow(t,p,size,p===best));});
   if(t.pools_hidden)d.appendChild(el('p','+'+t.pools_hidden+' smaller pools not shown.','note'));
   if(t.pools.length===1)d.appendChild(el('p','Only one pool was found for this token, so there is nothing to compare it with.','note'));
-  var q=t.jupiter&&t.jupiter[String(size)];var jl=el('div',undefined,'jline');
-  if(q&&q.unusable){jl.textContent='Jupiter (Metis) routed quote at '+sizeTxt(size)+': not usable. It returned about $0 for this size, so CoinGecko\u2019s price and the route disagree.';d.appendChild(jl);}
-  else if(q){var diff=q.loss_pct;var bp=best?pmSlip(size,best.side):null;jl.appendChild(el('b','Jupiter (Metis) routed quote at '+sizeTxt(size)+': '));jl.appendChild(document.createTextNode('about $'+Math.round(q.out_usd).toLocaleString('en-US')+' in '+q.quote_asset+', '+(diff>=0?pc(diff)+' below':pc(-diff)+' above')+' CoinGecko\u2019s price'+(q.venues&&q.venues.length?', routed over '+q.venues.join(', ')+(q.legs>q.venues.length?' and others':''):'')+'. '+(bp===null?'':'Best single pool by our estimate: '+pc(bp)+' lost (reserves only, no fees). ')+'Quoted '+dubai(PAIRS.generated)+'; nothing was swapped.'));d.appendChild(jl);}
-  else if(t.jupiter!==null||PAIRS.jupiter&&PAIRS.jupiter.ok){var n=el('div',undefined,'jline');n.textContent=(size===1000||size===10000)?'No Jupiter quote for this token and size in this run.':'Jupiter quotes were recorded for $1k and $10k only. Pick one of those sizes to compare.';d.appendChild(n);}
+  /* Jupiter: its own box, apart from the pool estimates above */
+  var jx=t.jupiter;var jb=el('div',undefined,'jbox');var jt=el('b');jt.appendChild(document.createTextNode('Jupiter\u2019s routed quote (separate from the single-pool estimates above) \u00b7 '));jt.appendChild(link('https://jup.ag','Powered by Jupiter'));jb.appendChild(jt);
+  var q=jx&&jx[String(size)];
+  if(jx&&jx.unusable){jb.appendChild(document.createTextNode('Not usable for this token: Jupiter\u2019s small test quote returned about $0, so CoinGecko\u2019s price and the route disagree.'));}
+  else if(q&&!nz(q.vs_small_pct)){var dv=q.vs_small_pct;jb.appendChild(document.createTextNode('Selling '+sizeTxt(size)+' through Jupiter\u2019s router would return about $'+Math.round(q.out_usd).toLocaleString('en-US')+' in '+q.quote_asset+'. That is '+(dv>=0?pc(dv)+' less':pc(-dv)+' more')+' per dollar than Jupiter\u2019s own $'+PAIRS_REF+' quote for the same token'+(q.venues&&q.venues.length?', routed over '+q.venues.join(', ')+(q.legs>q.venues.length?' and others':''):'')+'. Fees are in both quotes. Quoted '+dubai(PAIRS.generated)+'; nothing was swapped (Metis router).'));}
+  else jb.appendChild(document.createTextNode((size===1000||size===10000)?'No Jupiter quote for this token and size in this run.':'Jupiter quotes were recorded for $1k and $10k only. Pick one of those sizes to see it.'));
+  d.appendChild(jb);
   return d;}
+ var PAIRS_REF=PAIRS.jupiter_ref_usd||100;
  function sizebar(render){var sb=$('sizebar');sb.textContent='';sb.appendChild(el('b','Sell size'));var szl=el('span',sizeTxt(SZ),'sz');szl.setAttribute('aria-live','polite');sb.appendChild(szl);
   var btns=[];PRESETS.forEach(function(v){var b=el('button',sizeTxt(v));b.type='button';b.addEventListener('click',function(){set(v);});btns.push([v,b]);sb.appendChild(b);});
   var r=document.createElement('input');r.type='range';r.min='2';r.max='6';r.step='0.01';r.value=String(Math.log10(SZ));r.setAttribute('aria-label','Trade size in US dollars, $100 to $1M');r.addEventListener('input',function(){set(parseFloat(Math.pow(10,parseFloat(r.value)).toPrecision(2)),true);});sb.appendChild(r);
   function set(v,fromSlider){SZ=v;szl.textContent=sizeTxt(v);if(!fromSlider)r.value=String(Math.log10(v));btns.forEach(function(x){x[1].setAttribute('aria-pressed',x[0]===v?'true':'false');});render();history.replaceState(null,'','#pairs'+(v===10000?'':'-'+v));}
   sizeApply=function(v){SZ=v;szl.textContent=sizeTxt(v);r.value=String(Math.log10(v));btns.forEach(function(x){x[1].setAttribute('aria-pressed',x[0]===v?'true':'false');});render();};sizeApply(SZ);}
  var sizeApply=null;
- function renderAll(){var box=$('pairsbox');box.textContent='';var counts={},one=0;T.forEach(function(t){var b=pmBest(t.pools,SZ);if(b){var g=b.group==='Other'?'Other':b.group;counts[g]=(counts[g]||0)+1;}if(t.pools.length===1)one++;box.appendChild(tokenCard(t,SZ));});
-  $('pairsum').textContent='At '+sizeTxt(SZ)+', the cheapest eligible pool by quote asset: '+GROUPS.map(function(g){return g+' for '+(counts[g]||0);}).join(', ')+' of '+T.length+' tokens ('+one+' with only one pool). Estimates from pool reserves. Pools and prices read '+dubai(PAIRS.generated)+'.';}
+ function renderAll(){var box=$('pairsbox');box.textContent='';var counts={},one=0;T.forEach(function(t){var b=pmBest(t.pools,SZ);if(b)counts[b.group]=(counts[b.group]||0)+1;if(t.pools.length===1)one++;box.appendChild(tokenCard(t,SZ));});
+  $('pairsum').textContent='If sold into one pool at '+sizeTxt(SZ)+', the cheapest eligible pool is paired with: '+GROUPS.map(function(g){return g+' for '+(counts[g]||0);}).join(', ')+' of '+T.length+' tokens ('+one+' with only one pool). These are estimates.';}
+ var sn=$('pairsnap');sn.textContent='Snapshot read '+dubai(PAIRS.generated)+'. This tab is refreshed by hand, not daily.'+(FRESH==='stale'?' This snapshot is older than '+(PAIRS.stale_hours||48)+' hours, so the figures may no longer hold.':'');if(FRESH==='stale')sn.className+=' stale';
  var kb=$('bandkey');kb.appendChild(el('b','Estimated loss selling the size above: '));[['low','Low: under 1%'],['moderate','Moderate: 1 to 3%'],['high','High: 3 to 10%'],['very-high','Very high: 10% or more']].forEach(function(b){var s=el('span');var i=el('i');s.className='b-'+b[0];s.appendChild(i);s.appendChild(document.createTextNode(b[1]));kb.appendChild(s);});
  var ool=[];T.forEach(function(t){(t.pools||[]).forEach(function(p){if((p.flags||[]).indexOf('OUT OF LINE')>=0)ool.push([t,p]);});});
- var ob=$('pairool');if(ool.length){var bx=el('div',undefined,'oolbox');bx.appendChild(el('b','Price out of line ('+PAIRS.out_of_line_pct+'% or more from the liquidity-weighted median of the token\u2019s pools)'));ool.forEach(function(x){var p=x[1];var l=el('div');l.appendChild(document.createTextNode(x[0].symbol+': '+(p.name||'pool')+' on '+(p.dex||'?')+' is priced '+Math.abs(p.dev_pct).toFixed(2)+'% '+(p.dev_pct<0?'below':'above')+' the median'+((p.flags||[]).filter(function(f){return /SUSPECT|UNKNOWN|LOOKALIKE|NEW/.test(f);}).length?' ('+p.flags.filter(function(f){return /SUSPECT|UNKNOWN|LOOKALIKE|NEW/.test(f);}).join(', ').toLowerCase()+')':'')+'. '));l.appendChild(vlink(gtPool(p.address),'Check the pool'));bx.appendChild(l);});ob.appendChild(bx);}else ob.appendChild(el('p','No pool in this run is priced more than '+PAIRS.out_of_line_pct+'% from its token\u2019s median.','note'));
- $('pairmeth').textContent='Method: slippage is the estimate used everywhere on this page: a constant-product model on the pool\u2019s token side (size \u00f7 (token side + size)). It ignores pool fees, network fees and MEV, and concentrated-liquidity pools can differ. The token side is taken as half the pool value so pools of one token compare like with like; where the pool\u2019s composition was fetched and the token\u2019s side is smaller than half, the reported side is used, so a lopsided pool is never favoured. Jupiter figures are real routed quotes from Jupiter\u2019s Metis router at the time shown, not a swap. A flag is a reason to look closer, not proof of anything. Educational, not investment advice. Data: CoinGecko / GeckoTerminal (pools), Jupiter Metis (quotes), read '+dubai(PAIRS.generated)+'.';
+ var ob=$('pairool');if(ool.length){var bx=el('div',undefined,'oolbox');bx.appendChild(el('b','Price out of line (more than '+PAIRS.out_of_line_pct+'% from the liquidity-weighted median of the token\u2019s pools)'));ool.forEach(function(x){var p=x[1];var l=el('div');var fl=(p.flags||[]).filter(function(f){return /SUSPECT|UNKNOWN|LOOKALIKE|NEW/.test(f);});l.appendChild(document.createTextNode(x[0].symbol+': '+(p.name||'pool')+' on '+(p.dex||'?')+' is priced '+Math.abs(p.dev_pct).toFixed(2)+'% '+(p.dev_pct<0?'below':'above')+' the median'+(fl.length?' ('+fl.join(', ').toLowerCase()+')':'')+'. '));l.appendChild(vlink(gtPool(p.address),'Check the pool'));bx.appendChild(l);});ob.appendChild(bx);}else ob.appendChild(el('p','No pool in this run is priced more than '+PAIRS.out_of_line_pct+'% from its token\u2019s median.','note'));
+ $('pairmeth').textContent='How to read this: each figure is the estimated loss if you sold the chosen size into that one pool. It adds the price move your sale causes (worked out from how much of this token the pool holds, taken as half the pool\u2019s value unless the split was checked, and then the smaller amount is used) to the pool\u2019s fee (read from the fee shown in the pool\u2019s name, otherwise assumed to be '+(PAIRS.default_fee_pct||0.25)+'%). Network fees and MEV are ignored, and concentrated-liquidity pools can differ. Jupiter\u2019s figures are real routed quotes (Metis router) at the time shown, compared with Jupiter\u2019s own small quote; nothing is swapped. A flag is a reason to look closer, not proof of anything. Educational, not investment advice. Data: CoinGecko / GeckoTerminal (pools), Jupiter (quotes, Powered by Jupiter), read '+dubai(PAIRS.generated)+'.';
  sizebar(renderAll);
  window.__pairsSize=function(v){if(sizeApply)sizeApply(v);};
 })();

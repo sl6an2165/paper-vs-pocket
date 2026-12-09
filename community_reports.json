@@ -1,4 +1,4 @@
 {
-  "_readme": "Hand-curated by Sultan. Only an entry here produces the 'Community-reported (reviewed)' chip on the page. An entry needs: mint, imitates, reason, links (optional), reviewed_by, reviewed (YYYY-MM-DD) and optionally issue (https URL of the report). It means 'reported and reviewed', not 'proven scam'. Entries missing reviewed_by or reviewed are ignored.",
-  "reports": []
+ "_readme": "Hand-curated. Only an entry here produces the 'Community-reported (reviewed)' chip on the page. An entry needs: mint, reviewed_by, reviewed (YYYY-MM-DD) and optionally issue (https URL of the public report) and links. The page never shows a reporter's wording, only that a report was reviewed and a link to the public issue. It means 'reported and reviewed', not 'proven scam'. Report tokens, not people. A disputed entry is re-checked and removed if it cannot be backed up (see the dispute form). Entries missing reviewed_by or reviewed are ignored.",
+ "reports": []
 }

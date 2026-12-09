@@ -19,6 +19,15 @@ const ACTION_PATH = "/api/actions/liquidity-check";
 const WSOL = "So11111111111111111111111111111111111111112";
 const PROGRAMS = ["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"];
 const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+/* Burn addresses: anything sent here is gone for good (nobody holds a key), so a paper or pocket value is not meaningful. Same list as wallet.py. */
+export const BURN_ADDRESSES = {
+  "11111111111111111111111111111111": "the Solana System Program address",
+  "1nc1nerator11111111111111111111111111111111": "the Solana incinerator address",
+};
+export function burnNote(addr) {
+  const who = Object.prototype.hasOwnProperty.call(BURN_ADDRESSES, addr) ? BURN_ADDRESSES[addr] : null;
+  return who ? "This is " + who + ", a burn address. Tokens sent here cannot be moved by anyone, so a paper or pocket value is not meaningful. Nothing was checked." : null;
+}
 const ADDR_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const NOTE = " Educational, not investment advice. Data provided by CoinGecko.";
 const DATA_NOTE = " Data provided by CoinGecko."; // token answers: the trust line already carries "Educational, not investment advice."
@@ -324,6 +333,8 @@ export default {
         if (url.searchParams.get("wallet") === "me") {
           const acct = (body && body.account) || "";
           if (!ADDR_RE.test(acct)) return json({ message: "No valid wallet account in the request." }, 400, cors);
+          const burn = burnNote(acct);
+          if (burn) return json(completed(env, "Burn address: no wallet value", burn + " Educational, not investment advice."), 200, cors);
           const s = await walletCheck(env, acct, ctx);
           return json(completed(env, "Your wallet: " + fmtUsd(s.paper_usd) + " on paper, about " + fmtUsd(s.pocket_usd) + " you could get out",
             s.held.toLocaleString("en-US") + " held; " + (s.held - s.not_priced_over_limit).toLocaleString("en-US") + " checked (SOL and largest first), " + s.priced.toLocaleString("en-US") + " have a CoinGecko price; " + s.not_priced_over_limit.toLocaleString("en-US") + " not checked. Kept if everything were sold: " + (s.kept_pct === null ? "n/a" : s.kept_pct.toFixed(1) + "%") + "." + NOTE), 200, cors);

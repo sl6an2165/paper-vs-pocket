@@ -20,25 +20,23 @@ def mint(i):
 
 
 def jup_tok(m, verified=True, sus=False):
-    return {"id": m, "isVerified": verified, "tags": ["verified"] if verified else [], "audit": {"isSus": sus}, "organicScoreLabel": "high"}
-
-
-def rug_body(score=1):
-    return {"score": score, "score_normalised": 1, "risks": [{"name": "Mutable metadata", "level": "warn", "value": "x"}], "lpLockedPct": 0}
+    """sus=None leaves the audit block out entirely (Jupiter does that for most tokens)."""
+    t = {"id": m, "isVerified": verified, "tags": ["verified"] if verified else [], "organicScoreLabel": "high"}
+    if sus is not None:
+        t["audit"] = {"isSus": sus}
+    return t
 
 
 class Net:
     """A fake fetch that records calls and can fail."""
-    def __init__(self, fail=False, verified=True, sus=False, score=1):
-        self.urls, self.fail, self.verified, self.sus, self.score = [], fail, verified, sus, score
+    def __init__(self, fail=False, verified=True, sus=False):
+        self.urls, self.fail, self.verified, self.sus = [], fail, verified, sus
 
     def __call__(self, url, **k):
         self.urls.append(url)
         if self.fail:
             raise OSError("down")
-        if url.startswith(ob.JUP_URL):
-            return [jup_tok(m, self.verified, self.sus) for m in url.split("query=")[1].split(",")]
-        return rug_body(self.score)
+        return [jup_tok(m, self.verified, self.sus) for m in url.split("query=")[1].split(",")]
 
 
 class Clock:
@@ -54,31 +52,47 @@ class T(unittest.TestCase):
         return ob.Cache(tempfile.mkdtemp(), offline=offline, now=clock or Clock())
 
     # ---- bands and normalisation
-    def test_rugcheck_bands(self):
-        self.assertEqual([ob.rug_level(x) for x in (0, 999, 1000, 5000, 5001, None)], ["good", "good", "warning", "warning", "danger", None])
-
-    def test_normalisers(self):
+    def test_normaliser_is_tri_state_for_sus_and_verified(self):
         j = ob.jup_normalise(jup_tok("x", verified=False, sus=True))
-        self.assertEqual((j["verified"], j["sus"]), (False, True))
-        r = ob.rug_normalise(rug_body(6000))
-        self.assertEqual((r["score"], r["level"], r["risks"][0]["name"]), (6000, "danger", "Mutable metadata"))
+        self.assertEqual((j["verified"], j["sus"], j["verified_known"]), (False, True, True))
+        self.assertIs(ob.jup_normalise(jup_tok("x", sus=False))["sus"], False)
+        self.assertIsNone(ob.jup_normalise(jup_tok("x", sus=None))["sus"])                   # no audit block: no data, not "false"
+        self.assertIsNone(ob.jup_normalise({"id": "x", "audit": {"isSus": "yes"}})["sus"])     # not a boolean: no data
+        self.assertFalse(ob.jup_normalise({"id": "x"})["verified_known"])
 
     # ---- chips
     def test_chips_name_their_source_and_carry_no_points(self):
-        ch = ob.chips_for(FAKE, ob.jup_normalise(jup_tok(FAKE, False, True)), ob.rug_normalise(rug_body(9000)), {SOL})
+        ch = ob.chips_for(FAKE, ob.jup_normalise(jup_tok(FAKE, False, True)), {SOL})
         texts = [c["text"] for c in ch]
-        self.assertEqual(texts, ["Not on CoinGecko's coin list", "Not on Jupiter verified list", "Jupiter: audit flags it suspicious", "RugCheck: danger"])
+        self.assertEqual(texts, ["Not on CoinGecko's coin list", "Not on Jupiter verified list", "Jupiter: audit flags it suspicious"])
         for c in ch:
             self.assertNotIn("points", c)
+            self.assertEqual(c.get("credit"), "Powered by Jupiter" if c["source"] == "jupiter" else None)
             self.assertNotRegex(c["text"] + c["detail"], r"(?i)\b(safe|buy|avoid|sell now)\b")
 
     def test_good_chips(self):
-        ch = ob.chips_for(SOL, ob.jup_normalise(jup_tok(SOL)), ob.rug_normalise(rug_body(1)), {SOL})
-        self.assertEqual([c["text"] for c in ch], ["CoinGecko: on the coin list", "Jupiter: verified", "RugCheck: good"])
+        ch = ob.chips_for(SOL, ob.jup_normalise(jup_tok(SOL)), {SOL})
+        self.assertEqual([c["text"] for c in ch], ["CoinGecko: on the coin list", "Jupiter: verified"])
+
+    def test_missing_audit_data_makes_no_suspicious_chip(self):
+        ch = ob.chips_for(FAKE, ob.jup_normalise(jup_tok(FAKE, True, None)), {SOL})
+        self.assertNotIn("Jupiter: audit flags it suspicious", [c["text"] for c in ch])
+        ch = ob.chips_for(FAKE, ob.jup_normalise(jup_tok(FAKE, True, False)), {SOL})
+        self.assertNotIn("Jupiter: audit flags it suspicious", [c["text"] for c in ch])
+
+    def test_no_rugcheck_anywhere(self):
+        for f in ("page.py", "pvp.py", "pairs.py", "outside.py"):
+            src = open(os.path.join(ROOT, f)).read().lower()
+            self.assertNotIn("rugcheck.xyz", src, f)
+            self.assertNotIn("rugcheck:", src.replace("rugcheck: good / warning / danger", ""), f)    # no chip text (page.py only names RugCheck in a "why not just use" answer)
+            self.assertNotIn("rug_", src, f)
+        self.assertNotIn("rugcheck.xyz", open(os.path.join(ROOT, "outside.py")).read().lower())   # no call target is left (the module only says why it was removed)
+        out, meta = ob.build([{"address": SOL}], [], listed={SOL}, cache_dir=tempfile.mkdtemp(), fetch=Net(), sleep=lambda s: None, log=lambda *a: None)
+        self.assertNotIn("rugcheck", meta["sources"])
 
     def test_no_chip_for_a_missing_source(self):
-        self.assertEqual(ob.chips_for(SOL, None, None, None, None), [])
-        self.assertEqual([c["source"] for c in ob.chips_for(SOL, ob.jup_normalise(jup_tok(SOL)), None, set())], ["jupiter"])
+        self.assertEqual(ob.chips_for(SOL, None, None, None), [])
+        self.assertEqual([c["source"] for c in ob.chips_for(SOL, ob.jup_normalise(jup_tok(SOL)), set())], ["jupiter"])
 
     # ---- Jupiter fetch: batching, cap, cache, fallback
     def test_jupiter_batches_caps_and_caches(self):
@@ -109,33 +123,9 @@ class T(unittest.TestCase):
         out, st = ob.fetch_jupiter([mint(1)], self.cache(), lambda u, **k: {"error": "x"}, lambda s: None)
         self.assertEqual((out, st["ok"]), ({}, False))
 
-    # ---- RugCheck fetch: cap, spacing, stop after repeated failures
-    def test_rugcheck_cap_and_spacing(self):
-        ms = [mint(i) for i in range(40)]
-        net, naps = Net(), []
-        out, st = ob.fetch_rugcheck(ms, self.cache(), net, naps.append)
-        self.assertEqual((len(net.urls), len(out), st["calls"]), (ob.RUG_MAX_TOKENS, ob.RUG_MAX_TOKENS, ob.RUG_MAX_TOKENS))
-        self.assertEqual(len(naps), ob.RUG_MAX_TOKENS - 1)            # a pause before every call but the first
-        self.assertTrue(all(0 < w <= ob.RUG_GAP_S for w in naps))
-
-    def test_rugcheck_stops_after_consecutive_failures(self):
-        net = Net(fail=True)
-        out, st = ob.fetch_rugcheck([mint(i) for i in range(20)], self.cache(), net, lambda s: None)
-        self.assertEqual((out, len(net.urls), st["ok"]), ({}, ob.RUG_MAX_FAILS, False))
-
-    def test_rugcheck_cache_ttl(self):
-        clock, ms = Clock(), [mint(1), mint(2)]
-        c, net = self.cache(clock=clock), Net()
-        ob.fetch_rugcheck(ms, c, net, lambda s: None)
-        ob.fetch_rugcheck(ms, c, net, lambda s: None)
-        self.assertEqual(len(net.urls), 2)                            # second pass: cache
-        clock.t += ob.TTL_S + 1
-        ob.fetch_rugcheck(ms, c, net, lambda s: None)
-        self.assertEqual(len(net.urls), 4)                            # expired: refetched
-
     def test_offline_never_calls(self):
         net = Net()
-        out, st = ob.fetch_rugcheck([mint(1)], self.cache(offline=True), net, lambda s: None)
+        out, st = ob.fetch_jupiter([mint(1)], self.cache(offline=True), net, lambda s: None)
         self.assertEqual((out, net.urls), ({}, []))
 
     # ---- community reports
@@ -161,9 +151,13 @@ class T(unittest.TestCase):
         self.assertEqual(list(rep), [FAKE])
         self.assertEqual(len(skipped), 2)
         self.assertEqual(rep[FAKE]["links"], ["https://example.org/x"])
+        self.assertNotIn("reason", rep[FAKE])                       # the reporter's words are never carried onto the page
+        self.assertNotIn("imitates", rep[FAKE])
         out, meta = ob.build([], [{"address": FAKE}], listed=None, reports_path=self.write({"reports": [good]}), enabled=False, log=lambda *a: None)
         self.assertEqual([c["text"] for c in out[FAKE]["chips"]], ["Community-reported (reviewed)"])
         self.assertIn("not proof", out[FAKE]["chips"][0]["detail"])
+        self.assertNotIn("Look-alike letters", json.dumps(out))     # reporter text never shown as a claim
+        self.assertNotIn("USDT", json.dumps(out[FAKE]))
 
     def test_missing_or_broken_reports_file(self):
         self.assertEqual(ob.load_reports("/nonexistent.json"), ({}, []))
@@ -176,25 +170,18 @@ class T(unittest.TestCase):
         rows = [{"address": SOL}, {"address": mint(7)}]
         out, meta = ob.build(rows, [], listed={SOL}, cache_dir=tempfile.mkdtemp(), fetch=Net(fail=True), sleep=lambda s: None, log=lambda *a: None)
         self.assertFalse(meta["sources"]["jupiter"]["ok"])
-        self.assertFalse(meta["sources"]["rugcheck"]["ok"])
         self.assertEqual([c["source"] for c in out[SOL]["chips"]], ["coingecko"])       # the free CoinGecko chip survives
         out, meta = ob.build(rows, [], listed={SOL}, cache_dir=tempfile.mkdtemp(), fetch=Net(), sleep=lambda s: None, log=lambda *a: None)
-        self.assertEqual([c["source"] for c in out[SOL]["chips"]], ["coingecko", "jupiter", "rugcheck"])
+        self.assertEqual([c["source"] for c in out[SOL]["chips"]], ["coingecko", "jupiter"])
 
     def test_build_disabled_makes_no_network_call(self):
         net = Net()
         ob.build([{"address": SOL}], [], listed={SOL}, cache_dir=tempfile.mkdtemp(), enabled=False, fetch=net, log=lambda *a: None)
         self.assertEqual(net.urls, [])
 
-    def test_rug_targets_are_capped_and_ordered(self):
-        rows = [{"address": mint(i)} for i in range(50)]
-        t = ob.pick_rug_targets(rows, [{"address": FAKE}], trust_keys=[mint(3)])
-        self.assertEqual(len(t), ob.RUG_MAX_TOKENS)
-        self.assertEqual(t[:4], [SOL, USDC, USDT, FAKE])
-
     def test_demo_snapshot_fixture_loads(self):
         d = os.path.join(ROOT, "fixtures", "outside")
-        jup, rug, st = ob.load_snapshot(d)
+        jup, st = ob.load_snapshot(d)
         self.assertGreaterEqual(len(jup), 50)
         self.assertTrue(jup[SOL]["verified"])
         out, meta = ob.build([{"address": SOL}], [{"address": FAKE}], listed=set(), cache_dir=d, offline=True, log=lambda *a: None)
@@ -208,13 +195,13 @@ class T(unittest.TestCase):
             self.assertNotIn("outside", f.read())
         rows = [{"address": SOL, "symbol": "SOL"}]
         before = copy.deepcopy(rows)
-        ob.build(rows, [], listed={SOL}, cache_dir=tempfile.mkdtemp(), fetch=Net(sus=True, score=9999, verified=False), sleep=lambda s: None, log=lambda *a: None)
+        ob.build(rows, [], listed={SOL}, cache_dir=tempfile.mkdtemp(), fetch=Net(sus=True, verified=False), sleep=lambda s: None, log=lambda *a: None)
         self.assertEqual(rows, before)
 
     def test_page_payload_is_identical_apart_from_the_new_keys(self):
         import io, contextlib
         outs = []
-        for extra in ({}, {"outside": {SOL: {"chips": ob.chips_for(SOL, ob.jup_normalise(jup_tok(SOL, False, True)), None, {FAKE})}}}):
+        for extra in ({}, {"outside": {SOL: {"chips": ob.chips_for(SOL, ob.jup_normalise(jup_tok(SOL, False, True)), {FAKE})}}}):
             d = tempfile.mkdtemp()
             with contextlib.redirect_stdout(io.StringIO()):
                 pvp.main(["--test", "--out", d, "--no-outside"])
@@ -237,6 +224,27 @@ class T(unittest.TestCase):
         self.assertIn("Report a fake", src)
         self.assertIn("Educational, not investment advice.", src)
         self.assertIn("Community-reported (reviewed)", open(os.path.join(ROOT, "METHODOLOGY.md")).read())
+        self.assertIn("template=dispute-label.yml", src)
+        self.assertIn("Powered by Jupiter", src)
+        self.assertRegex(src, r"Not affiliated with or endorsed by CoinGecko, Pyth or Jupiter")
+        self.assertEqual(src.count('id="reportnote"'), 1)           # the report note appears once, not on every card
+        self.assertNotIn("reads every report", src)
+
+    def test_report_form_is_safe(self):
+        d = os.path.join(ROOT, ".github", "ISSUE_TEMPLATE")
+        cfg = open(os.path.join(d, "config.yml")).read()
+        self.assertRegex(cfg, r"(?m)^blank_issues_enabled: false$")
+        form = open(os.path.join(d, "report-fake-token.yml")).read().lower()
+        self.assertIn("tokens, not people", form)
+        self.assertIn("dispute", form)
+        self.assertNotIn("reads every report", form)
+        self.assertTrue(os.path.exists(os.path.join(d, "dispute-label.yml")))
+        try:
+            import yaml
+        except ImportError:
+            return                                                  # the YAML parse check runs wherever pyyaml is installed
+        for f in ("config.yml", "report-fake-token.yml", "dispute-label.yml"):
+            yaml.safe_load(open(os.path.join(d, f)))
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 // Offline tests: run with `node --test test/` (no key, no network; fetch is mocked).
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { allowedCgPath, allowedRpc, takeToken, scoreWallet, b58, fmtUsd, prioritizeMints, parseSnapshot, headline } from "../src/index.js";
+import worker, { allowedCgPath, allowedRpc, takeToken, scoreWallet, b58, fmtUsd, prioritizeMints, parseSnapshot, headline, burnNote, BURN_ADDRESSES } from "../src/index.js";
 
 const M = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv";
 const TOLY = "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY";
@@ -169,4 +169,25 @@ test("UNSTABLE tokens lead with the lowest reading and the range, not the latest
   const j = await (await worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + M, { method: "POST", body: "{}" }), env, {})).json();
   assert.match(j.links.next.action.title, /as little as \$6\.60k in pools \(UNSTABLE\)/);
   assert.doesNotMatch(j.links.next.action.title, /841/);
+});
+
+test("burn addresses get a plain note, not a dollar value", async () => {
+  assert.match(burnNote("11111111111111111111111111111111"), /System Program.*burn address.*not meaningful/);
+  assert.match(burnNote("1nc1nerator11111111111111111111111111111111"), /incinerator/);
+  assert.equal(burnNote(TOLY), null);
+  assert.equal(burnNote("toString"), null);       // inherited object keys must not count
+  assert.equal(Object.keys(BURN_ADDRESSES).length, 2);
+  // through the real handler, with every network call mocked to fail: a burn address must never reach RPC or CoinGecko
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; throw new Error("network must not be used"); };
+  try {
+    const req = new Request("https://w.example/api/actions/liquidity-check?wallet=me", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ account: "11111111111111111111111111111111" }) });
+    const res = await worker.fetch(req, { SITE_URL: "https://s.example/" }, { waitUntil() {} });
+    const j = await res.json();
+    assert.equal(res.status, 200);
+    assert.match(j.message, /Burn address/);
+    assert.doesNotMatch(JSON.stringify(j), /on paper/);
+    assert.equal(calls, 0);
+  } finally { globalThis.fetch = realFetch; }
 });
