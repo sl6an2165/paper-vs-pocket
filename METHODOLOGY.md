@@ -146,6 +146,38 @@ The Blink only scores tokens that are in the latest published snapshot; its live
 A lower score means "check the mint and the pools before relying on any number here", not "this is a scam".
 
 
+## Outside lists (added 9 Dec 2026)
+
+Chips from other public lists, next to a token. **Information only: they never change a score** (the trust meter and every number on the page are identical with or without them; `tests/test_outside.py` checks that).
+
+| Source | What the chip says | How it is read |
+|---|---|---|
+| CoinGecko coin list | "CoinGecko: on the coin list" / "Not on CoinGecko's coin list" | The Solana mints in the list the lookalike scan already downloads (0 extra calls). |
+| Jupiter Token API v2 | "Jupiter: verified" / "Not on Jupiter verified list" / "Jupiter: audit flags it suspicious" | `GET https://api.jup.ag/tokens/v2/search?query=<mints>`, up to 100 mints per request, at most 2 requests per run, keyless (0.5 requests/s). Fields `isVerified` and `audit.isSus`. |
+| RugCheck | "RugCheck: good / warning / danger" | `GET https://api.rugcheck.xyz/v1/tokens/<mint>/report/summary`, at most 20 tokens per run, 1 request per 1.2 s, keyless. Raw score under 1,000 good, 1,000 to 5,000 warning, over 5,000 danger. |
+| `community_reports.json` | "Community-reported (reviewed)" | Only entries Sultan added by hand. |
+
+Every call is capped, spaced and cached for 6 hours; if a call fails a cached answer up to 7 days old is used, and if there is none that source's chips are missing for the run (the run never stops). Being on or off a list says little by itself: new real tokens are often unlisted, and a token flagged by one list can be fine.
+
+## Community reports (added 9 Dec 2026)
+
+The "Report a fake" link opens a GitHub issue form (mint address, the token it imitates, reason and evidence, links). **Nothing submitted appears on the page.** Sultan reads each report and approves it by hand, by adding an entry to `community_reports.json` (mint, who reviewed, review date, reason, links). Only those entries produce the "Community-reported (reviewed)" chip. The label means **reported and reviewed**, not "proven scam": a report can be wrong, a reviewer can be wrong, and an entry can be removed. An entry without a reviewer and a review date is ignored. A later version could open submissions and verification to more people; that is not built.
+
+## Best pair and the slippage meter (added 9 Dec 2026)
+
+A separate tab. It does not change any score.
+
+- **Tokens.** The 20 largest by 24h volume in the day's snapshot (not lookalikes, not rows with no usable liquidity, same-asset pools or a bonding curve), plus wrapped SOL.
+- **Pools.** CoinGecko's pools for each token by 24h volume (up to 20, the 12 largest shown), grouped by what the token is paired with: USDC, USDT, SOL, other.
+- **Slippage (estimated loss).** `size / (token side + size)`, the constant-product estimate used everywhere else on the page. The token side is half the pool's value so pools of one token compare like with like; where the pool's composition was fetched and the token's reported side is smaller, that smaller number is used (a lopsided pool is never favoured). It ignores pool fees, network fees and MEV, and concentrated-liquidity pools (Orca Whirlpool, Raydium CLMM, Meteora DLMM) can differ.
+- **Bands.** Under 1% Low, 1% to under 3% Moderate, 3% to under 10% High, 10% or more Very high. These are labels for a number, not advice.
+- **Share of volume.** The trade size as a percent of the pool's 24h volume.
+- **Best pair at a size** = the pool with the lowest slippage at that size, among pools paired with USDC, USDT or SOL (a sale into any other token returns that token and needs a second swap) that carry none of: SUSPECT POOL (token side under 1% of the pool's value), LOOKALIKE PARTNER, UNKNOWN PARTNER (not SOL/USDC/USDT and not on CoinGecko's list), NO TRADING, and that are not priced more than 10% from the median.
+- **Price out of line** = a pool of at least $10,000 whose price differs by more than 2% from the liquidity-weighted median price of the token's pools (pools of at least $10,000 with no blocking flag; at least two needed). 2% is an arbitrary starting point, like the other thresholds; a pool out of line can be thin, stale or fake, and it is a reason to look closer, not proof.
+- **Weak pairing flags** reuse the page's rules: THIN POOL (under $50,000), NEW POOL (under 7 days), SUSPECT POOL, LOOKALIKE PARTNER, UNKNOWN PARTNER, plus NO TRADING and OTHER QUOTE.
+- **Jupiter comparison (optional).** `GET https://api.jup.ag/swap/v1/quote` (Metis router, keyless), selling $1k and $10k of the token into USDC (USDT for USDC itself), compared with CoinGecko's price. It is a real routed quote at the time shown, includes fees, and nothing is swapped. If the quote returns under half the value it is shown as "not usable".
+- **Cost.** A separate run with its own cap: one CoinGecko call per token plus up to four pools/multi checks (about 24 calls), cached; Jupiter quotes at most 44 per run, 2.1 s apart. Not part of the daily run.
+
 ## Which holdings get priced first (wallet check)
 
 CoinGecko prices at most 30 tokens per call, and a big wallet can hold over a thousand mostly worthless airdrops. So the wallet check prices native SOL first (scored as wrapped SOL), then the mints with the largest raw balances, until its limit (Python 1,500; the page 600 through the hosted proxy; the Blink 300). Raw balance is a heuristic: it ignores decimals and price. On toly.sol's 1,114 tokens the 150 largest balances held 86% of the value from a full check, and the 300 largest 90%. Holdings past the limit are listed as "not priced (limit)" and counted as $0, so the totals can only be understated. Before 7 Dec 2026 the cut was made in account order, which dropped native SOL and most of the value of long wallets.
