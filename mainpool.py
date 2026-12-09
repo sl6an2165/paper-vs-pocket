@@ -13,20 +13,21 @@ The rule (the same one the page methodology describes):
 * If a lookup fails, CoinGecko's pool is kept and the row says so (`main_pool_source = lookup_failed`). A failed lookup never stops a run.
 
 Cost: 3 CoinGecko calls per checked token (pools sorted by volume, pools unsorted, pools/multi with composition), at most
-MAX_LOOKUPS tokens per run, highest valuation first. All three endpoints work on the Demo key.
+MAX_LOOKUPS tokens per run: wrapped SOL, USDC and USDT first (their order is fixed), then the rest by valuation. All three endpoints work on the Demo key.
 """
 NETWORK = "solana"
 SOL = "So11111111111111111111111111111111111111112"
 USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
 USDT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
-CORE = {SOL, USDC, USDT}           # assets whose USD price cannot be set by whoever seeds a pool
+CORE_PRIORITY = (SOL, USDC, USDT)  # lookup slots go to these first, in this order
+CORE = set(CORE_PRIORITY)          # assets whose USD price cannot be set by whoever seeds a pool
 
 TRIGGER_SUSPECT_FRAC = 0.01        # same bar as the SUSPECT TOP POOL flag in pvp.py
 MIN_TRUSTED_USD = 10_000           # a winner must hold at least this much real liquidity
 OVERRIDE_FACTOR = 2.0              # ... and at least this multiple of CoinGecko's pool
 FRAGMENTED_BELOW = 0.25            # winner under this share of all real liquidity seen -> fragmented, keep CoinGecko's pool
-MAX_LOOKUPS = 5                    # tokens re-checked per run (3 calls each)
-CALL_RESERVE = 10                  # never spend calls the rest of the run still needs
+MAX_LOOKUPS = 3                    # tokens re-checked per run (3 calls each), so at most 9 lookup calls
+CALL_RESERVE = 20                  # calls kept back for everything that runs after the lookups (lookalike search, trust signals, wallets)
 CALLS_PER_LOOKUP = 3
 
 # sources written to each row
@@ -152,7 +153,8 @@ def apply_main_pool_overrides(api, tokens, pools, max_lookups=MAX_LOOKUPS, log=p
                 continue
             if v["has_composition"] and triggers(v):
                 triggered.append((addr, t, pid, v))
-    triggered.sort(key=lambda x: -_valuation(x[1]))
+    # Core assets first: valuation (FDV) can be faked, so it must not decide who gets a lookup slot before SOL, USDC and USDT.
+    triggered.sort(key=lambda x: (CORE_PRIORITY.index(x[0]) if x[0] in CORE else len(CORE_PRIORITY), -_valuation(x[1])))
     sources = {}
     looked = 0
     for addr, t, pid, cur in triggered:

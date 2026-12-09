@@ -222,7 +222,7 @@ class Apply(unittest.TestCase):
         self.assertEqual(row["main_pool_source"], "lookup_failed")
         self.assertIn("SUSPECT TOP POOL", row["flags"])
 
-    def test_at_most_five_tokens_per_run_highest_valuation_first(self):
+    def test_at_most_three_tokens_per_run_highest_valuation_first(self):
         tokens, pools, by_token = {}, {}, {}
         for i in range(8):
             tok = "Tok%d" % i + "1" * 38
@@ -233,11 +233,11 @@ class Apply(unittest.TestCase):
             tokens[tok] = token_obj(tok, "T%d" % i, "solana_Fake%d" % i, fdv=1e6 * (i + 1))
         api = FakeApi(by_token)
         src = mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
-        self.assertEqual(api.calls_this_run, 15)
+        self.assertEqual(api.calls_this_run, 9)
         self.assertLessEqual(api.calls_this_run, 3 * mp.MAX_LOOKUPS)
         looked = sorted(t for t, s in src.items() if s == "real_liquidity")
-        self.assertEqual(looked, sorted("Tok%d" % i + "1" * 38 for i in (3, 4, 5, 6, 7)))   # the five largest valuations
-        self.assertEqual(sum(1 for s in src.values() if s == "lookup_failed"), 3)
+        self.assertEqual(looked, sorted("Tok%d" % i + "1" * 38 for i in (5, 6, 7)))   # the three largest valuations
+        self.assertEqual(sum(1 for s in src.values() if s == "lookup_failed"), 5)
 
     def test_lookalike_lettering_is_not_looked_up(self):
         tokens, pools, by_token = cohort(["SOL"])
@@ -258,6 +258,64 @@ class Apply(unittest.TestCase):
         api = FakeApi(by_token)
         self.assertEqual(mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None), {})
         self.assertEqual(api.calls_this_run, 0)
+
+
+class BudgetAndPriority(unittest.TestCase):
+    def cohort_with_core_and_fakes(self, n_fakes=5, fdv=1e12):
+        tokens, pools, by_token = cohort(["SOL", "USDC"])
+        for i in range(n_fakes):
+            tok = "Fake%d" % i + "1" * 37
+            fake = view("F%d" % i, 1e9, 10, 1e9, "X")
+            real = view("R%d" % i, 400000, 200000, 200000, USDC, "t/usdc", "orca")
+            by_token[tok] = [pool_obj(fake, tok), pool_obj(real, tok)]
+            pools["solana_F%d" % i] = by_token[tok][0]
+            tokens[tok] = token_obj(tok, "FK%d" % i, "solana_F%d" % i, fdv=fdv)
+        return tokens, pools, by_token
+
+    def test_fake_valuations_cannot_starve_sol_and_usdc(self):
+        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+        api = FakeApi(by_token)
+        src = mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
+        self.assertEqual(src[SOL], "real_liquidity")
+        self.assertEqual(src[USDC], "real_liquidity")
+        self.assertEqual(sum(1 for s in src.values() if s == "real_liquidity"), 3)     # SOL, USDC and one fake
+        self.assertEqual(api.calls_this_run, 9)
+
+    def test_core_assets_come_first_even_when_only_one_slot_is_left(self):
+        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+        api = FakeApi(by_token)
+        src = mp.apply_main_pool_overrides(api, tokens, pools, max_lookups=1, log=lambda *_: None)
+        self.assertEqual(src.get(SOL), "real_liquidity")      # fixed order SOL, USDC, USDT, whatever the valuations say
+        self.assertEqual(src.get(USDC), "lookup_failed")
+
+    def test_core_order_beats_a_bigger_faked_or_real_valuation(self):
+        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+        tokens[USDC]["attributes"]["fdv_usd"] = "1e13"        # USDC's valuation is bigger than SOL's
+        api = FakeApi(by_token)
+        src = mp.apply_main_pool_overrides(api, tokens, pools, max_lookups=1, log=lambda *_: None)
+        self.assertEqual(src.get(SOL), "real_liquidity")
+        self.assertEqual(src.get(USDC), "lookup_failed")
+
+    def test_reserve_keeps_20_calls_for_the_rest_of_the_run(self):
+        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+        # 11 calls already used by discovery and token batches: 40 - 11 = 29 left, 3 lookups (9) fit and 20 remain.
+        api = FakeApi(by_token, max_calls=40, calls_used=11)
+        mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
+        self.assertEqual(api.max_calls - api.calls_this_run, 20)
+        # 12 already used: 3 lookups would leave 19 < 20, so the third lookup is skipped and at least 20 remain.
+        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+        api = FakeApi(by_token, max_calls=40, calls_used=12)
+        src = mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
+        self.assertGreaterEqual(api.max_calls - api.calls_this_run, 20)
+        self.assertEqual(api.calls_this_run - 12, 6)                      # two lookups, the third would leave 19
+        self.assertEqual(sum(1 for t in (SOL, USDC) if src.get(t) == "real_liquidity"), 2)
+
+    def test_no_lookup_when_less_than_23_calls_remain(self):
+        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+        api = FakeApi(by_token, max_calls=40, calls_used=18)
+        src = mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
+        self.assertEqual(api.calls_this_run, 18)
+        self.assertEqual(set(src.values()), {"lookup_failed"})
 
 
 class Scores(unittest.TestCase):
@@ -302,10 +360,11 @@ class Docs(unittest.TestCase):
     def test_methodology_and_page_describe_the_rule_with_the_live_constants(self):
         md = open(os.path.join(os.path.dirname(HERE), "METHODOLOGY.md"), encoding="utf-8").read()
         for text in (md, pvp.METHOD_HTML):
-            for needle in ("$10,000", "25%", "main_pool_source", "lookup", "at most 5"):
-                self.assertIn(needle if needle != "at most 5" else "5 tokens", text, needle)
-        self.assertEqual((mp.MIN_TRUSTED_USD, mp.OVERRIDE_FACTOR, mp.FRAGMENTED_BELOW, mp.MAX_LOOKUPS), (10000, 2.0, 0.25, 5))
-        self.assertLessEqual(mp.CALLS_PER_LOOKUP * mp.MAX_LOOKUPS + mp.CALL_RESERVE + 15, pvp.DEFAULT_MAX_CALLS_PER_RUN + 10)
+            for needle in ("$10,000", "25%", "main_pool_source", "lookup", "3 tokens"):
+                self.assertIn(needle, text, needle)
+        self.assertEqual((mp.MIN_TRUSTED_USD, mp.OVERRIDE_FACTOR, mp.FRAGMENTED_BELOW, mp.MAX_LOOKUPS, mp.CALL_RESERVE), (10000, 2.0, 0.25, 3, 20))
+        # the budget split: 11 calls before the lookups + 9 lookup calls + 20 reserved = the 40-call cap
+        self.assertEqual(mp.CALLS_PER_LOOKUP * mp.MAX_LOOKUPS + mp.CALL_RESERVE + 11, pvp.DEFAULT_MAX_CALLS_PER_RUN)
 
 
 if __name__ == "__main__":

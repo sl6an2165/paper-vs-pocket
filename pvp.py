@@ -679,9 +679,9 @@ values come from <code>include_composition=true</code>; if missing, the pool is 
 We then ask CoinGecko for the token's pools (3 calls) and count each pool's <i>real liquidity</i>: the USD on the sides whose price a pool cannot set for itself, meaning the other side if it is
 wrapped SOL, USDC or USDT, plus the token's own side if the token is one of those three. A pool's own price for its own token is never trusted. The pool with the most real liquidity replaces CoinGecko's
 only if it holds at least $10,000 of it, at least 2&times; what CoinGecko's pool holds, and is not itself a suspect pool. For any token other than SOL, USDC and USDT, if the winner holds under 25% of all the real liquidity found,
-the liquidity is fragmented and CoinGecko's pool is kept. If a lookup fails, CoinGecko's pool is kept. At most 5 tokens are re-checked per run, so this adds at most 15 calls. Each token's drawer says
+the liquidity is fragmented and CoinGecko's pool is kept. If a lookup fails, CoinGecko's pool is kept. At most 3 tokens are re-checked per run (wrapped SOL, USDC and USDT first, then the rest by valuation), so this adds at most 9 calls, and a lookup is skipped unless 20 calls are still left for the rest of the run. Each token's drawer says
 how its main pool was picked (<code>main_pool_source</code> in the CSV). The $10,000, 2&times; and 25% limits are arbitrary starting points, not industry standards. Gap and exit estimates use all pools and do not change.
-Wrapped SOL's FDV is its wrapped supply on Solana, so its gap is not a meaningful measure.</li>
+For the reference assets (wrapped SOL, USDC, USDT) the gap is not meaningful: their valuation is a supply figure (wrapped supply on Solana for wrapped SOL, issued supply for USDC and USDT), not a claim about pool liquidity. The token drawer says so in one line.</li>
 <li><b>Estimated loss selling $T in the main pool</b> uses constant-product maths at a consistent mid price:
 you receive T&times;R/(R+T) dollars, where R is the value of the token side. Loss percent is T/(R+T).
 Example: R=$50,000, T=$1,000 gives about 1.96%; T=$10,000 gives about 16.67%. The other side's USD value
