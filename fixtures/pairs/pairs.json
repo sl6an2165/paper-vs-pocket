@@ -455,7 +455,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.26344242775183657,
-     "reason": "USDC pool on orca: about 0.26% lost (fee included) if sold into this one pool at $1,000."
+     "reason": "USDC pool on orca: about 0.26% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000."
     },
     "10000": {
      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
@@ -463,7 +463,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.3842614384489962,
-     "reason": "USDC pool on orca: about 0.38% lost (fee included) if sold into this one pool at $10,000."
+     "reason": "USDC pool on orca: about 0.38% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000."
     },
     "100000": {
      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
@@ -471,7 +471,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 1.5765448667179771,
-     "reason": "USDC pool on orca: about 1.58% lost (fee included) if sold into this one pool at $100,000."
+     "reason": "USDC pool on orca: about 1.58% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000."
     }
    },
    "group_best_10k": {
@@ -898,7 +898,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 0.26344242775183657,
-     "reason": "SOL pool on orca: about 0.26% lost (fee included) if sold into this one pool at $1,000; the best USDT pool would lose about 0.43%."
+     "reason": "SOL pool on orca: about 0.26% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best USDT pool would lose about 0.43%."
     },
     "10000": {
      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
@@ -906,7 +906,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 0.3842614384489962,
-     "reason": "SOL pool on orca: about 0.38% lost (fee included) if sold into this one pool at $10,000; the best USDT pool would lose about 2.05%."
+     "reason": "SOL pool on orca: about 0.38% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best USDT pool would lose about 2.05%."
     },
     "100000": {
      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
@@ -914,7 +914,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 1.5765448667179771,
-     "reason": "SOL pool on orca: about 1.58% lost (fee included) if sold into this one pool at $100,000; the best USDT pool would lose about 15.70%."
+     "reason": "SOL pool on orca: about 1.58% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best USDT pool would lose about 15.70%."
     }
    },
    "group_best_10k": {
@@ -1340,7 +1340,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.3186103753798242,
-     "reason": "USDC pool on orca: about 0.32% lost (fee included) if sold into this one pool at $1,000; the best SOL pool would lose about 0.32%."
+     "reason": "USDC pool on orca: about 0.32% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best SOL pool would lose about 0.32%."
     },
     "10000": {
      "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
@@ -1348,7 +1348,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.9318826209331221,
-     "reason": "USDC pool on orca: about 0.93% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 0.98%."
+     "reason": "USDC pool on orca: about 0.93% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 0.98%."
     },
     "100000": {
      "address": "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM",
@@ -1356,7 +1356,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 6.673624021340807,
-     "reason": "USDC pool on orca: about 6.67% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 7.08%."
+     "reason": "USDC pool on orca: about 6.67% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 7.08%."
     }
    },
    "group_best_10k": {
@@ -1798,7 +1798,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 0.45305573077334405,
-     "reason": "SOL pool on orca: about 0.45% lost (fee included) if sold into this one pool at $1,000; the best USDC pool would lose about 2.39%."
+     "reason": "SOL pool on orca: about 0.45% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best USDC pool would lose about 2.39%."
     },
     "10000": {
      "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
@@ -1806,7 +1806,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 2.2440251364910013,
-     "reason": "SOL pool on orca: about 2.24% lost (fee included) if sold into this one pool at $10,000; the best USDC pool would lose about 18.18%."
+     "reason": "SOL pool on orca: about 2.24% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best USDC pool would lose about 18.18%."
     },
     "100000": {
      "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
@@ -1814,7 +1814,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 17.149777821164292,
-     "reason": "SOL pool on orca: about 17.15% lost (fee included) if sold into this one pool at $100,000; the best USDC pool would lose about 68.74%."
+     "reason": "SOL pool on orca: about 17.15% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best USDC pool would lose about 68.74%."
     }
    },
    "group_best_10k": {
@@ -2239,7 +2239,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 0.3284483226803414,
-     "reason": "USDC pool on raydium-clmm: about 0.33% lost (fee included) if sold into this one pool at $1,000; the best SOL pool would lose about 0.89%."
+     "reason": "USDC pool on raydium-clmm: about 0.33% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best SOL pool would lose about 0.89%."
     },
     "10000": {
      "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
@@ -2247,7 +2247,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 1.028969645261646,
-     "reason": "USDC pool on raydium-clmm: about 1.03% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 6.28%."
+     "reason": "USDC pool on raydium-clmm: about 1.03% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 6.28%."
     },
     "100000": {
      "address": "4v6geaGFiFfQP9HbrxSLdwFKsda8V7jr99ADYq9NtJV1",
@@ -2255,7 +2255,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 7.528165336496717,
-     "reason": "USDC pool on raydium-clmm: about 7.53% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 39.31%."
+     "reason": "USDC pool on raydium-clmm: about 7.53% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 39.31%."
     }
    },
    "group_best_10k": {
@@ -2686,7 +2686,7 @@
      "partner": "USDC",
      "dex": "jup-lend-amm",
      "slippage_pct": 0.8940245949920378,
-     "reason": "USDC pool on jup-lend-amm: about 0.89% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 2.82%."
+     "reason": "USDC pool on jup-lend-amm: about 0.89% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 2.82%."
     },
     "100000": {
      "address": "FfEJYz4hLLFe4KyNyKYCjvfhMfbtpLH3CXpcPe8nhmfy",
@@ -2694,7 +2694,7 @@
      "partner": "USDC",
      "dex": "jup-lend-amm",
      "slippage_pct": 6.336570653668982,
-     "reason": "USDC pool on jup-lend-amm: about 6.34% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 21.14%."
+     "reason": "USDC pool on jup-lend-amm: about 6.34% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 21.14%."
     }
    },
    "group_best_10k": {
@@ -3206,7 +3206,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.31493612182811326,
-     "reason": "USDC pool on orca: about 0.31% lost (fee included) if sold into this one pool at $1,000; the best SOL pool would lose about 0.32%."
+     "reason": "USDC pool on orca: about 0.31% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best SOL pool would lose about 0.32%."
     },
     "10000": {
      "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
@@ -3214,7 +3214,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.8955788375851981,
-     "reason": "USDC pool on orca: about 0.90% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 0.94%."
+     "reason": "USDC pool on orca: about 0.90% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 0.94%."
     },
     "100000": {
      "address": "GTHKH8s82ZR8GTSFZ1dUu6wfdxhy59wpMShxzG5zjiPm",
@@ -3222,7 +3222,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 6.3504510440820505,
-     "reason": "USDC pool on orca: about 6.35% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 6.74%."
+     "reason": "USDC pool on orca: about 6.35% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 6.74%."
     }
    },
    "group_best_10k": {
@@ -3332,7 +3332,7 @@
      "partner": "SOL",
      "dex": "pumpswap",
      "slippage_pct": 0.2961775107149567,
-     "reason": "SOL pool on pumpswap: about 0.30% lost (fee included) if sold into this one pool at $1,000."
+     "reason": "SOL pool on pumpswap: about 0.30% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000."
     },
     "10000": {
      "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
@@ -3340,7 +3340,7 @@
      "partner": "SOL",
      "dex": "pumpswap",
      "slippage_pct": 0.70985915367624,
-     "reason": "SOL pool on pumpswap: about 0.71% lost (fee included) if sold into this one pool at $10,000."
+     "reason": "SOL pool on pumpswap: about 0.71% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000."
     },
     "100000": {
      "address": "JB1bnyDXHAkbFTgsgwz1B4wxko8sqLFRzjeWYJQwwMEk",
@@ -3348,7 +3348,7 @@
      "partner": "SOL",
      "dex": "pumpswap",
      "slippage_pct": 4.665392268918788,
-     "reason": "SOL pool on pumpswap: about 4.67% lost (fee included) if sold into this one pool at $100,000."
+     "reason": "SOL pool on pumpswap: about 4.67% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000."
     }
    },
    "group_best_10k": {
@@ -3744,7 +3744,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 0.3297065880307648,
-     "reason": "USDC pool on raydium-clmm: about 0.33% lost (fee included) if sold into this one pool at $1,000; the best SOL pool would lose about 0.71%."
+     "reason": "USDC pool on raydium-clmm: about 0.33% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best SOL pool would lose about 0.71%."
     },
     "10000": {
      "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
@@ -3752,7 +3752,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 1.0413746526310552,
-     "reason": "USDC pool on raydium-clmm: about 1.04% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 4.70%."
+     "reason": "USDC pool on raydium-clmm: about 1.04% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 4.70%."
     },
     "100000": {
      "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
@@ -3760,7 +3760,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 7.63634505962425,
-     "reason": "USDC pool on raydium-clmm: about 7.64% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 32.02%."
+     "reason": "USDC pool on raydium-clmm: about 7.64% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 32.02%."
     }
    },
    "group_best_10k": {
@@ -4191,7 +4191,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 0.3575916360415099,
-     "reason": "SOL pool on orca: about 0.36% lost (fee included) if sold into this one pool at $1,000; the best USDC pool would lose about 1.70%."
+     "reason": "SOL pool on orca: about 0.36% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best USDC pool would lose about 1.70%."
     },
     "10000": {
      "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
@@ -4199,7 +4199,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 1.3155723002254538,
-     "reason": "SOL pool on orca: about 1.32% lost (fee included) if sold into this one pool at $10,000; the best USDC pool would lose about 13.10%."
+     "reason": "SOL pool on orca: about 1.32% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best USDC pool would lose about 13.10%."
     },
     "100000": {
      "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
@@ -4207,7 +4207,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 9.971116741200515,
-     "reason": "SOL pool on orca: about 9.97% lost (fee included) if sold into this one pool at $100,000; the best USDC pool would lose about 59.76%."
+     "reason": "SOL pool on orca: about 9.97% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best USDC pool would lose about 59.76%."
     }
    },
    "group_best_10k": {
@@ -4726,7 +4726,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.26393940481653777,
-     "reason": "USDC pool on orca: about 0.26% lost (fee included) if sold into this one pool at $1,000; the best USDT pool would lose about 6.74%."
+     "reason": "USDC pool on orca: about 0.26% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best USDT pool would lose about 6.74%."
     },
     "10000": {
      "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
@@ -4734,7 +4734,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 0.3892189537874957,
-     "reason": "USDC pool on orca: about 0.39% lost (fee included) if sold into this one pool at $10,000; the best USDT pool would lose about 41.18%."
+     "reason": "USDC pool on orca: about 0.39% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best USDT pool would lose about 41.18%."
     },
     "100000": {
      "address": "9tXiuRRw7kbejLhZXtxDxYs2REe43uH2e7k1kocgdM9B",
@@ -4742,7 +4742,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 1.6249190305982153,
-     "reason": "USDC pool on orca: about 1.62% lost (fee included) if sold into this one pool at $100,000; the best USDT pool would lose about 87.47%."
+     "reason": "USDC pool on orca: about 1.62% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best USDT pool would lose about 87.47%."
     }
    },
    "group_best_10k": {
@@ -5168,7 +5168,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 0.3986362714545,
-     "reason": "SOL pool on orca: about 0.40% lost (fee included) if sold into this one pool at $1,000; the best USDC pool would lose about 0.42%."
+     "reason": "SOL pool on orca: about 0.40% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best USDC pool would lose about 0.42%."
     },
     "10000": {
      "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
@@ -5176,7 +5176,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 1.7166931980049038,
-     "reason": "SOL pool on orca: about 1.72% lost (fee included) if sold into this one pool at $10,000; the best USDC pool would lose about 1.91%."
+     "reason": "SOL pool on orca: about 1.72% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best USDC pool would lose about 1.91%."
     },
     "100000": {
      "address": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
@@ -5184,7 +5184,7 @@
      "partner": "SOL",
      "dex": "orca",
      "slippage_pct": 13.202840833148088,
-     "reason": "SOL pool on orca: about 13.20% lost (fee included) if sold into this one pool at $100,000; the best USDC pool would lose about 14.65%."
+     "reason": "SOL pool on orca: about 13.20% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best USDC pool would lose about 14.65%."
     }
    },
    "group_best_10k": {
@@ -5437,7 +5437,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 1.028262474929198,
-     "reason": "USDC pool on orca: about 1.03% lost (fee included) if sold into this one pool at $1,000; the best SOL pool would lose about 7.58%."
+     "reason": "USDC pool on orca: about 1.03% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best SOL pool would lose about 7.58%."
     },
     "10000": {
      "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
@@ -5445,7 +5445,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 7.521991534610118,
-     "reason": "USDC pool on orca: about 7.52% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 44.35%."
+     "reason": "USDC pool on orca: about 7.52% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 44.35%."
     },
     "100000": {
      "address": "3wijQvPKm6jHQrAkfPpok5o8WjCWPm1DGG17NmeW8q1w",
@@ -5453,7 +5453,7 @@
      "partner": "USDC",
      "dex": "orca",
      "slippage_pct": 44.15982276539374,
-     "reason": "USDC pool on orca: about 44.16% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 88.82%."
+     "reason": "USDC pool on orca: about 44.16% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 88.82%."
     }
    },
    "group_best_10k": {
@@ -6034,7 +6034,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 0.33373608407013533,
-     "reason": "USDC pool on raydium-clmm: about 0.33% lost (fee included) if sold into this one pool at $1,000; the best SOL pool would lose about 0.84%."
+     "reason": "USDC pool on raydium-clmm: about 0.33% lost (incl. an assumed 0.25% fee) if sold into this one pool at $1,000; the best SOL pool would lose about 0.84%."
     },
     "10000": {
      "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
@@ -6042,7 +6042,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 1.081081904381176,
-     "reason": "USDC pool on raydium-clmm: about 1.08% lost (fee included) if sold into this one pool at $10,000; the best SOL pool would lose about 5.89%."
+     "reason": "USDC pool on raydium-clmm: about 1.08% lost (incl. an assumed 0.25% fee) if sold into this one pool at $10,000; the best SOL pool would lose about 5.89%."
     },
     "100000": {
      "address": "49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6",
@@ -6050,7 +6050,7 @@
      "partner": "USDC",
      "dex": "raydium-clmm",
      "slippage_pct": 7.981103532803235,
-     "reason": "USDC pool on raydium-clmm: about 7.98% lost (fee included) if sold into this one pool at $100,000; the best SOL pool would lose about 37.63%."
+     "reason": "USDC pool on raydium-clmm: about 7.98% lost (incl. an assumed 0.25% fee) if sold into this one pool at $100,000; the best SOL pool would lose about 37.63%."
     }
    },
    "group_best_10k": {

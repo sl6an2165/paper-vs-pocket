@@ -27,3 +27,11 @@ function pmFresh(generated, nowMs, staleH, hideD) {
   var h = (nowMs - t) / 3600000;
   return h > hideD * 24 ? 'hidden' : h > staleH ? 'stale' : 'fresh';
 }
+/* The words after an estimated loss: "(fee included)" when the pool's fee was read from its name, "(incl. an assumed 0.25% fee)" when the
+   default was assumed. Python twin: pairs.fee_note. */
+function pmFeeNote(p) {
+  var src = String((p && p.fee_src) || '');
+  if (src.indexOf("from the pool") === 0) return '(fee included)';
+  var f = p && typeof p.fee_pct === 'number' ? p.fee_pct : 0.25;
+  return '(incl. an assumed ' + f + '% fee)';
+}

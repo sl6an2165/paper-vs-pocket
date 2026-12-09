@@ -96,6 +96,14 @@ class Maths(unittest.TestCase):
         self.assertIn("fee included", t["best"]["10000"]["reason"])
         self.assertIn("if sold into this one pool", t["best"]["10000"]["reason"])
 
+    def test_fee_note_says_assumed_only_when_the_fee_was_assumed(self):
+        self.assertEqual(pr.fee_note({"fee_src": "from the pool's name", "fee_pct": 0.01}), "(fee included)")
+        self.assertEqual(pr.fee_note({"fee_src": "assumed 0.25%", "fee_pct": 0.25}), "(incl. an assumed 0.25% fee)")
+        self.assertEqual(pr.fee_note({}), "(incl. an assumed 0.25% fee)")                 # no source recorded: never claim a measured fee
+        assumed = analyse([pool("a", USDC, 2_000_000, name="TOK / USDC")])
+        self.assertIn("(incl. an assumed 0.25% fee)", assumed["best"]["10000"]["reason"])
+        self.assertNotIn("fee included", assumed["best"]["10000"]["reason"])
+
     def test_bands_at_the_boundaries(self):
         cases = [(0, "low"), (0.999, "low"), (1.0, "moderate"), (2.999, "moderate"), (3.0, "high"), (9.999, "high"), (10.0, "very-high"), (55, "very-high")]
         for pct, key in cases:
@@ -125,11 +133,12 @@ class Maths(unittest.TestCase):
         sizes = [100, 1_000, 10_000, 100_000, 1_000_000]
         sides = [0.5, 1, 500, 40_000, 1e6, 5e8]
         js = open(os.path.join(ROOT, "pairmath.js")).read() + """
-var out={slip:[],band:[],share:[],fee:[],fresh:[]};
+var out={slip:[],band:[],share:[],fee:[],fresh:[],note:[]};
 var S=%s,R=%s;
 S.forEach(function(s){R.forEach(function(r){out.slip.push(pmSlip(s,r));});});
 [0,0.5,0.999,1,1.001,2.999,3,9.999,10,10.001,70].forEach(function(p){out.band.push(pmBand(p).key);});
 S.forEach(function(s){R.forEach(function(r){[0,0.01,0.25,1,30].forEach(function(f){out.fee.push(pmSlip(s,r,f));});});});
+[{fee_src:"from the pool's name",fee_pct:0.01},{fee_src:"assumed 0.25%%",fee_pct:0.25},{},null].forEach(function(p){out.note.push(pmFeeNote(p));});
 var N=Date.parse('2026-12-10T12:00:00Z');
 ['2026-12-10 11:00','2026-12-08 12:00','2026-12-08 11:59','2026-12-03 12:00','2026-12-03 11:59','junk',''].forEach(function(g){out.fresh.push(pmFresh(g,N,48,7));});
 out.share=[pmShare(10000,2500000),pmShare(10000,0),pmShare(10000,null)];
@@ -146,6 +155,7 @@ console.log(JSON.stringify(out));""" % (json.dumps(sizes), json.dumps(sides))
         now = pr.datetime(2026, 12, 10, 12, 0, tzinfo=pr.timezone.utc)
         pyfresh = [pr.freshness(g, now) for g in ("2026-12-10 11:00", "2026-12-08 12:00", "2026-12-08 11:59", "2026-12-03 12:00", "2026-12-03 11:59", "junk", "")]
         self.assertEqual(res["fresh"], pyfresh)
+        self.assertEqual(res["note"], [pr.fee_note(p) for p in ({"fee_src": "from the pool's name", "fee_pct": 0.01}, {"fee_src": "assumed 0.25%", "fee_pct": 0.25}, {}, None)])
         self.assertEqual(pyfresh, ["fresh", "fresh", "stale", "stale", "hidden", "hidden", "hidden"])
         self.assertEqual(res["band"], [pr.band(p)[0] for p in (0, 0.5, 0.999, 1, 1.001, 2.999, 3, 9.999, 10, 10.001, 70)])
         self.assertAlmostEqual(res["share"][0], pr.share_of_volume(10000, 2500000))
@@ -494,7 +504,7 @@ class JupiterSmallQuote(unittest.TestCase):
             usd = amt / 1e6 * 2.0                                       # the token is $2; Jupiter returns 99.5% of $100, 99% of $1k, 98% of $10k
             frac = 0.995 if usd <= 100 else 0.99 if usd <= 1000 else 0.98
             return {"outAmount": str(int(usd * frac * 1e6)), "routePlan": [{"swapInfo": {"label": "Orca"}}]}
-        # CoinGecko says $2.20, which would read as a 9% LOSS if used as the reference; Jupiter's own small quote says 1.5% and 0.5%
+        # CoinGecko says $2.20, which would read as a 9% LOSS if used as the reference; the $100 quote from Jupiter's Metis Swap API says 1.5% and 0.5%
         toks = [{"address": TOK, "price_usd": 2.2}]
         st = pr.add_jupiter(toks, {TOK: 6}, outside.Cache(tempfile.mkdtemp()), fetch, lambda s: None)
         j = toks[0]["jupiter"]
@@ -511,6 +521,28 @@ class JupiterSmallQuote(unittest.TestCase):
 
     def test_quote_budget_covers_the_run(self):
         self.assertGreaterEqual(pr.JUP_MAX_QUOTES, pr.TOP_TOKENS * 3)    # 20 tokens x ($100 reference + $1k + $10k)
+
+
+class Wording(unittest.TestCase):
+    def files(self):
+        return [f for f in ("page.py", "pairs.py", "pvp.py", "pairmath.js", "README.md", "METHODOLOGY.md", "OUTSIDE-LISTS.md",
+                            "fixtures/pairs/pairs.json", "fixtures/outside/snapshot.json") if os.path.exists(os.path.join(ROOT, f))]
+
+    def test_jupiter_quote_is_always_named_as_the_metis_swap_api(self):
+        for f in self.files():
+            s = open(os.path.join(ROOT, f)).read().lower().replace("\u2019", "\u2019")
+            for bad in ("routed quote", "own small quote", "own $100 quote", "own small-size quote", "jupiter\u2019s own", "jupiter's own"):
+                self.assertNotIn(bad, s, "%s: %r" % (f, bad))
+        src = open(os.path.join(ROOT, "page.py")).read()
+        self.assertIn("'Quote from Jupiter\\u2019s Metis Swap API ('", src)      # title, then the "Powered by Jupiter" link, then ")"
+
+    def test_the_recorded_pairs_reasons_use_the_fee_note(self):
+        d = json.load(open(os.path.join(ROOT, "fixtures", "pairs", "pairs.json")))
+        for t_ in d["tokens"]:
+            for s, b in t_["best"].items():
+                if b["address"]:
+                    p = [x for x in t_["pools"] if x["address"] == b["address"]][0]
+                    self.assertIn("lost %s if sold" % pr.fee_note(p), b["reason"])
 
 
 class Fixtures(unittest.TestCase):

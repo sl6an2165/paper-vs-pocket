@@ -20,7 +20,7 @@ Everything below was read or called on 9 Dec 2026. "Terms" are the written terms
 ## Credit and licence notes for Jupiter
 
 - "Powered by Jupiter" (linking to jup.ag) is shown wherever Jupiter data is shown (token chips, the Best pair routed-quote box, the footer), as the licence asks (clause 8.4).
-- The keyless quote comes from the Metis router and is labelled "Metis" (clause 2.3). The footer says the project is not affiliated with or endorsed by Jupiter.
+- The keyless quote is named "Jupiter's Metis Swap API" on the page (the box is titled "Quote from Jupiter's Metis Swap API (Powered by Jupiter)"), as clause 2.3 asks. The footer says the project is not affiliated with or endorsed by Jupiter.
 - Sultan should still read the licence once before go-live.
 
 ## Rejected, and why

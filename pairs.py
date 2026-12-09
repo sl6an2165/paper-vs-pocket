@@ -14,7 +14,7 @@ priced more than FAR_OFF_PCT from the median, are not eligible either.
 
 Cost, separate from the daily run (own call cap, own cache): 1 CoinGecko call per token (its pools by 24h volume, up to 20) plus up to
 VERIFY_CALLS pools/multi calls (30 pools each, include_composition=true) to check the composition of the pools that decide the answer.
-Optional: a Jupiter (Metis) routed quote per size, keyless, 0.5 requests/s, cached, compared with the best single pool.
+Optional: a quote from Jupiter's Metis Swap API per size, keyless, 0.5 requests/s, cached, compared with the best single pool.
 Every external call is capped and cached; a failed one removes its piece, never the run.
 """
 import re
@@ -43,7 +43,7 @@ YOUNG_DAYS = trustmeter.YOUNG_POOL_DAYS
 TOP_TOKENS = 20
 PAIRS_STALE_HOURS = 48              # the page marks the Best pair data "stale" when its snapshot is older than this ...
 PAIRS_HIDE_DAYS = 7                 # ... and hides the tab when it is older than this (the run is manual: make live-pairs)
-DEFAULT_MAX_CALLS = 25              # own CoinGecko cap for this run: up to 21 pool lists + up to 4 verification calls
+DEFAULT_MAX_CALLS = 25              # own CoinGecko cap for this run: up to 20 pool lists + up to 4 verification calls
 VERIFY_PER_TOKEN = 2                # pools per token whose composition is checked (the best two by slippage at DEFAULT_SIZE)
 VERIFY_BATCH = 30                   # pools per pools/multi call
 VERIFY_CALLS = 4
@@ -52,7 +52,7 @@ JUP_QUOTE_GAP_S = 2.1               # keyless: 0.5 requests/s
 JUP_QUOTE_TTL_S = 1800
 JUP_MAX_QUOTES = 64               # per token: one $100 reference quote + the $1k and $10k quotes = 3, so up to 21 tokens
 JUP_SLIPPAGE_BPS = 50
-JUP_REF_USD = 100                   # Jupiter is compared with its OWN small-size quote (not with CoinGecko's price)
+JUP_REF_USD = 100                   # compared with the $100 quote from Jupiter's Metis Swap API (not with CoinGecko's price)
 JUP_UNUSABLE_LOSS_PCT = 50.0       # a $100 reference quote that returns under half the value means CoinGecko's price and the route disagree: "not usable"
 BLOCKING = ("SUSPECT POOL", "LOOKALIKE PARTNER", "UNKNOWN PARTNER", "NO TRADING", "OTHER QUOTE")   # these keep a pool out of the best-pair choice
 FLAG_HELP = {
@@ -87,6 +87,15 @@ def slippage(trade_usd, side_usd, fee_pct=0.0):
     f = max(0.0, min(float(fee_pct or 0.0), 100.0)) / 100.0
     t_eff = trade_usd * (1.0 - f)
     return 100.0 * (1.0 - t_eff * side_usd / (side_usd + t_eff) / trade_usd)
+
+
+def fee_note(p):
+    """The words after an estimated loss: "(fee included)" when the pool's fee was read from its name, "(incl. an assumed 0.25% fee)" when the
+    default was assumed. Twin of pairmath.js pmFeeNote."""
+    if str((p or {}).get("fee_src") or "").startswith("from the pool"):
+        return "(fee included)"
+    f = (p or {}).get("fee_pct")
+    return "(incl. an assumed %g%% fee)" % (f if isinstance(f, (int, float)) else DEFAULT_FEE_PCT)
 
 
 def pool_slip(p, size):
@@ -261,7 +270,7 @@ def best_reason(pools, best, size):
             x = pool_slip(p, size)
             if x is not None and (p["group"] not in others or x < others[p["group"]]):
                 others[p["group"]] = x
-    txt = "%s pool on %s: about %.2f%% lost (fee included) if sold into this one pool at $%s" % (best["group"] if best["group"] != "Other" else best["partner"], best["dex"] or "its DEX", s, "{:,}".format(size))
+    txt = "%s pool on %s: about %.2f%% lost %s if sold into this one pool at $%s" % (best["group"] if best["group"] != "Other" else best["partner"], best["dex"] or "its DEX", s, fee_note(best), "{:,}".format(size))
     if others:
         g, x = min(others.items(), key=lambda kv: kv[1])
         txt += "; the best %s pool would lose about %.2f%%" % (g, x)
@@ -386,9 +395,9 @@ def verify_composition(api, token_pools, now, lookalikes, listed, calls_left):
     return used
 
 
-# ---------------------------------------------------------------- Jupiter routed quote (optional)
+# ---------------------------------------------------------------- quote from Jupiter's Metis Swap API (optional)
 def jup_quote_for(token_meta, decimals, size, cache, fetch=outside.http_get_json, sleep=time.sleep, bud=None, quote_prices=None):
-    """Jupiter's routed quote for selling `size` USD of the token into USDC (USDT when the token is USDC). Returns a dict or None."""
+    """A quote from Jupiter's Metis Swap API for selling `size` USD of the token into USDC (USDT when the token is USDC). Returns a dict or None."""
     price = _f(token_meta.get("price_usd"))
     if not price or price <= 0 or decimals is None:
         return None
@@ -429,7 +438,7 @@ def jup_quote_for(token_meta, decimals, size, cache, fetch=outside.http_get_json
 
 
 def add_jupiter(tokens_out, decimals, cache, fetch=outside.http_get_json, sleep=time.sleep, max_quotes=JUP_MAX_QUOTES, sizes=(1000, 10000), quote_prices=None):
-    """Attach Jupiter's routed quote per size to every token, compared with Jupiter's OWN $100 quote for the same token:
+    """Attach a quote from Jupiter's Metis Swap API per size to every token, compared with the $100 quote from the same API for the same token:
     vs_small_pct = how much less per dollar the big route returns than the small one (price impact of the route; fees are in both).
     Returns a status dict. Stops after 3 failures in a row."""
     bud, fails, st = outside.Budget(max_quotes, JUP_QUOTE_GAP_S, sleep), 0, {"ok": False, "quotes": 0, "calls": 0, "error": None}
