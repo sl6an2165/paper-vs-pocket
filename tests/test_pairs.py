@@ -534,7 +534,10 @@ class Wording(unittest.TestCase):
             for bad in ("routed quote", "own small quote", "own $100 quote", "own small-size quote", "jupiter\u2019s own", "jupiter's own"):
                 self.assertNotIn(bad, s, "%s: %r" % (f, bad))
         src = open(os.path.join(ROOT, "page.py")).read()
-        self.assertIn("'Quote from Jupiter\\u2019s Metis Swap API ('", src)      # title, then the "Powered by Jupiter" link, then ")"
+        # the box is titled "Jupiter check (Powered by Jupiter)" and names the API on its route line (licence clause 2.3)
+        self.assertIn("'Jupiter check ('", src)
+        self.assertIn("Metis Swap API \\u00b7 '", src)
+        self.assertIn("'Powered by Jupiter'", src)
 
     def test_the_recorded_pairs_reasons_use_the_fee_note(self):
         d = json.load(open(os.path.join(ROOT, "fixtures", "pairs", "pairs.json")))
