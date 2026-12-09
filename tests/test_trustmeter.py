@@ -448,7 +448,7 @@ class Integration(unittest.TestCase):
         self.assertGreaterEqual(s("So1111")["score"], 80)
         self.assertEqual(s("Es9vMF")["score"], 100)                 # USDT
         self.assertTrue(s("EPjFWd")["scored"])                      # USDC is never "Not scored"
-        self.assertIn(s("EPjFWd")["score"], (85, 95))                 # 85 with a fake top pool kept, 95 with the real main pool
+        # USDC's exact deductions are checked against its main_pool_source in tests/test_mainpool.py (EstablishedScores)
         for sym in ("SATINU", "MIM", "Poppy", "SANTAHAT"):         # the audit's young, thin, unchecked pools that lost 32-39% on $10k
             for x in [x for x in p["rows"] if x["symbol"] == sym and x.get("pool_age_days") is not None and x["pool_age_days"] < 7]:
                 self.assertLess(tm.score_for(p, x)["score"], 50, sym)

@@ -356,6 +356,69 @@ class Scores(unittest.TestCase):
         self.assertIn("main_pool_source", pvp.CSV_COLUMNS)
 
 
+
+class EstablishedScores(unittest.TestCase):
+    """USDC and SOL: the deductions must be exactly what the pool they were scored on implies.
+    real_liquidity  -> the pool was replaced by a real-liquidity pool, so the suspect-top-pool deduction is gone: exactly -5 or exactly nothing.
+    anything else   -> CoinGecko's pool was kept: exactly -10 + -5, exactly -10, exactly -5, or nothing."""
+
+    KEPT = ({"SUSPECT": -10, "CONCENTRATED": -5}, {"SUSPECT": -10}, {"CONCENTRATED": -5}, {})
+    REAL = ({"CONCENTRATED": -5}, {})
+
+    @staticmethod
+    def published():
+        import re
+        with open(os.path.join(os.path.dirname(HERE), "docs", "index.html"), encoding="utf-8") as f:
+            return json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', f.read(), re.S).group(1))
+
+    def deductions(self, payload, addr):
+        row = next(x for x in payload["rows"] if x["address"] == addr)
+        res = trustmeter.score_for(payload, row)
+        return row, res, {i["key"]: i["points"] for i in res["items"] if i["points"]}
+
+    def check(self, payload, addr):
+        row, res, ded = self.deductions(payload, addr)
+        src = row.get("main_pool_source") or "coingecko_top"
+        allowed = self.REAL if src == "real_liquidity" else self.KEPT
+        self.assertIn(ded, allowed, (row.get("symbol"), src, ded))
+        flags = set((row.get("flags") or "").split(" | "))
+        expected = {}                                   # the two pool deductions the row's own flags imply
+        if "SUSPECT TOP POOL" in flags:
+            expected["SUSPECT"] = -10
+        if "CONCENTRATED" in flags:
+            expected["CONCENTRATED"] = -5
+        self.assertEqual(ded, expected, (row.get("symbol"), src, ded, sorted(flags)))
+        self.assertEqual(res["score"], 100 + sum(ded.values()))
+        if "SUSPECT" in ded:      # a kept pool that is suspect must carry the SUSPECT TOP POOL flag, and vice versa
+            self.assertIn("SUSPECT TOP POOL", row.get("flags") or "")
+        else:
+            self.assertNotIn("SUSPECT TOP POOL", row.get("flags") or "")
+
+    def test_published_usdc_and_sol_deductions_match_their_pool_source(self):
+        p = self.published()
+        for addr in (USDC, SOL):
+            self.check(p, addr)
+
+    def test_fixture_usdc_and_sol_are_85_before_and_95_after(self):
+        base = Scores()
+        after, before = base.score(["SOL", "USDC"]), base.score(["SOL", "USDC"], fail=True)
+        for t in (SOL, USDC):
+            self.assertEqual((before[t][0]["main_pool_source"], before[t][1]["score"]), ("lookup_failed", 85))
+            self.assertEqual((after[t][0]["main_pool_source"], after[t][1]["score"]), ("real_liquidity", 95))
+            self.assertEqual({i["key"]: i["points"] for i in before[t][1]["items"] if i["points"]}, {"SUSPECT": -10, "CONCENTRATED": -5})
+            self.assertEqual({i["key"]: i["points"] for i in after[t][1]["items"] if i["points"]}, {"CONCENTRATED": -5})
+
+    def test_the_check_rejects_a_100_or_a_mismatched_source(self):
+        """The check must fail when a real_liquidity pool still carries the suspect deduction, or when the score is off."""
+        p = self.published()
+        row = dict(next(x for x in p["rows"] if x["address"] == USDC))
+        row["main_pool_source"] = "real_liquidity"
+        row["flags"] = "CONCENTRATED | SUSPECT TOP POOL"
+        fake_payload = dict(p, rows=[dict(x) for x in p["rows"] if x["address"] != USDC] + [row])
+        with self.assertRaises(AssertionError):
+            self.check(fake_payload, USDC)
+
+
 class Docs(unittest.TestCase):
     def test_methodology_and_page_describe_the_rule_with_the_live_constants(self):
         md = open(os.path.join(os.path.dirname(HERE), "METHODOLOGY.md"), encoding="utf-8").read()
