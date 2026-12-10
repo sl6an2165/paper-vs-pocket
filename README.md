@@ -7,6 +7,7 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 - **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
 - **Demo video (under 3 minutes):** VIDEO LINK: pending upload
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
+- **Also on the page:** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, CoinGecko's coin list; information only, never part of a score), a **Report a fake** form (tokens, not people; reviewed by hand) and a dispute form. See [METHODOLOGY.md](METHODOLOGY.md).
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
 
 ![Case file](preview/1-case-file.png)
@@ -17,7 +18,7 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 
 1. **MONERO: $1.90B on paper, $719.5k in its pools:** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=2HeAfXbSTiEhbW4ENtScdwYonXzf1CMt3NJQv4ZVtUg7).
 2. **A real wallet, paper vs pocket:** [toly.sol](https://sl6an2165.github.io/paper-vs-pocket/#wallet=86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY) holds $1.09M on paper, with about $167.0k estimated if it sold into the pools (saved check, 9 Dec 2026, 21:29 Dubai time (UTC+4)). Tick "Exclude native SOL" to see the rest.
-3. **Fake "USDT" tickers:** [the lookalike alert](https://sl6an2165.github.io/paper-vs-pocket/#lookalike) lists 0 tokens whose ticker reads as a major stablecoin but whose mint is not the canonical one.
+3. **Fake "USDT" tickers:** none among this run's top 60 tokens by volume; [the lookalike alert](https://sl6an2165.github.io/paper-vs-pocket/#lookalike) keeps a watchlist of 3 mints detected as lookalikes on earlier runs, with when and why.
 
 ## What it found (live page snapshot 10 Dec 2026, 15:42 Dubai time (UTC+4) / 11:42 UTC)
 
@@ -67,7 +68,7 @@ git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
-make test        # 137 Python unit tests + synthetic test mode (cd worker && npm test: 16 more)
+make test        # 317 Python unit tests (a few skip without node, Playwright with Chrome, or gitleaks) + synthetic test mode (cd worker && npm test: 17 more)
 ```
 
 For live data you need your own free CoinGecko Demo key ([get one here](https://www.coingecko.com/en/api/pricing)). Put it in your shell, not in a file:
@@ -78,6 +79,8 @@ read -s -p "CoinGecko key: " COINGECKO_DEMO_API_KEY; export COINGECKO_DEMO_API_K
 
 make live                                   # screener + lookalikes; writes docs/index.html and history/
 make wallet ADDR=<any Solana address>       # adds a read-only wallet check to the page
+make live-pairs                             # same as `make live` (the Best pair tab is on by default; own cap of 25 CoinGecko calls)
+make live PVP_FLAGS=--no-pairs              # the daily run WITHOUT the Best pair tab (it is on by default)
 make blink                                  # local read-only Solana Action on http://127.0.0.1:8787
 ```
 
@@ -85,7 +88,29 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **Budget.** A full live run uses about 15 CoinGecko calls (plus 3 for each token whose top pool looks fake and gets its main pool re-checked, at most 3 tokens, so at most 9 more; the 9 Dec data needed 6), and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
 
-**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
+**Best pair tab.** Built by the daily run (`make live`): it is **on by default** since 10 Dec 2026, and `make live PVP_FLAGS=--no-pairs` leaves it out. It is refreshed daily when the budget allows. If a pairs run fails, the last pairs snapshot is carried forward and the page is still written. A partial run never overwrites a full snapshot: after 3 pool-list failures in a row it stops asking, and if it found fewer than 20 tokens the last full snapshot is kept (while it is under 7 days old); otherwise the short run is published and the tab says "Short list: N of 20 tokens". It has its own cap of 25 CoinGecko calls: one pool list per token for the 20 largest tokens by volume **that have at least one eligible pool** (a token with none is left out and the next one by volume takes its place, up to 12 more looked at, as far as the cap allows; at most 23 pool lists, 2 calls kept for up to 4 composition checks; a list already fetched for the main-pool check comes from the cache). Jupiter is read keyless, capped (at most 2 token-list requests and 64 quotes) and cached; if it is down the page still builds. Pool fees come from public on-chain data only: each Orca, Raydium and Meteora DLMM pool's own account, read through Solana RPC (`getMultipleAccounts`, about 3 calls a run, batched, capped at 8, timed out at 15 s, kept in the snapshot and reused for 7 days; these are Solana RPC calls, not CoinGecko calls, and do not count against the CoinGecko budget). No DEX website or API is called. Else the fee in the pool name, else an assumed 0.25%; the card says which, and marks "base fee, can be higher" for adaptive or dynamic fees. Layouts and SDK sources are in [METHODOLOGY.md](METHODOLOGY.md), terms in [OUTSIDE-LISTS.md](OUTSIDE-LISTS.md).
+
+**CoinGecko calls per day.** The daily run without the Best pair tab: about 23 to 32 (23 on 9 Dec, 32 on 10 Dec). With the Best pair tab (now the default): the same plus at most 25 = at most about 57. Both are far inside the Demo plan's 10,000 a month and our own 3,000 cap. A pairs run on 10 Dec with a warm cache made 21 calls. The pool-fee calls (about 6) and Jupiter quotes go to other services, not CoinGecko. **Combined daily budget: 57 calls, a hard limit** (`DAILY_COINGECKO_BUDGET` in `pvp.py`, the only place the number is written). The main run keeps its own limit of 40. The Best pair run gets min(25, 57 − calls the main run already made): 25 on a normal day (the main run used 32 on 10 Dec), 17 when the main run uses all 40. If nothing is left (0 or less) the Best pair run is skipped and the last pairs snapshot is carried forward, with its own timestamp; the page still marks it old after 48 hours and hides it after 7 days. Retries after an error are requests too, so they respect the same limits. Cache hits cost nothing.
+
+**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there.
+
+## Keys and plans
+
+Short note for judges: **nothing a visitor opens needs a key or a paid plan.**
+
+| What | Needs | Free or paid | Without it |
+|---|---|---|---|
+| The published page (GitHub Pages) | Nothing. It is a static file with the day's data built in | Free | Works as it is |
+| `--demo` and `--test` | Nothing. They use recorded responses | Free | Work as they are |
+| The daily live refresh (`make live`) | `COINGECKO_DEMO_API_KEY` | Free: the CoinGecko Demo plan, 10,000 calls a month and 100 calls a minute | No new daily snapshot; the last published page stays up |
+| "Check any wallet" box and the Blink, through the hosted Worker | The same CoinGecko Demo key, stored as a Worker secret | Free (Cloudflare Workers free plan) | The saved wallet checks and the saved token snapshot are still shown |
+| The Worker's wallet lookups (balances, token accounts) | `SOLANA_RPC_URL`, a Solana RPC address; the public mainnet endpoint refuses Cloudflare Workers. A free-tier Helius or QuickNode endpoint is enough | Free tier | The wallet check through the Worker cannot run; the token check and the Blink token route still work |
+| Best pair pool fees (Orca, Raydium, Meteora DLMM) | No key: public on-chain data via the Solana RPC the run already uses (`--rpc`; the optional `SOLANA_RPC_URL`, else the public mainnet RPC) | Free | The card falls back to the fee in the pool name or an assumed 0.25% |
+| Jupiter quotes and token lists | No key | Free, public API | The Jupiter comparison is left out |
+
+No key is committed to this repository. The tests and `make check-secrets` look for key-shaped strings.
+
+**Daily CoinGecko budget.** One daily run (main run plus the Best pair tab) is held to **57 CoinGecko calls**, a single constant (`DAILY_COINGECKO_BUDGET`). The main run keeps its limit of 40, and a larger `--max-calls` (say 80) is held to 57, so it cannot take the day over; the Best pair run gets min(25, 57 − calls the main run already made), and is skipped, with the last pairs snapshot carried forward, when nothing is left. The free Demo plan allows 10,000 calls a month.
 
 ## How CoinGecko API is used
 

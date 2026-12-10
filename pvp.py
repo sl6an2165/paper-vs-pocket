@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 
 import lookalike
 import mainpool
+import outside as outside_mod
 import trust
 import trustmeter
 import page
@@ -69,11 +70,45 @@ DEFAULT_CACHE_TTL_S = 6 * 3600
 DEFAULT_MAX_CALLS_PER_RUN = 40
 DEFAULT_MONTHLY_CAP = 3000      # our own safety cap, far below the 10,000 plan limit
 THROTTLE_S = 2.5                # about 24 calls a minute, far below the 100/minute limit
+DAILY_COINGECKO_BUDGET = 57     # combined CoinGecko calls of one daily run: the main run (own limit 40) plus the Best pair run
 
 DISCLAIMER = ("Educational use only. Not investment advice. Nothing here is a recommendation "
               "to buy, sell or hold any token. Figures are estimates from public data and may be wrong.")
 ATTRIBUTION_URL = "https://www.coingecko.com/en/api"
 
+
+
+def main_call_limit(requested, daily_budget=DAILY_COINGECKO_BUDGET):
+    """-> the CoinGecko call limit for the main live run: --max-calls, but never above the combined daily budget, so a larger
+    --max-calls (e.g. 80) cannot take the day over DAILY_COINGECKO_BUDGET. The Best pair run then gets what is left (pairs_call_budget)."""
+    return max(0, min(int(requested), daily_budget))
+
+
+def choose_pairs_snapshot(new, prior, target, now=None, log=print):
+    """-> the pairs snapshot to publish. A short run (fewer than `target` tokens, e.g. a partial or failed run) does not overwrite a full
+    prior snapshot that is not yet old enough to be hidden (PAIRS_HIDE_DAYS): the prior one is kept, with its own timestamp, and the page
+    ages it as usual. Otherwise the new run is published, and the page shows a "short list" note when it has fewer than `target` tokens."""
+    import pairs as pairs_mod
+    if not new:
+        return prior
+    n = len(new.get("tokens") or [])
+    if n >= target or not prior:
+        return new
+    try:
+        age = (time.time() if now is None else now) - datetime.strptime(prior["generated"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return new
+    p = len(prior.get("tokens") or [])
+    if p >= target and age < pairs_mod.PAIRS_HIDE_DAYS * 86400:
+        log("Best pair: this run found only %d of %d tokens; the last full snapshot (%s UTC, %d tokens) is kept instead." % (n, target, prior["generated"], p))
+        return prior
+    return new
+
+
+def pairs_call_budget(main_calls, pairs_cap=25, daily_budget=DAILY_COINGECKO_BUDGET):
+    """CoinGecko calls the Best pair run may make: min(its own cap, what is left of the combined daily budget after the main run).
+    0 or less means the Best pair run is skipped and the last pairs snapshot is carried forward."""
+    return max(0, min(pairs_cap, daily_budget - main_calls))
 
 class PvpError(Exception):
     pass
@@ -216,6 +251,8 @@ class LiveApi:
     def _fetch(self, url):
         last_err = None
         for attempt in range(3):
+            if attempt and self.calls_this_run >= self.max_calls:   # a retry is a new request: it must respect this run's call limit too
+                break
             if self.calls_this_run:
                 self.sleep(self.throttle)
             req = urllib.request.Request(url, headers={KEY_HEADER: self.key, "accept": "application/json",
@@ -724,7 +761,7 @@ The bands describe the liquidity data in this snapshot, not the project.</p>
 deduction that is never smaller than what those checks could cost) when the mint is a lookalike, when the other side of its main pool is another lookalike, when that pool's TVL is circular,
 when the pool is under __YOUNG__ days old or thin (under $__THINUSD__), or when the other side is not a real asset while that pool holds at least half of the token's liquidity.</li>
 <li><b>What counts as a real other side:</b> wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists with a market value of at least $__MCAP__. For a partner token we already analyse that is the snapshot valuation (the Solana-mint FDV when available, otherwise market cap); for any other partner it is CoinGecko's market cap from one <code>/coins/markets</code> call per run. A listed token with no known value does not count. The threshold is an arbitrary starting point like the other thresholds: low enough that major listed tokens pass, high enough that a token a few hundred thousand dollars can move does not.</li>
-<li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A scam that imitates any other token is not flagged as a lookalike; it is judged by the other rules only.</li>
+<li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A token that imitates any other ticker is not detected as a lookalike; it is judged by the other rules only.</li>
 <li><b>Established assets are scored on their main pool like any other token.</b> Their main pool is the pool with the most real liquidity (above). A concentrated-liquidity main pool costs 5 points, so USDC and SOL can show 95 while USDT, whose main pool has no such flag, shows 100. If the lookup fails in a run and a fake top pool stays, a further &minus;10 (top pool is mostly the other token) can apply. It describes that pool's data, not the asset.</li>
 <li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100. <i>Not scored</i> (not in the snapshot) and <i>unchecked</i> (scored, but on-chain checks not run) are different things.</li>
 </ul>
@@ -739,8 +776,11 @@ __TRUSTRULES__
 <li>Reserves and FDV can be manipulated or stale; token supply data can be wrong.</li>
 <li>Flag thresholds (gap above __GAP__x, 10k loss above __LOSS__%, pool TVL under $__THIN__, liquidity down more than __DROP__% since the last snapshot) are arbitrary starting points chosen by the author, not industry standards.</li>
 </ul>
+<p><b>Outside lists (information only).</b> Each token card has one line, "Outside lists: &hellip;", that opens to chips from other public lists: CoinGecko's Solana coin list ("Not on CoinGecko's coin list") and Jupiter's Token API ("Jupiter: verified", "Not on Jupiter verified list", "Jupiter: audit flags it suspicious", shown only when Jupiter's data really says so; a token with no audit data gets no such chip). They are shown as the source reports them and <b>never change a score</b>. Jupiter is read in one batched request, cached 6 hours, and credited ("Powered by Jupiter"); if it is down its chips are simply missing. Being on or off a list says little by itself: new real tokens are often unlisted.</p>
+<p><b>Community reports.</b> The page has a "Report a fake" link to a GitHub issue form (mint, the token it imitates, what you saw, links). Report tokens, not people. Nothing submitted appears on the page. Each report is reviewed by hand and, if approved, added to <code>community_reports.json</code>; only entries in that file produce a "Community-reported (reviewed)" chip, which links the public issue and never repeats the reporter's words. That label means <b>reported and reviewed</b>, not "proven scam": it can be wrong and can be removed. A "Dispute or remove a label" link in the footer opens a form for that.</p>
+<p><b>Best pair (separate tab, information only).</b> For the largest Solana tokens by 24h volume that have at least one eligible pool (plus SOL, one entry per ticker; a token with none is skipped and the next one takes its place) the tab lists each token's pools grouped by what it is paired with (USDC, USDT, SOL, other) and estimates the percent lost <b>if the size you pick were sold into that one pool</b>. The pool's fee comes first, then the price move your sale causes, worked out from how much of this token the pool holds (half the pool's value, or the reported amount when the split was checked and it is smaller). The fee is read from the pool's own DEX where Orca, Raydium or Meteora DLMM publish it (and the card says "base fee, can be higher" when the pool's fee moves with the market), otherwise from the pool's name when it shows a fee tier, otherwise <b>0.25% is assumed</b> and the card says so. Network fees and MEV are ignored and concentrated-liquidity pools can differ. Bands: under 1% Low, 1 to 3% Moderate, 3 to 10% High, 10% or more Very high. The tab also shows the size as a share of the pool's 24h volume, and warns when a pool's 24h volume is more than 100 times its value (wash trading or very fast turnover: the volume figure is unreliable); on venues where one market maker quotes its own inventory (HumidiFi, SolFi, ZeroFi and similar) that pattern is normal and the tab says "High turnover, typical of market-maker venues" instead. <b>Cheapest pool</b> = the lowest estimate at the chosen size among pools paired with USDC, USDT or SOL that carry no suspect-pool, lookalike-partner, unknown-partner or no-trading flag and are priced within __FAR__% of the median (a sale into any other token returns that token and needs a second swap). <b>Price out of line</b> = a pool of at least $__MINCMP__ whose price differs by more than __OOL__% from the liquidity-weighted median price of the token's pools (a reason to look closer: it can be a thin pool, a stale price or a fake pool). Under each headline the best single pool is shown next to <b>Jupiter route</b>: next to it, both as price impact against a $100 sale with fees left out (like for like), the best single pool and the route from Jupiter's Metis Swap API (nothing is swapped); a route that sells through several pools at once can be far lower, and the page says so only when it does. The Jupiter box compares each size with the $100 quote from the same API; it is kept apart from the single-pool estimates. This tab does not change any score. It is refreshed daily when the budget allows (it shares the daily CoinGecko budget with the main run), shows when its snapshot was read, is marked old after 48 hours and hidden after 7 days.</p>
 <p>This page describes data. It is not advice and does not tell anyone to buy, sell or hold anything.</p>
-""".replace("__CAP__", str(trustmeter.LOOKALIKE_CAP)).replace("__UNCHK__", str(trustmeter.UNCHECKED_CAP)).replace("__YOUNG__", str(trustmeter.YOUNG_POOL_DAYS)).replace("__THINUSD__", "{:,}".format(trustmeter.THIN_POOL_USD)).replace("__MCAP__", "{:,}".format(trustmeter.OTHER_SIDE_MIN_MCAP_USD)).replace("__TICKERS__", "USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP, PUMP").replace("__TRUSTRULES__", trustmeter.rules_html())
+""".replace("__FAR__", "10").replace("__MINCMP__", "10,000").replace("__OOL__", "2").replace("__CAP__", str(trustmeter.LOOKALIKE_CAP)).replace("__UNCHK__", str(trustmeter.UNCHECKED_CAP)).replace("__YOUNG__", str(trustmeter.YOUNG_POOL_DAYS)).replace("__THINUSD__", "{:,}".format(trustmeter.THIN_POOL_USD)).replace("__MCAP__", "{:,}".format(trustmeter.OTHER_SIDE_MIN_MCAP_USD)).replace("__TICKERS__", "USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP, PUMP").replace("__TRUSTRULES__", trustmeter.rules_html())
 
 
 def json_for_html(obj):
@@ -1017,8 +1057,14 @@ def readme_findings(payload):
         L.append("%d. **A real wallet, paper vs pocket:** [%s](%s#wallet=%s) holds %s on paper, with about %s estimated if it sold into the pools (saved check, %s). Tick \"Exclude native SOL\" to see the rest." % (
             n, lab, SITE, w["owner"], _usd2(w.get("paper_usd")), _usd2(w.get("pocket_usd")), _dubai(w.get("generated", ""))[0]))
         n += 1
-    L.append("%d. **Fake \"USDT\" tickers:** [the lookalike alert](%s#lookalike) lists %d token%s whose ticker reads as a major stablecoin but whose mint is not the canonical one." % (
-        n, SITE, len(lk), "" if len(lk) == 1 else "s"))
+    if lk:
+        L.append("%d. **Fake \"USDT\" tickers:** [the lookalike alert](%s#lookalike) lists %d token%s whose ticker reads as a major stablecoin but whose mint is not the canonical one." % (
+            n, SITE, len(lk), "" if len(lk) == 1 else "s"))
+    else:       # 11 Dec 2026: say what "none" covers, and point at the pinned watchlist
+        import watchlist as watchlist_mod
+        wl = payload.get("watchlist") if payload.get("watchlist") is not None else watchlist_mod.load()
+        L.append("%d. **Fake \"USDT\" tickers:** none among this run's top %d tokens by volume; [the lookalike alert](%s#lookalike) keeps a watchlist of %d mint%s detected as lookalikes on earlier runs, with when and why." % (
+            n, len(payload.get("rows") or []), SITE, len(wl), "" if len(wl) == 1 else "s"))
     L += ["", "## What it found (live page snapshot %s)" % stamp, "",
           "The page is rebuilt from a live CoinGecko run each day, and this block is rewritten from the same data. Every number on the page links to GeckoTerminal so you can check it.", "",
           "| Case | On paper | Token held in all its pools | What else the data shows |", "|---|---|---|---|"]
@@ -1389,6 +1435,15 @@ def main(argv=None):
     ap.add_argument("--trust-online", action="store_true", help=argparse.SUPPRESS)  # demo: record trust signals into fixtures
     ap.add_argument("--proxy-url", default=os.environ.get("PVP_PROXY_URL", ""),
                     help="URL of the deployed keyless proxy (worker/); the page then checks any wallet with no key")
+    ap.add_argument("--no-outside", action="store_true", help="skip the outside lists (Jupiter chips); CoinGecko-list and community chips stay")
+    ap.add_argument("--reports", default=os.path.join(HERE, "community_reports.json"), help="hand-curated community_reports.json")
+    ap.add_argument("--pairs", action=argparse.BooleanOptionalAction, default=True,
+                    help="live: build the Best pair tab (ON by default since 10 Dec 2026; --no-pairs turns it off; own CoinGecko cap, see --pairs-max-calls)")
+    ap.add_argument("--pairs-max-calls", type=int, default=25, help="CoinGecko call cap for the Best pair run alone (default 25: up to 20 pool lists + up to 4 checks = 24, 1 spare)")
+    ap.add_argument("--pairs-tokens", type=int, default=20, help="tokens in the Best pair tab (by 24h volume, plus SOL)")
+    ap.add_argument("--no-pairs-jupiter", action="store_true", help="skip the Jupiter (Metis) routed-quote comparison in the Best pair tab")
+    ap.add_argument("--no-pairs-fees", action="store_true", help="skip the on-chain pool-fee reads (Orca, Raydium and Meteora DLMM pool accounts via Solana RPC, about 3 calls, not CoinGecko's) in the Best pair tab: every fee is then the one in the pool's name or the assumed 0.25%%")
+    ap.add_argument("--pairs-fixture", default=os.path.join(HERE, "fixtures", "pairs", "pairs.json"), help="demo: recorded Best pair payload")
     ap.add_argument("--wallets-dir", default=None, help="folder for saved wallet checks (default wallets/)")
     args = ap.parse_args(argv)
     args.pages = max(1, min(10, args.pages))   # Demo plan: pagination beyond 10 pages needs a paid plan
@@ -1429,7 +1484,10 @@ def main(argv=None):
                 print("The environment variable %s is not set, so I cannot call CoinGecko.\n"
                       "Use --test or --demo to try the tool without a key, or see README.md step 3." % KEY_ENV)
                 return 2
-            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=args.max_calls,
+            if main_call_limit(args.max_calls) < args.max_calls:
+                print("--max-calls %d is above the combined daily CoinGecko budget; the main run is held to %d."
+                      % (args.max_calls, main_call_limit(args.max_calls)))
+            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=main_call_limit(args.max_calls),
                           monthly_cap=args.monthly_cap, refresh=args.refresh)
             rpc = wallet.Rpc(args.rpc, cache_dir=args.cache_dir)
             modename = "live"
@@ -1501,6 +1559,60 @@ def main(argv=None):
     other_mints = {r.get("main_pool_other_mint") for r in scored_rows if r.get("main_pool_other_mint")}
     mcaps = other_side_mcaps(api, other_mints, listed_mints, scored_rows)
     mark_other_side_real(scored_rows, looks, real_other_side_mints(listed_mints, mcaps), have_list=bool(listed_mints))
+    outside_lists, outside_meta = outside_mod.build(
+        rows, looks, listed=set(listed_mints), reports_path=args.reports,
+        cache_dir=(os.path.join(HERE, "fixtures", "outside") if modename == "demo" else os.path.join(args.cache_dir, "outside")),
+        offline=(modename == "demo"), enabled=(modename != "test" and not args.no_outside))
+    meta_extra["outside"] = outside_meta
+    pairs_data = None
+    site_dir = args.site if args.site is not None else os.path.join(HERE, "docs")
+    pairs_store = os.path.join(site_dir, "pairs.json") if site_dir else None
+    if modename == "demo" and os.path.exists(args.pairs_fixture):
+        with open(args.pairs_fixture, encoding="utf-8") as f:
+            pairs_data = json.load(f)
+    elif modename == "live" and args.pairs and pairs_call_budget(api.calls_this_run, args.pairs_max_calls) <= 0:
+        print("Best pair: skipped, the combined daily CoinGecko budget of %d calls is used up by the main run (%d calls); the last pairs snapshot is carried forward."
+              % (DAILY_COINGECKO_BUDGET, api.calls_this_run))
+    elif modename == "live" and args.pairs:
+        import pairs as pairs_mod       # imported here: pairs.py imports pvp
+        pairs_budget = pairs_call_budget(api.calls_this_run, args.pairs_max_calls)
+        if pairs_budget < args.pairs_max_calls:
+            print("Best pair: CoinGecko cap lowered from %d to %d so that the main run (%d calls) and the Best pair run stay within the combined daily budget of %d."
+                  % (args.pairs_max_calls, pairs_budget, api.calls_this_run, DAILY_COINGECKO_BUDGET))
+        papi = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=pairs_budget,
+                       monthly_cap=args.monthly_cap, refresh=False)
+        try:
+            with open(pairs_store, encoding="utf-8") as f:     # the previous snapshot: the pool fees it holds are reused while fresh
+                prior_pairs = json.load(f)
+        except (OSError, ValueError, TypeError):
+            prior_pairs = None
+        try:
+            pairs_data = pairs_mod.run(papi, rows, looks, tokens, listed=set(listed_mints), top=args.pairs_tokens,
+                                       jupiter=not args.no_pairs_jupiter, cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"),
+                                       fees=not args.no_pairs_fees, prior=prior_pairs, rpc_url=args.rpc)
+        except Exception as e:  # noqa: BLE001 - the Best pair tab is optional: the daily page is still written, with the last pairs snapshot
+            print("Best pair: the pairs run failed (%s); the last pairs snapshot is carried forward." % type(e).__name__)
+            pairs_data = None
+        pairs_data = choose_pairs_snapshot(pairs_data, prior_pairs, args.pairs_tokens) if pairs_data else None
+        if pairs_data:
+            os.makedirs(args.out, exist_ok=True)
+            with open(os.path.join(args.out, "pairs.json"), "w", encoding="utf-8") as f:
+                json.dump(pairs_data, f, indent=1)
+    if modename == "live" and pairs_data is None and pairs_store:
+        # the pairs run was switched off (--no-pairs) or failed; it carries the last pairs snapshot forward with its own timestamp, and the page
+        # marks it stale (older than PAIRS_STALE_HOURS) or hides it (older than PAIRS_HIDE_DAYS)
+        try:
+            with open(pairs_store, encoding="utf-8") as f:
+                pairs_data = json.load(f)
+        except (OSError, ValueError):
+            pairs_data = None
+    if modename == "live" and pairs_data and pairs_store:
+        try:
+            os.makedirs(os.path.dirname(pairs_store), exist_ok=True)
+            with open(pairs_store, "w", encoding="utf-8") as f:
+                json.dump(pairs_data, f, indent=1)
+        except OSError:
+            pass
     days = sorted({p["date"] for ser in history.values() for p in ser})
     method = (METHOD_HTML.replace("__GAP__", str(int(GAP_FLAG))).replace("__LOSS__", str(int(LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(THIN_POOL_USD))).replace("__DROP__", str(abs(int(LIQ_DROP_FLAG)))))
@@ -1516,7 +1628,7 @@ def main(argv=None):
         os.makedirs(site, exist_ok=True)
         targets.append(os.path.join(site, "index.html"))
     for t in targets:
-        page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history, trust_res)
+        page.write_page(t, rows, summary, meta, method, DISCLAIMER, looks, wallets_list, history, trust_res, outside=outside_lists, pairs=pairs_data)
     if site:
         write_blink_data(os.path.join(site, "blink-data.json"), rows, looks, trust_res, meta)
         if os.path.abspath(site) == os.path.join(HERE, "docs") and modename == "live":
@@ -1533,7 +1645,7 @@ def main(argv=None):
     if trust_res:
         nf = sum(1 for v in trust_res.values() if v.get("red_flags"))
         print("Trust signals: %d tokens checked on-chain, %d with red flags" % (len(trust_res), nf))
-    print("Tokens analysed: %d | lookalikes flagged: %d | wallets: %d | API calls this run: %d | cache hits: %d | "
+    print("Tokens analysed: %d | lookalikes detected: %d | wallets: %d | API calls this run: %d | cache hits: %d | "
           "calls this month: %d (plan limit 10,000)" % (len(rows), len(looks), len(wallets_list), api.calls_this_run,
                                                        api.cache_hits, api.month_calls()))
     print("Wrote %s and %s" % (os.path.join(args.out, "results.csv"), ", ".join(targets)))

@@ -270,7 +270,7 @@ class ApiTests(unittest.TestCase):
         pvp.LiveApi.__init__ = patched
         os.environ[pvp.KEY_ENV] = FAKE_KEY
         try:
-            argv = ["--live", "--pages", "2", "--out", self.tmp, "--cache-dir", os.path.join(self.tmp, "c"),
+            argv = ["--live", "--no-pairs", "--pages", "2", "--out", self.tmp, "--cache-dir", os.path.join(self.tmp, "c"),   # --no-pairs: this test is about the main run's cache; the Best pair tab has its own run
                     "--snapshots", os.path.join(self.tmp, "s"), "--site", os.path.join(self.tmp, "site"),
                     "--history", os.path.join(self.tmp, "h"), "--wallets-dir", os.path.join(self.tmp, "w"), "--no-trust"]
             self.assertEqual(pvp.main(argv), 0)
@@ -293,6 +293,34 @@ class ApiTests(unittest.TestCase):
             for f in files:
                 self.assertNotIn(FAKE_KEY, open(os.path.join(root, f), encoding="utf-8").read())
 
+
+class ReadmeCounts(unittest.TestCase):
+    """The README's test counts are the real ones: every Python test file `make test` runs (10 Dec 2026: it said 211 when there were 308),
+    and the Worker's `npm test`. Counted without running anything (TestLoader.countTestCases includes tests that skip on a machine without
+    node, Playwright or gitleaks)."""
+
+    def test_readme_states_the_real_test_counts(self):
+        import re
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+            readme = f.read()
+        with open(os.path.join(ROOT, "Makefile"), encoding="utf-8") as f:
+            mk = f.read()
+        block = mk[mk.index("\ntest:"):]
+        block = block[:block.index("\n\n")]
+        files = list(dict.fromkeys(re.findall(r"tests/(test_\w+\.py)", block)))
+        total = sum(unittest.TestLoader().discover(HERE, pattern=f, top_level_dir=HERE).countTestCases() for f in files)
+        m = re.search(r"# (\d+) Python unit tests", readme)
+        self.assertIsNotNone(m)
+        self.assertEqual(int(m.group(1)), total, "README 'Python unit tests' is out of date: make test has %d" % total)
+        wdir = os.path.join(ROOT, "worker", "test")
+        worker = 0
+        for f in sorted(os.listdir(wdir)):
+            if f.endswith(".test.js"):
+                with open(os.path.join(wdir, f), encoding="utf-8") as fh:
+                    worker += len(re.findall(r"^test\(", fh.read(), re.M))
+        w = re.search(r"cd worker && npm test: (\d+) more", readme)
+        self.assertIsNotNone(w)
+        self.assertEqual(int(w.group(1)), worker, "README Worker test count is out of date: worker/test has %d" % worker)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

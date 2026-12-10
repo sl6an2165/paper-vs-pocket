@@ -1,0 +1,23 @@
+# gitleaks config for paper-vs-pocket.
+#
+# Every default rule stays on ([extend] useDefault). The only addition is one allowlist entry for the Solana addresses
+# in the recorded RPC fixtures (fixtures/recorded/rpc_*.json): JSON fields such as "pubkey":"<address>". Gitleaks
+# 8.18 to 8.23 report each of them as a generic-api-key (about 1,100 false positives); 8.24 and later already skip them.
+#
+# The entry matches the whole finding, not a file: it allows a match that is exactly `pubkey":"<base58, at most 44
+# characters>"` (or `key":"<...>"`). A Solana address is base58 and 32 to 44 characters; a Solana private key is 87-88
+# characters, so it is still reported. Anything with a different key name (api_key, secret_key, helius_api_key), a
+# different shape (a GitHub token, a UUID-style key, an AWS key), or any other rule (github-pat, private-key, ...) is
+# still reported, in these fixtures and everywhere else. It is not limited by path because gitleaks before 8.25 cannot
+# require a path AND a pattern together; this way it behaves the same in 8.18 (Ubuntu's package), 8.21 and 8.30.
+# Proof: see METHODOLOGY.md, "Secrets scan".
+
+title = "paper-vs-pocket"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Solana addresses (base58, at most 44 characters) in pubkey JSON fields of recorded RPC fixtures"
+regexTarget = "match"
+regexes = ['''^(?:pub)?key":"[1-9A-HJ-NP-Za-km-z]{1,44}"?$''']

@@ -1,0 +1,53 @@
+name: Report a suspected fake token
+description: "Report a Solana TOKEN that imitates another one (tokens, not people). A report is reviewed by hand before anything is shown on the page."
+title: "[Fake report] "
+labels: ["fake-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Report tokens, not people.** Describe the token (its mint, what it imitates, what you checked). Please do not name, accuse or post details about any person, wallet owner or team, and do not post private keys, seed phrases or personal data. Reports that do are closed and edited.
+
+        **A report is a claim, not proof.** Nothing here appears on the page automatically. Each report is reviewed by hand, and only an approved report becomes a "Community-reported (reviewed)" chip, which means "reported and looked at", not "proven scam". The page never repeats a reporter's wording as a fact; it only links to this public issue.
+
+        Think a label on the page is wrong? Use the "Dispute or remove a label" form instead. Educational, not investment advice.
+  - type: input
+    id: mint
+    attributes:
+      label: Mint address of the suspected fake
+      description: The token's mint (32 to 44 characters), not a wallet or pool address.
+      placeholder: "e.g. 6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD"
+    validations:
+      required: true
+  - type: input
+    id: imitates
+    attributes:
+      label: The token it imitates
+      description: Name or ticker, and the real mint if you know it.
+      placeholder: "e.g. USDT, real mint Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why do you think it is fake? What did you see?
+      description: "Facts first (look-alike letters, a different mint under the same ticker, a pool with no real liquidity, a copied logo). Say what you checked and when."
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Links and evidence
+      description: One link per line (explorer, GeckoTerminal, a post, a screenshot). Public links only.
+      placeholder: |
+        https://solscan.io/token/...
+        https://www.geckoterminal.com/solana/tokens/...
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I am reporting a token, not a person. I understand the report will be public, that it may be wrong, and that it is only linked from the page if it is approved.
+          required: true

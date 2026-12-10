@@ -1,6 +1,6 @@
 """Liquidity trust meter: rules, the lookalike cap, the liquidity-credit rule, and Python/JS parity.
 Run: python3 tests/test_trustmeter.py (no key, no network; the parity tests need node)"""
-import importlib.util, itertools, json, os, shutil, subprocess, sys, unittest
+import importlib.util, itertools, json, os, re, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
@@ -31,6 +31,7 @@ def js_scores(inputs):
     return json.loads(out.stdout)
 
 
+ZERO_SNAPSHOT = os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-10_index.html")     # committed copy of the 10 Dec 2026 page (live main f192291): no lookalike among the top 60
 PINNED_SNAPSHOT = os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html")   # committed copy of the 9 Dec 2026 page: has the 8dusxw and 6FUsoD lookalikes
 
 
@@ -429,9 +430,7 @@ class Integration(unittest.TestCase):
         import pvp
         p = self.payload()
         md = pvp.readme_findings(p)
-        if p["lookalikes"]:   # only a snapshot that has a lookalike carries the 0/100 strings (pinned on a committed snapshot below)
-            self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
-            self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
+        # the lookalike 0/100 strings are checked on the pinned snapshots (PinnedSnapshot below: 2 lookalikes on 9 Dec, 0 on 10 Dec)
         self.assertRegex(md, r"ran on \d+ of \d+ tokens")   # the counts change with every daily run
         self.assertIn("unchecked", md)
         for bad in (" safe", " buy ", "avoid"):
@@ -454,9 +453,7 @@ class Integration(unittest.TestCase):
     def test_headline_scores_on_the_published_snapshot(self):
         p = self.payload()
         s = lambda pre: tm.score_for(p, next(x for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre)))
-        for pre in ("8dusxw", "6FUsoD"):   # looked at only while this lookalike is in the snapshot; the committed snapshot below pins them always
-            if any(x["address"].startswith(pre) for x in p["rows"] + p["lookalikes"]):
-                self.assertEqual((s(pre)["score"], s(pre)["level"]), (0, "red"), pre)
+        # 8dusxw and 6FUsoD are scored 0/red on the pinned 9 Dec snapshot (PinnedSnapshot below), whatever today's page holds
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
         for monero in [x for x in p["rows"] if x["address"].startswith("2HeAfX")]:   # present only while it is among the top tokens
@@ -491,6 +488,15 @@ class PinnedSnapshot(unittest.TestCase):
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
 
+    def test_the_10_dec_snapshot_has_no_lookalike_and_no_zero_score(self):
+        import pvp
+        p = payload_of(ZERO_SNAPSHOT)
+        self.assertEqual(len(p["lookalikes"]), 0)
+        self.assertEqual(len(p["rows"]), 60)
+        md = pvp.readme_findings(p)
+        self.assertNotIn("Liquidity trust 0/100", md)
+        self.assertIn("none among this run's top 60 tokens by volume", md)
+
     def test_readme_block_of_the_pinned_snapshot_carries_the_zero_score(self):
         import pvp
         md = pvp.readme_findings(payload_of(PINNED_SNAPSHOT))
@@ -506,8 +512,66 @@ class PresentationCleanup(unittest.TestCase):
         return Integration.payload(self)
 
     def html(self):
-        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
-            return f.read()
+        """The committed page's payload rendered with TODAY's page code. The template checks below are about the code, so they must not read
+        the committed docs/index.html, which may have been rendered by an older template (main's last daily commit before a merge)."""
+        import rerender
+        return rerender.render_html(rerender.payload_of(os.path.join(ROOT, "docs", "index.html")))
+
+    def test_structure_checks_use_a_fresh_render_not_the_committed_page(self):
+        import rerender
+        stale = "<html><body>an older template</body></html>"
+        d = tempfile.mkdtemp()
+        f = os.path.join(d, "index.html")
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as src, open(f, "w", encoding="utf-8") as out:
+            m = re.search(r'<script id="payload" type="application/json">.*?</script>', src.read(), re.S)
+            out.write(stale.replace("</body>", m.group(0) + "</body>"))
+        h = rerender.render_html(rerender.payload_of(f))   # same payload, any template: the fresh render is what the checks read
+        self.assertIn("function tmLegend(", h)
+        self.assertNotIn("an older template", h)
+
+    def test_derived_files_are_rebuilt_from_the_committed_page(self):
+        """rerender.py --derived (run by the daily workflow before its pre-run tests) rewrites a README findings block and a blink-data.json
+        written by an older generator, and leaves docs/index.html byte for byte as it was."""
+        import pvp
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "docs"))
+        shutil.copy(os.path.join(ROOT, "docs", "index.html"), os.path.join(d, "docs", "index.html"))
+        with open(os.path.join(d, "docs", "blink-data.json"), "w") as f:
+            f.write('{"rows": [], "stale": true}')
+        with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
+            f.write("intro\n%s\nan old block\n%s\noutro\n" % (pvp.README_START, pvp.README_END))
+        before = open(os.path.join(d, "docs", "index.html"), "rb").read()
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "rerender.py"), "--derived", os.path.join(d, "docs", "index.html")],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(open(os.path.join(d, "docs", "index.html"), "rb").read(), before)
+        p = payload_of(os.path.join(d, "docs", "index.html"))
+        readme = open(os.path.join(d, "README.md"), encoding="utf-8").read()
+        self.assertIn(pvp.readme_findings(p), readme)
+        self.assertTrue(readme.startswith("intro\n") and readme.endswith("\noutro\n"))
+        self.assertNotIn("an old block", readme)
+        b = json.load(open(os.path.join(d, "docs", "blink-data.json")))
+        self.assertNotIn("stale", b)
+        self.assertEqual(len(b["rows"]), len(p["rows"]))
+        # idempotent: a second run changes nothing
+        snap = (open(os.path.join(d, "README.md"), "rb").read(), open(os.path.join(d, "docs", "blink-data.json"), "rb").read())
+        subprocess.run([sys.executable, os.path.join(ROOT, "rerender.py"), "--derived", os.path.join(d, "docs", "index.html")], capture_output=True, timeout=60, check=True)
+        self.assertEqual((open(os.path.join(d, "README.md"), "rb").read(), open(os.path.join(d, "docs", "blink-data.json"), "rb").read()), snap)
+
+    def test_lookalike_wording_says_detected_not_flagged(self):
+        import pvp
+        with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
+            md = f.read()
+        with open(os.path.join(ROOT, "pvp.py"), encoding="utf-8") as f:
+            src = f.read()
+        for text in (pvp.METHOD_HTML, md):
+            self.assertIn("is not detected as a lookalike", text)
+            self.assertNotIn("not flagged as a lookalike", text)
+        self.assertIn("lookalikes detected: %d", src)
+        self.assertNotIn("lookalikes flagged", src)
+        h = self.html()
+        self.assertIn("> Red flags only</label>", h)
+        self.assertNotIn("Flagged only", h)
 
     def test_scores_and_bands_unchanged_from_the_fix_pass(self):
         """Pins the fix-pass scores on the shared fixture cases, not on docs/index.html, so a newer daily snapshot cannot break it.
@@ -611,20 +675,41 @@ class PresentationCleanup(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("playwright") and os.path.exists("/usr/bin/google-chrome"), "playwright/chrome not installed")
 class PageLayout(unittest.TestCase):
-    def test_tables_fit_at_1280_1440_and_390(self):
+    def pages(self):
+        """(label, file URL, lookalikes expected or None): the published page as committed, plus the two pinned snapshots re-rendered with
+        today's page code (9 Dec 2026: 2 lookalikes; 10 Dec 2026: none), so the lookalike table, its empty state and the watchlist are
+        always laid out, whatever the daily page holds."""
+        import page, pvp, tempfile
+        out = [("docs", "file://" + os.path.join(ROOT, "docs", "index.html"), None)]
+        d = tempfile.mkdtemp()
+        for label, src, n in (("pinned 9 Dec", PINNED_SNAPSHOT, 2), ("10 Dec, no lookalikes", ZERO_SNAPSHOT, 0)):
+            p = payload_of(src)
+            path = os.path.join(d, os.path.basename(src))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(page.render(p, pvp.METHOD_HTML, pvp.DISCLAIMER, p["meta"]["generated"]))
+            out.append((label, "file://" + path, n))
+        return out
+
+    def test_tables_fit_at_1280_1440_1920_and_390(self):
+        """Every table fits its box (no sideways scroll inside it) on wide screens and on phones, closed and with every details open
+        (11 Dec: the wallet table was 1127px in a 1092px box at 1280, and Top gaps 1163px on lookalike days)."""
         from playwright.sync_api import sync_playwright
-        url = "file://" + os.path.join(ROOT, "docs", "index.html")
         errs = []
+        fit = "()=>Array.prototype.filter.call(document.querySelectorAll('.tablew'),function(e){return e.offsetParent!==null&&e.scrollWidth>e.clientWidth}).map(function(e){var s=e.closest('section');return (s?s.id:'?')+' '+e.scrollWidth+'>'+e.clientWidth;})"
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-            for w in (1280, 1440, 390):
+            for (label, url, n_lk), w in [(pg_, w_) for pg_ in self.pages() for w_ in (1280, 1440, 1920, 390)]:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 pg.on("pageerror", lambda e: errs.append(str(e)))
                 pg.goto(url)
                 pg.wait_for_timeout(400)
-                for sel in ("#lookalike .tablew", "#gaps .tablew"):
-                    sw, cw = pg.evaluate("s=>{var e=document.querySelector(s);return [e.scrollWidth,e.clientWidth]}", sel)
-                    self.assertLessEqual(sw, cw, "%s overflows at %d" % (sel, w))
+                self.assertEqual(pg.evaluate(fit), [], "a table overflows its box at %d (%s)" % (w, label))
+                for sel in ("#lookalike .tablew", "#gaps .tablew", "#wallet .tablew"):
+                    self.assertTrue(pg.evaluate("s=>document.querySelectorAll(s).length", sel) or sel == "#lookalike .tablew", sel)
+                pg.evaluate("document.querySelectorAll('details').forEach(function(d){d.open=true})")
+                pg.wait_for_timeout(200)
+                self.assertEqual(pg.evaluate(fit), [], "a table overflows its box at %d with every details open (%s)" % (w, label))
+                pg.evaluate("document.querySelectorAll('details').forEach(function(d){d.open=false})")
                 self.assertLessEqual(*pg.evaluate("[document.documentElement.scrollWidth,innerWidth]"))
                 # each reason once per card: UNSTABLE / CIRCULAR callouts appear once in visible text
                 for card in pg.query_selector_all("#cases .case"):
@@ -640,9 +725,33 @@ class PageLayout(unittest.TestCase):
                 for lk in pg.query_selector_all("#lookalike .lkletters"):
                     cell = lk.evaluate_handle("e=>e.closest('td')")
                     lb, cb = lk.bounding_box(), cell.as_element().bounding_box()
-                    self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d" % w)
-                if p_lookalikes(url):   # the letter lists exist only when the snapshot has lookalikes
-                    self.assertGreater(len(pg.query_selector_all("#lookalike .lkletters")), 0)
+                    self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d (%s)" % (w, label))
+                # lookalike table: exactly the expected rows; with none, no empty headers, a plain sentence instead
+                n_rows = pg.evaluate("document.querySelectorAll('#lktbl tbody tr').length")
+                if n_lk is None:
+                    # docs/index.html is the page as published, rendered by the code of its day: before this change one message row when
+                    # it had no lookalike; after the merge's re-render and every daily run since, today's code (no rows, the plain sentence)
+                    n = p_lookalikes(url)
+                    if n == 0 and n_rows == 0:
+                        self.assertEqual(pg.evaluate("document.getElementById('lkempty').offsetParent===null"), False, label)
+                    else:
+                        self.assertEqual(n_rows, n or 1, label)
+                else:
+                    # re-rendered with today's code: exactly the expected rows; with none, no empty headers but a plain sentence
+                    self.assertEqual((n_rows, p_lookalikes(url)), (n_lk, n_lk), label)
+                    self.assertEqual(pg.evaluate("document.getElementById('lktblw').offsetParent===null"), n_rows == 0, label)
+                    self.assertEqual(pg.evaluate("document.getElementById('lkempty').offsetParent===null"), n_rows > 0, label)
+                    if n_rows == 0:
+                        self.assertEqual(pg.inner_text("#lkempty"), "No lookalikes this run: none among today\u2019s top 60 by volume.")
+                    self.assertEqual(len(pg.query_selector_all("#lookalike #lktbl .lkletters")), n_rows, label)
+                    # the pinned watchlist is shown on both, with its own letter lists
+                    self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr').length"), 3, label)
+                    self.assertEqual(len(pg.query_selector_all("#lkwatch .lkletters")), 2, label)   # 8ru8En (plain USDC) has no lookalike letters
+                    wl = pg.inner_text("#lkwatch")
+                    self.assertIn("First seen: 5 Dec 2026, 15:57 Dubai time", wl)
+                    self.assertIn("In the top 60 on 9 published runs over 4 days (5 Dec \u2013 9 Dec), detected as a lookalike each time", wl)
+                    self.assertIn("through the extra USDT/USDC pool search, outside that run\u2019s top 60", wl)
+                    self.assertNotIn(" of 10 published runs", wl)   # no run total: it would go stale on quiet days (the file keeps its bookkeeping)
                 # the trust mini chip never wraps its band name
                 for mini in pg.query_selector_all("#tbl .tmini"):
                     self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")

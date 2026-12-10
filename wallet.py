@@ -44,6 +44,23 @@ def b58decode(s):
     return b"\0" * (len(s) - len(s.lstrip("1"))) + raw
 
 
+# Burn addresses: tokens sent here cannot be moved by anyone, so a paper or pocket value is not meaningful. Same list as worker/src/index.js.
+BURN_ADDRESSES = {
+    "11111111111111111111111111111111": "the Solana System Program address",
+    "1nc1nerator11111111111111111111111111111111": "the Solana incinerator address",
+}
+
+
+class BurnAddressError(WalletError):
+    """The address is a burn address; nothing is checked."""
+
+
+def burn_note(addr):
+    who = BURN_ADDRESSES.get(addr)
+    return None if who is None else ("This is %s, a burn address. Tokens sent here cannot be moved by anyone, so a paper or pocket value is "
+                                     "not meaningful. Nothing was checked." % who)
+
+
 def valid_address(addr):
     try:
         return 32 <= len(addr) <= 44 and len(b58decode(addr)) == 32
@@ -110,6 +127,8 @@ def read_holdings(rpc, owner):
     """Return (sol_lamports, {mint: raw_amount}, n_accounts, n_empty)."""
     if not valid_address(owner):
         raise WalletError("%r is not a valid Solana address" % owner)
+    if burn_note(owner):
+        raise BurnAddressError(burn_note(owner))
     lamports = rpc.call("getBalance", [owner])["value"]
     amounts, n_acc, n_empty = {}, 0, 0
     for prog in (TOKEN_PROGRAM, TOKEN_2022_PROGRAM):

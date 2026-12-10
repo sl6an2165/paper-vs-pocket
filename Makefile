@@ -3,7 +3,7 @@ PY ?= python3
 # Public Worker URL (not a secret). Daily `make live` bakes this into docs/ so the page can check wallets with no key.
 PVP_PROXY_URL ?= https://paper-vs-pocket.paper-vs-pocket.workers.dev
 
-.PHONY: demo test live wallet blink check-secrets
+.PHONY: demo test live live-pairs wallet blink check-secrets
 
 demo:            ## rebuild the page offline from recorded real CoinGecko + Solana RPC responses (no key, ~1s)
 	$(PY) pvp.py --demo --out report
@@ -15,10 +15,22 @@ test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) tests/test_trust.py
 	$(PY) tests/test_trustmeter.py
 	$(PY) tests/test_mainpool.py
+	$(PY) tests/test_outside.py
+	$(PY) tests/test_pairs.py
+	$(PY) tests/test_poolfees.py
+	$(PY) tests/test_budget.py
+	$(PY) tests/test_burn.py
+	$(PY) tests/test_gitleaks.py
+	$(PY) tests/test_watchlist.py
 	$(PY) pvp.py --test --out report-test
 
-live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/
-	$(PY) pvp.py --live --include-trending --proxy-url $(PVP_PROXY_URL)
+# Extra pvp.py flags for the daily run. EMPTY by default. The Best pair tab is ON by default in pvp.py; `make live PVP_FLAGS=--no-pairs` leaves it out.
+
+live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/, including the Best pair tab (PVP_FLAGS=--no-pairs leaves it out)
+	$(PY) pvp.py --live --include-trending $(PVP_FLAGS) --proxy-url $(PVP_PROXY_URL)
+
+live-pairs:      ## same as `make live` (the Best pair tab is on by default) (its own CoinGecko cap of 25 calls: up to 23 pool lists incl. backfill, 2 kept for checks); once a day at most
+	$(PY) pvp.py --live --include-trending --pairs --proxy-url $(PVP_PROXY_URL)
 
 wallet:          ## make wallet ADDR=<solana address>  (read-only; needs COINGECKO_DEMO_API_KEY)
 	$(PY) pvp.py --live --include-trending --max-calls 80 --wallet $(ADDR) --proxy-url $(PVP_PROXY_URL)

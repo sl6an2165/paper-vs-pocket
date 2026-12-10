@@ -1,0 +1,691 @@
+{
+ "jupiter": {
+  "12hLQkSDLt7dmAXD4Hsinnn7SwNwp7RedxB1TGYQu6TV": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "14aGYfWr3FJuS8DWXStCG4vhfgmvnpYhpys49WPUJ1os": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "1fFhpZo6jaqajzwavZxC1VxJorTPHtgnDE68FXyH91b": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "community",
+    "strict",
+    "verified",
+    "defi"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "stable",
+    "moonshot-verified",
+    "community",
+    "strict",
+    "token-2022",
+    "verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "community",
+    "token-2022",
+    "verified",
+    "stable"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "major",
+    "birdeye-trending",
+    "community",
+    "strict",
+    "verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "3WhYMFq859tJjuR4Up8xYccvCz69HMxGx3j7GbH4ZgB3": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "3b8X44fLF9ooXaUm3hhSgjpmVs6rZZ3pPoGnGahc3Uu7": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "verified",
+    "yb"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "birdeye-trending",
+    "community",
+    "strict",
+    "verified",
+    "defi"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "4nudep46jxo3zfFX17dtVGDSrw2PGGHuVioxXLbypump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "token-2022",
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "moonshot-verified",
+    "verified",
+    "meme",
+    "community-assist"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "5Y8NV33Vv7WbnLfq3zBcKSdYPrk7g2KoiQoe7M2tcxp5": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "yb",
+    "community-assist",
+    "verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "5sMZS5hb99Z2k2dPQ2DgG3YdnxNytMwcfqz7YLhpgqsQ": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "community",
+    "launchpad",
+    "moonshot-verified",
+    "verified",
+    "meme"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "moonshot-verified",
+    "verified",
+    "meme",
+    "birdeye-trending",
+    "community"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "6tnqQdQY8wV64NC6enkHt44jEuxRCAeKVeZWPMsrjSAD": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "major",
+    "birdeye-trending",
+    "community",
+    "moonshot-verified",
+    "strict"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "8TiMkgvsrat9tM2esko8zVTt99LZLpefUM4SnZaziXaQ": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "8qaUqpEvLPLL7Yy8Qrh9U3Bm2XfQgaHRRSc3iDe7pump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "token-2022",
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "duplicate",
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "8zMGwXA5Fw1ijkNRyLiVB3fSrmjCSd1G5tQLepfD5wV": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "moonshot-verified",
+    "defi"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "9NrYqxtu8iunrtYABoKnYvqX3zxKziVrkBquCmm8pump": {
+   "organic": "low",
+   "sus": null,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "9WXB8vUMen6juWQSWRugBtuoSmhL1sCkBnEH5fDmtSr": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "9xtn8md2dUVnbweTHaVGAD2TyNUayHDKHugv6H9npump": {
+   "organic": "low",
+   "sus": null,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "moonshot-verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "stocks",
+    "rwa",
+    "backpack",
+    "token-2022"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "AX9XjCfx5kTGRnketPWYCGjZ1BPFNowv7vXTpLNL9Dgz": {
+   "organic": "low",
+   "sus": null,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "AvZZF1YaZDziPY2RCK4oJrRVrbN3mTD9NL24hPeaZeUj": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "community-assist",
+    "verified",
+    "yb"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "B34nXKzCgsJb9ChLuSHPRpXLE3WFSWyeT8Cqkzzmpump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "unknown",
+    "token-2022"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "launchpad",
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "launchpad",
+    "moonshot-verified",
+    "verified",
+    "meme",
+    "community-assist"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "strict",
+    "verified",
+    "stable",
+    "community",
+    "moonshot-verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "strict",
+    "verified",
+    "stable"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "FnTHvrhifpF8n8QEannssKqG8r1eW9MFz4rxdpfNTTWW": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "G4pYm3TWSwZmqb1fDkARmSDH2sRYyeGC7Cgjjj59nSNv": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "G7vQWurMkMMm2dU3iZpXYFTHT9Biio4F4gZCrwFpKNwG": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "verified",
+    "moonshot-verified",
+    "meme"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "community-assist",
+    "launchpad",
+    "moonshot-verified",
+    "verified",
+    "meme"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "HLXa8TgMpY2Q3FCHDRHuYteAgF12H2aeSeweSr72pump": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "verified",
+    "token-2022"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "HbPtyJiXmvnLjY5LWb5FEhrtxKbkKtX1vLNQLf58fxgN": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "HfYrfWtJxyee3tGGi25YFYjJk4PpxFkZbaNuyeUYGFtt": {
+   "organic": "low",
+   "sus": true,
+   "tags": [
+    "unknown"
+   ],
+   "verified": false,
+   "verified_known": false
+  },
+  "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "strict",
+    "verified",
+    "stable",
+    "community"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "original-lst",
+    "strict",
+    "verified",
+    "community",
+    "lst"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "defi",
+    "birdeye-trending",
+    "community",
+    "moonshot-verified",
+    "strict",
+    "verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "community",
+    "strict",
+    "verified",
+    "defi",
+    "birdeye-trending"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "stocks",
+    "token-2022",
+    "verified",
+    "rwa",
+    "backpack"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "token-2022",
+    "verified",
+    "stocks",
+    "rwa",
+    "backpack"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "So11111111111111111111111111111111111111112": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "verified",
+    "major",
+    "community",
+    "moonshot-verified",
+    "strict"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "community-assist",
+    "verified",
+    "stable"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "token-2022",
+    "verified",
+    "xstocks",
+    "stocks",
+    "rwa",
+    "equities",
+    "moonshot-verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1": {
+   "organic": "medium",
+   "sus": null,
+   "tags": [
+    "moonshot-verified",
+    "token-2022",
+    "verified",
+    "xstocks",
+    "stocks",
+    "rwa"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "community",
+    "moonshot-verified",
+    "verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  },
+  "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn": {
+   "organic": "high",
+   "sus": null,
+   "tags": [
+    "token-2022",
+    "verified",
+    "defi",
+    "community-assist",
+    "moonshot-verified"
+   ],
+   "verified": true,
+   "verified_known": true
+  }
+ },
+ "status": {
+  "jupiter": {
+   "calls": 1,
+   "checked": 61,
+   "error": null,
+   "fetched_at": 1796846775.4984143,
+   "from_cache": 0,
+   "ok": true,
+   "recorded": "2026-12-10",
+   "stale": 0
+  }
+ }
+}
