@@ -198,3 +198,17 @@ The Solana System Program address (`1111...1111`) and the incinerator (`1nc1nera
 ## Which holdings get priced first (wallet check)
 
 CoinGecko prices at most 30 tokens per call, and a big wallet can hold over a thousand mostly worthless airdrops. So the wallet check prices native SOL first (scored as wrapped SOL), then the mints with the largest raw balances, until its limit (Python 1,500; the page 600 through the hosted proxy; the Blink 300). Raw balance is a heuristic: it ignores decimals and price. On toly.sol's 1,114 tokens the 150 largest balances held 86% of the value from a full check, and the 300 largest 90%. Holdings past the limit are listed as "not priced (limit)" and counted as $0, so the totals can only be understated. Before 7 Dec 2026 the cut was made in account order, which dropped native SOL and most of the value of long wallets.
+
+## Secrets scan (added 11 Dec 2026)
+
+`.gitleaks.toml` keeps every default gitleaks rule on and adds one allowlist entry: a finding whose whole match is a `pubkey":"<base58, at most 44 characters>"` JSON field (a Solana address) is not reported. Those fields fill the recorded RPC fixtures (`fixtures/recorded/rpc_*.json`), and gitleaks 8.18 to 8.23 report each one as a `generic-api-key`; gitleaks 8.24 and later already skip them.
+
+| gitleaks | working tree, without / with the config | git history, without / with the config |
+|---|---|---|
+| 8.18.4 (Ubuntu ships 8.18) | 1,107 / 0 | 2,218 / 0 |
+| 8.21.2 | 1,107 / 0 | 2,218 / 0 |
+| 8.30.1 (latest, 11 Dec 2026) | 0 / 0 | 0 / 0 |
+
+`tests/test_gitleaks.py` proves the real rules still fire. It builds made-up keys at run time, in a temporary folder, and scans them with the config: a GitHub token and a UUID-style `api_key` hidden inside an `rpc_*.json` fixture, a base58 `api_key` in another JSON file, two keys in a Python file, and an 88-character Solana secret key. All six are reported with every version above; only the address fields are not. Run it with `GITLEAKS=/path/to/gitleaks python3 tests/test_gitleaks.py`; without a binary the scan tests are skipped and the pattern tests still run.
+
+Limits: the entry is matched by shape, not by path, because gitleaks before 8.25 cannot require a path and a pattern together. So a value that looks exactly like a Solana address in a `pubkey` (or bare `key`) JSON field would not be reported anywhere in the repo. Keys under any other name, of any other shape, and every other rule are unaffected.

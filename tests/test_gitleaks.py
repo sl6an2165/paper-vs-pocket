@@ -1,0 +1,84 @@
+"""The gitleaks allowlist (.gitleaks.toml) only lets Solana addresses in pubkey JSON fields through; real secrets are still caught.
+Run: python3 tests/test_gitleaks.py   (the scan test needs a gitleaks binary: $GITLEAKS or `gitleaks` on PATH; it is skipped otherwise)"""
+import json, os, random, re, shutil, string, subprocess, sys, tempfile, tomllib, unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def cfg():
+    with open(os.path.join(ROOT, ".gitleaks.toml"), "rb") as f:
+        return tomllib.load(f)
+
+
+def fakes(seed=7):
+    """Made-up values in the shape of real secrets (never real keys), built at run time so nothing secret-shaped is committed."""
+    r = random.Random(seed)
+    pick = lambda chars, n: "".join(r.choice(chars) for _ in range(n))  # noqa: E731
+    uuid = "-".join(pick(string.ascii_lowercase + string.digits, n) for n in (8, 4, 4, 4, 12))
+    return {"address": pick(B58, 44), "ghp": "ghp_" + pick(string.ascii_letters + string.digits, 36), "uuid": uuid,
+            "b58key": pick(B58, 40), "solsecret": pick(B58, 88)}
+
+
+class Config(unittest.TestCase):
+    def test_every_default_rule_stays_on(self):
+        c = cfg()
+        self.assertTrue(c["extend"]["useDefault"])
+        self.assertNotIn("rules", c)                        # no default rule is redefined or switched off
+        self.assertNotIn("paths", c["allowlist"])           # no file is skipped as a whole
+        self.assertEqual(c["allowlist"]["regexTarget"], "match")
+
+    def test_the_pattern_only_allows_address_fields(self):
+        (rx,) = [re.compile(x) for x in cfg()["allowlist"]["regexes"]]
+        f = fakes()
+        self.assertTrue(rx.search('pubkey":"%s"' % f["address"]))
+        self.assertTrue(rx.search('key":"%s' % f["address"][:17]))            # a match cut short by the scanner
+        for bad in ('api_key":"%s"' % f["b58key"], 'secret_key":"%s"' % f["solsecret"], 'pubkey":"%s"' % f["solsecret"],
+                    'pubkey":"%s"' % f["uuid"], 'pubkey":"%s"' % f["ghp"], 'api_key = "%s"' % f["address"]):
+            self.assertIsNone(rx.search(bad), bad[:12])
+
+
+def gitleaks():
+    g = os.environ.get("GITLEAKS") or shutil.which("gitleaks")
+    return g if g and os.path.exists(g) else None
+
+
+@unittest.skipUnless(gitleaks(), "no gitleaks binary (set GITLEAKS=/path/to/gitleaks)")
+class Scan(unittest.TestCase):
+    def scan(self, src):
+        rep = os.path.join(tempfile.mkdtemp(), "r.json")
+        subprocess.run([gitleaks(), "detect", "--no-git", "--source", src, "--config", os.path.join(ROOT, ".gitleaks.toml"),
+                        "--redact", "--no-banner", "--exit-code", "0", "-r", rep], capture_output=True, check=True)
+        with open(rep) as fh:
+            return sorted((os.path.basename(x["File"]), x["RuleID"]) for x in json.load(fh))
+
+    def test_fake_keys_are_still_caught(self):
+        f, d = fakes(), tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "fixtures", "recorded"))
+        os.makedirs(os.path.join(d, "src"))
+        r = random.Random(3)
+        with open(os.path.join(d, "fixtures", "recorded", "rpc_aaaa.json"), "w") as fh:       # addresses only: allowed
+            json.dump({"result": {"value": [{"pubkey": "".join(r.choice(B58) for _ in range(44))} for _ in range(30)]}}, fh, separators=(",", ":"))
+        with open(os.path.join(d, "fixtures", "recorded", "rpc_bbbb.json"), "w") as fh:       # secrets hidden in an RPC fixture: caught
+            json.dump({"result": {"value": [{"pubkey": f["address"]}]}, "note": "token " + f["ghp"], "api_key": f["uuid"]}, fh, separators=(",", ":"))
+        with open(os.path.join(d, "src", "settings.py"), "w") as fh:
+            fh.write('api_key = "%s"\nhelius_api_key = "%s"\n' % (f["address"], f["uuid"]))
+        with open(os.path.join(d, "src", "cfg.json"), "w") as fh:
+            json.dump({"api_key": f["b58key"]}, fh, separators=(",", ":"))
+        with open(os.path.join(d, "src", "wallet.json"), "w") as fh:
+            json.dump({"secret_key": f["solsecret"]}, fh, separators=(",", ":"))
+        got = self.scan(d)
+        self.assertNotIn(("rpc_aaaa.json", "generic-api-key"), got)
+        self.assertIn(("rpc_bbbb.json", "github-pat"), got)
+        self.assertIn(("rpc_bbbb.json", "generic-api-key"), got)
+        self.assertEqual(got.count(("settings.py", "generic-api-key")), 2)
+        self.assertIn(("cfg.json", "generic-api-key"), got)
+        self.assertIn(("wallet.json", "generic-api-key"), got)
+
+    def test_the_repo_scans_clean(self):
+        self.assertEqual(self.scan(ROOT), [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
