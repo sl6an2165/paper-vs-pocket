@@ -61,13 +61,15 @@ class Retries(unittest.TestCase):
 class EndToEnd(unittest.TestCase):
     """Runs main(--live) with a fake CoinGecko and a stubbed Best pair run that spends exactly the cap it is given."""
 
-    def run_live(self, main_calls, old_snapshot=True, max_calls="40", stub_budget=True):
+    def run_live(self, main_calls, old_snapshot=True, max_calls="40", stub_budget=True, old_tokens=0, new_tokens=0):
         tmp = tempfile.mkdtemp()
         site = os.path.join(tmp, "site")
         os.makedirs(site)
         if old_snapshot:
             with open(os.path.join(site, "pairs.json"), "w") as f:
-                json.dump({"generated": "2026-12-01 00:00", "tokens": [], "marker": "old"}, f)
+                from datetime import datetime, timedelta, timezone
+                when = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d %H:%M") if old_tokens else "2026-12-01 00:00"
+                json.dump({"generated": when, "tokens": [{"symbol": "O%d" % i} for i in range(old_tokens)], "marker": "old"}, f)
         seen = {"pairs_cap": None, "pairs_ran": False}
         fx = pvp.FixtureApi(os.path.join(ROOT, "fixtures"))
 
@@ -90,7 +92,7 @@ class EndToEnd(unittest.TestCase):
             seen["pairs_ran"] = True
             seen["pairs_cap"] = api.max_calls
             api.calls_this_run += api.max_calls          # the stub spends its whole cap
-            return {"generated": "2026-12-10 12:00", "tokens": [], "marker": "new"}
+            return {"generated": "2026-12-10 12:00", "tokens": [{"symbol": "N%d" % i} for i in range(new_tokens)], "marker": "new", "target": 20}
         pvp.LiveApi.__init__ = patched
         pairs_mod.run = fake_run
         os.environ[pvp.KEY_ENV] = "fake"
@@ -142,6 +144,17 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(main_api.max_calls, 57)
         self.assertIn("the main run is held to 57", log)
         self.assertLessEqual(main_api.calls_this_run + seen["pairs_cap"], 57)      # the stub spent its whole cap
+
+    def test_a_short_run_does_not_overwrite_a_full_snapshot(self):
+        rc, seen, stored, log = self.run_live(32, old_tokens=20, new_tokens=7)
+        self.assertEqual(rc, 0)
+        self.assertTrue(seen["pairs_ran"])
+        self.assertEqual(stored["marker"], "old")
+        self.assertIn("only 7 of 20 tokens", log)
+
+    def test_a_full_run_replaces_the_snapshot(self):
+        rc, seen, stored, log = self.run_live(32, old_tokens=20, new_tokens=20)
+        self.assertEqual(stored["marker"], "new")
 
 
 class FakeResp:
