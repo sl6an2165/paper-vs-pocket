@@ -517,6 +517,8 @@
       "Deriverse",
       "Raydium CLMM"
      ],
+     "route_pools": 3,
+     "split_pools": 3,
      "impact_pct": 0.004149103200207032,
      "quote_asset": "USDC",
      "small_out_usd": 100.69920025286922,
@@ -531,6 +533,8 @@
       "Deriverse",
       "Raydium CLMM"
      ],
+     "route_pools": 3,
+     "split_pools": 3,
      "impact_pct": 0.011319532842642992,
      "quote_asset": "USDC",
      "small_out_usd": 100.69920025286922,
@@ -983,6 +987,8 @@
      "venues": [
       "Deriverse"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.00016057527494764978,
      "quote_asset": "USDT",
      "small_out_usd": 100.34422027550839,
@@ -996,6 +1002,8 @@
       "Byreal",
       "Deriverse"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.00045997331568757224,
      "quote_asset": "USDT",
      "small_out_usd": 100.34422027550839,
@@ -1466,6 +1474,8 @@
       "Whirlpool",
       "BisonFi"
      ],
+     "route_pools": 2,
+     "split_pools": 1,
      "impact_pct": 0.07871111147750103,
      "quote_asset": "USDC",
      "small_out_usd": 100.08529920163295,
@@ -1481,6 +1491,8 @@
       "BisonFi",
       "Scorch"
      ],
+     "route_pools": 4,
+     "split_pools": 2,
      "impact_pct": 0.08269763504440863,
      "quote_asset": "USDC",
      "small_out_usd": 100.08529920163295,
@@ -1934,6 +1946,8 @@
      "venues": [
       "BisonFi"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.009542263797655054,
      "quote_asset": "USDC",
      "small_out_usd": 100.06558616288062,
@@ -1946,6 +1960,8 @@
      "venues": [
       "BisonFi"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 100.06558616288062,
@@ -2057,6 +2073,8 @@
       "Pump.fun Amm",
       "BisonFi"
      ],
+     "route_pools": 2,
+     "split_pools": 1,
      "impact_pct": 100.0,
      "quote_asset": "USDC",
      "small_out_usd": 111.0523451109409,
@@ -2070,6 +2088,8 @@
       "Pump.fun Amm",
       "BisonFi"
      ],
+     "route_pools": 2,
+     "split_pools": 1,
      "impact_pct": 100.0,
      "quote_asset": "USDC",
      "small_out_usd": 111.0523451109409,
@@ -2514,6 +2534,8 @@
      "venues": [
       "Byreal"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 99.65716402111225,
@@ -2527,6 +2549,8 @@
       "Byreal",
       "Deriverse"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.0003976418606632325,
      "quote_asset": "USDC",
      "small_out_usd": 99.65716402111225,
@@ -2976,6 +3000,8 @@
      "venues": [
       "GoonFi V2"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.028891612735185646,
      "quote_asset": "USDC",
      "small_out_usd": 100.07946534295651,
@@ -2989,6 +3015,8 @@
       "GoonFi V2",
       "Meteora DLMM"
      ],
+     "route_pools": 3,
+     "split_pools": 3,
      "impact_pct": 0.09925326452922198,
      "quote_asset": "USDC",
      "small_out_usd": 100.07946534295651,
@@ -3445,6 +3473,8 @@
      "venues": [
       "Scorch"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 100.3645839283219,
@@ -3458,6 +3488,8 @@
       "Scorch",
       "GoonFi V2"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 100.3645839283219,
@@ -3927,6 +3959,8 @@
       "Raydium CLMM",
       "Deriverse"
      ],
+     "route_pools": 3,
+     "split_pools": 2,
      "impact_pct": 0.010323942753718196,
      "quote_asset": "USDC",
      "small_out_usd": 100.07979956401961,
@@ -3941,6 +3975,8 @@
       "Deriverse",
       "Whirlpool"
      ],
+     "route_pools": 3,
+     "split_pools": 2,
      "impact_pct": 0.011150380761191193,
      "quote_asset": "USDC",
      "small_out_usd": 100.07979956401961,
@@ -4390,6 +4426,8 @@
      "venues": [
       "GoonFi V2"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.14668548697931175,
      "quote_asset": "USDC",
      "small_out_usd": 99.65291521083093,
@@ -4404,6 +4442,8 @@
       "BisonFi",
       "Meteora DLMM"
      ],
+     "route_pools": 4,
+     "split_pools": 3,
      "impact_pct": 0.2808093726615454,
      "quote_asset": "USDC",
      "small_out_usd": 99.65291521083093,
@@ -5050,6 +5090,8 @@
      "venues": [
       "Stableswap"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.01769016917550505,
      "quote_asset": "USDC",
      "small_out_usd": 99.75090802600539,
@@ -5065,6 +5107,8 @@
       "Raydium CLMM",
       "Deriverse"
      ],
+     "route_pools": 4,
+     "split_pools": 3,
      "impact_pct": 0.017658013017759853,
      "quote_asset": "USDC",
      "small_out_usd": 99.75090802600539,
@@ -5520,6 +5564,8 @@
       "Whirlpool",
       "Scorch"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.20899454566686376,
      "quote_asset": "USDC",
      "small_out_usd": 100.09680681308735,
@@ -5533,6 +5579,8 @@
       "BisonFi",
       "Scorch"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.03454025370223824,
      "quote_asset": "USDC",
      "small_out_usd": 100.09680681308735,
@@ -5988,6 +6036,8 @@
       "GoonFi V2",
       "Whirlpool"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 100.21241728106759,
@@ -6002,6 +6052,8 @@
       "Scorch",
       "GoonFi V2"
      ],
+     "route_pools": 3,
+     "split_pools": 3,
      "impact_pct": 0.268917617376147,
      "quote_asset": "USDC",
      "small_out_usd": 100.21241728106759,
@@ -6463,6 +6515,8 @@
      "venues": [
       "Meteora DLMM"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 99.73192446975311,
@@ -6475,6 +6529,8 @@
      "venues": [
       "Meteora DLMM"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.0,
      "quote_asset": "USDC",
      "small_out_usd": 99.73192446975311,
@@ -6947,6 +7003,8 @@
      "venues": [
       "Meteora DLMM"
      ],
+     "route_pools": 2,
+     "split_pools": 1,
      "impact_pct": 0.24603623467682442,
      "quote_asset": "USDC",
      "small_out_usd": 99.63717980299435,
@@ -6959,6 +7017,8 @@
      "venues": [
       "Meteora DLMM"
      ],
+     "route_pools": 3,
+     "split_pools": 2,
      "impact_pct": 0.5191266028338268,
      "quote_asset": "USDC",
      "small_out_usd": 99.63717980299435,
@@ -7404,6 +7464,8 @@
      "venues": [
       "GoonFi V2"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.13284134239963766,
      "quote_asset": "USDC",
      "small_out_usd": 99.86745711481556,
@@ -7417,6 +7479,8 @@
       "BisonFi",
       "GoonFi V2"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.1380298890289115,
      "quote_asset": "USDC",
      "small_out_usd": 99.86745711481556,
@@ -7870,6 +7934,8 @@
       "Raydium CLMM",
       "Byreal"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.011315220551069349,
      "quote_asset": "USDC",
      "small_out_usd": 100.18571662050778,
@@ -7883,6 +7949,8 @@
       "Raydium CLMM",
       "Byreal"
      ],
+     "route_pools": 3,
+     "split_pools": 3,
      "impact_pct": 0.06890733677255147,
      "quote_asset": "USDC",
      "small_out_usd": 100.18571662050778,
@@ -8184,6 +8252,8 @@
      "venues": [
       "Whirlpool"
      ],
+     "route_pools": 1,
+     "split_pools": 1,
      "impact_pct": 0.012661322945766116,
      "quote_asset": "USDC",
      "small_out_usd": 99.98562827650986,
@@ -8197,6 +8267,8 @@
       "Whirlpool",
       "Meteora DLMM Pro"
      ],
+     "route_pools": 2,
+     "split_pools": 2,
      "impact_pct": 0.020198276750706373,
      "quote_asset": "USDC",
      "small_out_usd": 99.98562827650986,

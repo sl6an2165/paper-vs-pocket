@@ -129,10 +129,22 @@ def is_prop_amm(dex):
     return dex_key(dex) in PROP_AMM_KEYS
 
 
-def routed_gap(single_pct, routed_pct):
-    """True when the best single pool's loss is well above Jupiter's routed loss (so a single-pool figure overstates what a trader pays through an
-    aggregator). Both are percents; a negative routed loss counts as zero. Twin of pairmath.js pmRouted."""
-    if single_pct is None or routed_pct is None:
+def impact_vs_ref(size, side, ref=None):
+    """Price impact of selling `size` USD into ONE pool holding `side` USD of the token, measured against a `ref`-dollar sale into the same
+    pool, fee left out: 1 - (payout(size)/size) / (payout(ref)/ref) = (size - ref) / (side + size). This is the same yardstick as Jupiter's
+    vs_small_pct (the quote from Jupiter's Metis Swap API against the $100 quote from the same API: a proportional fee cancels out of both), so the two are like for like.
+    Twin of pairmath.js pmImpact."""
+    ref = JUP_REF_USD if ref is None else ref
+    if side is None or side < 1 or size is None or size <= ref:
+        return None
+    return 100.0 * (size - ref) / (side + size)
+
+
+def routed_gap(single_pct, routed_pct, split_pools=2):
+    """True when the best single pool's price impact is well above the impact on Jupiter's route AND the route really sells the token through more
+    than one pool (split_pools = distinct pools on the route's first hop). Both percents are against the $100 sale (impact_vs_ref and the quote's
+    vs_small_pct); a negative routed figure counts as zero for this test only. Twin of pairmath.js pmRouted."""
+    if single_pct is None or routed_pct is None or not split_pools or split_pools < 2:
         return False
     r = max(0.0, routed_pct)
     return single_pct - r >= ROUTED_GAP_PCT and single_pct >= ROUTED_RATIO * max(r, 0.01)
@@ -520,15 +532,22 @@ def jup_quote_for(token_meta, decimals, size, cache, fetch=outside.http_get_json
                 return None
     qp = _f((quote_prices or {}).get(out_mint)) or 1.0      # CoinGecko's price for USDC / USDT (about 1), so a 0.3% USDT discount is not read as a gain
     out = int(body["outAmount"]) / 1e6 * qp                 # USDC and USDT have 6 decimals
-    labels = []
+    labels, pools, first = [], set(), set()
     for leg in body.get("routePlan") or []:
-        lb = (leg.get("swapInfo") or {}).get("label")
+        si = leg.get("swapInfo") or {}
+        lb = si.get("label")
         if lb and lb not in labels:
             labels.append(lb)
+        amm = si.get("ammKey") or lb
+        if amm:
+            pools.add(amm)
+            if si.get("inputMint") in (None, mint):      # a leg that sells the token itself (an older answer without inputMint counts too)
+                first.add(amm)
     loss = 100.0 * (size - out) / size
     if loss > JUP_UNUSABLE_LOSS_PCT:      # CoinGecko's price and Jupiter's route disagree wildly: do not present a number
         return {"unusable": True, "out_usd": out, "loss_pct": None, "legs": 0, "venues": [], "quote_asset": "USDT" if out_mint == mainpool.USDT else "USDC"}
     return {"out_usd": out, "loss_pct": loss, "legs": len(body.get("routePlan") or []), "venues": labels[:4],
+            "route_pools": len(pools), "split_pools": len(first),
             "impact_pct": _f(body.get("priceImpactPct")) and 100.0 * _f(body.get("priceImpactPct")), "quote_asset": "USDT" if out_mint == mainpool.USDT else "USDC"}
 
 

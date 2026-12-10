@@ -788,5 +788,61 @@ class Fixtures(unittest.TestCase):
         self.assertEqual((d["stale_hours"], d["hide_days"], d["default_fee_pct"]), (48, 7, 0.25))
 
 
+
+class LikeForLike(unittest.TestCase):
+    """Fix 1 (11 Dec 2026): the single pool and Jupiter's route are both measured against a $100 sale, fees left out."""
+
+    def test_single_pool_impact_against_a_100_dollar_sale(self):
+        self.assertAlmostEqual(pr.impact_vs_ref(10_000, 1e6), 100 * 9_900 / 1_010_000)
+        self.assertIsNone(pr.impact_vs_ref(100, 1e6))          # the reference size itself
+        self.assertIsNone(pr.impact_vs_ref(10_000, 0))
+        self.assertIsNone(pr.impact_vs_ref(10_000, None))
+
+    def test_js_twin(self):
+        js = open(os.path.join(ROOT, "pairmath.js")).read() + """
+var out={imp:[pmImpact(10000,1e6,100),pmImpact(1000,5e4,100),pmImpact(100,1e6,100),pmImpact(1000,0,100)],
+ r:[pmRouted(3,0.5,1,2,1),pmRouted(3,0.5,1,2,2),pmRouted(3,-0.5,1,2,3),pmRouted(13.3,14.0,1,2,1)]};console.log(JSON.stringify(out));"""
+        res = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        py = [pr.impact_vs_ref(10000, 1e6), pr.impact_vs_ref(1000, 5e4), pr.impact_vs_ref(100, 1e6), pr.impact_vs_ref(1000, 0)]
+        for a, b in zip(res["imp"], py):
+            self.assertTrue((a is None and b is None) or abs(a - b) < 1e-9, (a, b))
+        self.assertEqual(res["r"], [pr.routed_gap(3, 0.5, 1), pr.routed_gap(3, 0.5, 2), pr.routed_gap(3, -0.5, 3), pr.routed_gap(13.3, 14.0, 1)])
+        self.assertEqual(res["r"], [False, True, True, False])
+
+    def test_split_pools_counts_only_pools_that_sell_the_token(self):
+        def body(legs):
+            return {"outAmount": "9950000000", "routePlan": [{"swapInfo": {"label": l, "ammKey": k, "inputMint": i}} for l, k, i in legs]}
+        cache = outside.Cache(tempfile.mkdtemp())
+        seq = body([("Pump.fun Amm", "P1", TOK), ("BisonFi", "P2", "So11111111111111111111111111111111111111112")])   # two hops in a row
+        q = pr.jup_quote_for({"address": TOK, "price_usd": 2.0}, 6, 10_000, cache, lambda u, **k: seq, lambda s: None, outside.Budget(5, 0))
+        self.assertEqual((q["split_pools"], q["route_pools"]), (1, 2))
+        cache = outside.Cache(tempfile.mkdtemp())
+        split = body([("Whirlpool", "W1", TOK), ("Raydium CLMM", "R1", TOK), ("BisonFi", "B1", "So11111111111111111111111111111111111111112")])
+        q = pr.jup_quote_for({"address": TOK, "price_usd": 2.0}, 6, 10_000, cache, lambda u, **k: split, lambda s: None, outside.Budget(5, 0))
+        self.assertEqual((q["split_pools"], q["route_pools"]), (2, 3))
+
+    def test_recorded_fixture_no_longer_shows_the_known_errors(self):
+        p = json.load(open(os.path.join(ROOT, "fixtures", "pairs", "pairs.json")))
+        by = {t["symbol"]: t for t in p["tokens"]}
+        def figs(sym):
+            t = by[sym]
+            b = t["best"]["10000"]
+            pool = next(x for x in t["pools"] if x["address"] == b["address"])
+            q = t["jupiter"]["10000"]
+            return pr.impact_vs_ref(10_000, pool["side"]), q["vs_small_pct"], q["split_pools"]
+        s, r, n = figs("GTA 7 VII")          # one pool sells the token (then a second hop): no "splits" sentence; the route is not cheaper
+        self.assertEqual(n, 1)
+        self.assertAlmostEqual(r, 14.0, delta=0.05)
+        self.assertFalse(pr.routed_gap(s, r, n))
+        s, r, n = figs("SOL")                # about 0.02%, shown as it is, not as "<0.01%"
+        self.assertAlmostEqual(r, 0.023, delta=0.002)
+        s, r, n = figs("USDC")               # no longer -0.34% (that came from CoinGecko's USDT price)
+        self.assertGreaterEqual(r, 0)
+        self.assertLess(r, 0.01)
+        s, r, n = figs("WBTC")               # sold through 2 pools at once and much cheaper than one pool: the sentence is right here
+        self.assertGreater(n, 1)
+        self.assertTrue(pr.routed_gap(s, r, n))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1, warnings="ignore")

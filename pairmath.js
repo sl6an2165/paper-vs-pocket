@@ -36,10 +36,19 @@ function pmFeeNote(p) {
   var f = p && typeof p.fee_pct === 'number' ? p.fee_pct : 0.25;
   return '(incl. an assumed ' + f + '% fee)';
 }
-/* True when the best single pool's loss is well above Jupiter's routed loss (gap points and ratio times): a single pool then overstates what a trade
-   through an aggregator pays. A negative routed loss counts as zero. Python twin: pairs.routed_gap. */
-function pmRouted(single, routed, gapPct, ratio) {
+/* Price impact of selling `size` USD into ONE pool holding `side` USD of the token, against a `ref`-dollar sale into the same pool, fee left out:
+   (size - ref) / (side + size). Same yardstick as vs_small_pct (the quote from Jupiter's Metis Swap API against the $100 quote from the same API). Python twin: pairs.impact_vs_ref. */
+function pmImpact(size, side, ref) {
+  ref = typeof ref === 'number' ? ref : 100;
+  if (!(side >= 1) || !(size > ref)) return null;
+  return 100 * (size - ref) / (side + size);
+}
+/* True when the single pool's price impact is well above the impact on Jupiter's route (gap points and ratio times) AND the route sells the token
+   through more than one pool (splitPools = distinct pools on its first hop). A negative routed figure counts as zero for this test only.
+   Python twin: pairs.routed_gap. */
+function pmRouted(single, routed, gapPct, ratio, splitPools) {
   if (typeof single !== 'number' || typeof routed !== 'number' || single !== single || routed !== routed) return false;
+  if (typeof splitPools === 'number' && splitPools < 2) return false;
   var r = Math.max(0, routed), g = typeof gapPct === 'number' ? gapPct : 1, k = typeof ratio === 'number' ? ratio : 2;
   return single - r >= g && single >= k * Math.max(r, 0.01);
 }
