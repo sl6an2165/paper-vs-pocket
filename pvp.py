@@ -1194,7 +1194,7 @@ def write_blink_data(path, rows, looks, trust_res, meta):
         return {k: r.get(k) for k in BLINK_KEYS}
     data = {"generated": meta.get("generated", ""),
             "rows": [slim(r) for r in rows],
-            "lookalikes": [slim(r) for r in looks],
+            "lookalikes": [dict(slim(r), looks_like=r.get("looks_like"), letters=r.get("letters") or []) for r in looks],   # display only: the Blink text names what the ticker imitates
             "trust": {m: {"red_flags": v.get("red_flags") or [], "mint_authority_set": v.get("mint_authority_set"),
                           "freeze_authority_set": v.get("freeze_authority_set"), "top10_pct": v.get("top10_pct")}
                       for m, v in (trust_res or {}).items()
