@@ -406,6 +406,7 @@ details.lkl{margin:2px 0 0;padding:0;border:0;background:none}details.lkl>summar
 .onote{font-size:12px;color:#475569;margin:2px 0 6px}
 details.odet{margin:6px 0 2px}details.odet>summary{cursor:pointer;font-size:12.5px;font-weight:600;color:#334155;list-style:none}details.odet>summary::-webkit-details-marker{display:none}details.odet>summary:before{content:"\25B8\00a0";color:var(--link)}details.odet[open]>summary:before{content:"\25BE\00a0"}details.odet>summary.hasflag{color:#9a3412}
 .warnbox{background:var(--warnbg);border:1px solid #fdba74;color:#9a3412;border-radius:10px;padding:7px 10px;margin:8px 0;font-size:13.5px}
+.warnbox.soft{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
 .jbox{margin:10px 0 0;padding:8px 10px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;font-size:13px}.jbox b{display:block;margin-bottom:2px}
 .snapnote{font-size:13px;font-weight:600;color:#334155;margin:6px 0}.snapnote.stale{color:var(--bad)}
 .ticknote{font-size:12.5px;color:#475569;margin:4px 0}
@@ -464,6 +465,7 @@ nav.jump a.rf{border-style:dashed}
 .clegend .pill{background:#fff}
 details.how{margin:6px 0 0;font-size:12.5px;color:#475569}details.how>summary{cursor:pointer;color:var(--link);font-weight:600}
 details.how p,details.how ul{margin:4px 0}
+.sline.routed{font-size:14px;margin:3px 0 0}.sline.routed .why{display:block;font-size:12.5px;margin-top:2px}
 .jbox .j1{margin:2px 0 0}.jbox .j2{margin:1px 0 0;color:#475569;font-size:12.5px}
 .klabel{font-weight:700;color:#334155}
 /* dark scheme (follows the device setting): same colour system, lightened so every highlight keeps WCAG AA on a dark background */
@@ -480,6 +482,7 @@ th,.pvp .paper,.flag,.cta.alt,button.ghost,table.tmtbl tr.tot td,.tchip.grey,.tm
 .ochip{background:#1e293b;color:#e2e8f0;border-color:#475569}
 .ochip.pos,.pf.bestchip{background:#0f2a1c;color:#86efac;border-color:#166534}
 .ochip.flag,.flag.u,.partialnote,.warnbox,.oolbox{background:#3b2412;color:#fdba74;border-color:#9a3412}
+.warnbox.soft{background:#1e293b;color:#e2e8f0;border-color:#475569}
 .sbar{background:#334155}.sbar .tick{background:#0b1220}
 .sub,.note,.onote,.ticknote,.legend,.tmdisc,.tmleg,.tmmore,.pmeth,.bandkey,.sline,.pool .nums,.snapnote,.clegend,.klabel,.jbox .j2,details.how,.wprogtext,.olabel,.tmtitle,details.odet>summary{color:#cbd5e1}
 details.odet>summary.hasflag{color:#fdba74}
@@ -1064,12 +1067,15 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
  function sbar(pct){var b=bandOf(pct),d=el('div',undefined,'sbar b-'+b.key);d.setAttribute('role','img');d.setAttribute('aria-label',pct===null?'estimated loss unknown':'estimated loss '+pct.toFixed(2)+' percent, '+b.label);var f=el('i');f.style.width=(pct===null?0:Math.max(2,Math.min(pct,10)*10))+'%';d.appendChild(f);[10,30].forEach(function(x){var k=el('span',undefined,'tick');k.style.left=x+'%';d.appendChild(k);});return d;}
  function pc(v){return v===null||v===undefined?'n/a':(v<0.01?'<0.01':v<10?v.toFixed(2):v.toFixed(1))+'%';}
  function shareTxt(s){return s===null?'no 24h volume':s<0.01?'under 0.01%':s<10?s.toFixed(2)+'%':s.toFixed(0)+'%';}
+ function feeLine(p){if(nz(p.fee_pct))return 'Pool fee unknown';var src=String(p.fee_src||'assumed');
+  if(src.indexOf('from ')!==0)return 'Pool fee '+p.fee_pct+'% (assumed)';
+  return 'Pool fee '+p.fee_pct+'% ('+(p.fee_kind==='adaptive'?'base fee, can be higher \u00b7 ':'')+'read '+src.replace(/^from /,'from ')+')';}
  function slipOf(p,size){return p.reliable===false?null:pmSlip(size,p.side,p.fee_pct);}
  function lossLine(pool,size){var box=el('div');if(pool.reliable===false){var ne=el('div',undefined,'sline');ne.appendChild(el('span','Loss not estimated','pill b-na'));ne.appendChild(document.createTextNode(' The other coin in this pool is priced by the pool itself.'));box.appendChild(ne);return box;}
   var s=slipOf(pool,size);if(s===null){box.appendChild(el('div','Not enough liquidity data to estimate.','sline'));return box;}
   var b=pmBand(s);var l=el('div',undefined,'sline b-'+b.key);l.appendChild(el('span','If sold into this one pool: ','klabel'));l.appendChild(document.createTextNode(sizeTxt(size)+' \u2192 about '+usd(size*s/100)+' lost ('));l.appendChild(el('span',pc(s),'spct'));l.appendChild(document.createTextNode(', '+pmFeeNote(pool).replace(/^[()]|\)$/g,'')+')'));l.appendChild(el('span',b.label,'sband'));box.appendChild(l);
-  var unrel=(pool.flags||[]).indexOf('VOLUME FAR ABOVE POOL')>=0;
-  var sh=el('div',undefined,'sline');sh.appendChild(document.createTextNode(sizeTxt(size)+' = '+shareTxt(pmShare(size,pool.vol24))+' of this pool\u2019s 24h volume'));if(unrel){sh.appendChild(document.createTextNode(' '));sh.appendChild(el('span','volume looks unreliable','pill b-high'));}box.appendChild(sh);return box;}
+  var unrel=(pool.flags||[]).indexOf('VOLUME FAR ABOVE POOL')>=0,turn=(pool.flags||[]).indexOf('HIGH TURNOVER')>=0;
+  var sh=el('div',undefined,'sline');sh.appendChild(document.createTextNode(sizeTxt(size)+' = '+shareTxt(pmShare(size,pool.vol24))+' of this pool\u2019s 24h volume'));if(unrel){sh.appendChild(document.createTextNode(' '));sh.appendChild(el('span','volume looks unreliable','pill b-high'));}if(turn){sh.appendChild(document.createTextNode(' '));sh.appendChild(el('span','high turnover, typical of market-maker venues','pill b-na'));}box.appendChild(sh);return box;}
  function flagChip(f,host){var s=el('span',f,'pf'+(/SUSPECT|OUT OF LINE|FAR OFF|LOOKALIKE|UNKNOWN|VOLUME/.test(f)?' r':''));s.tabIndex=0;s.setAttribute('role','button');var h=FH[f]||'';s.title=h;
   function open(){var d=host.querySelector('.odetail');if(!d){d=el('div',undefined,'odetail');host.appendChild(d);}if(d.dataset.f===f&&d.style.display!=='none'){d.style.display='none';return;}d.dataset.f=f;d.textContent=h;d.style.display='block';}
   s.addEventListener('click',open);s.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});return s;}
@@ -1077,17 +1083,26 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
   var c1=el('div');var nm=el('div',undefined,'nm');nm.appendChild(el('span',p.group==='Other'?p.partner:p.group,'qg '+p.group));nm.appendChild(vlink(gtPool(p.address),p.name||'pool'));nm.appendChild(el('small',(p.dex||'dex')+(p.concentrated?' \u00b7 concentrated liquidity':'')+(nz(p.age_days)?' \u00b7 '+(p.age_days<1?'under a day':Math.floor(p.age_days)+' d')+' old':'')));c1.appendChild(nm);d.appendChild(c1);
   var c2=el('div',undefined,'nums');c2.appendChild(el('span','Pool value '+money(p.tvl)));c2.appendChild(el('span','24h volume '+money(p.vol24)));
   c2.appendChild(el('span',p.reliable===false?'This token in the pool: not estimated (the other coin is priced by the pool itself)':'This token in the pool: '+(p.side===null?'unknown':money(p.side))+' ('+p.side_src+')'));
-  c2.appendChild(el('span','Pool fee '+(nz(p.fee_pct)?'unknown':p.fee_pct+'%')+' ('+(String(p.fee_src||'assumed').indexOf('assumed')===0?'assumed':p.fee_src)+')'));
+  c2.appendChild(el('span',feeLine(p)));
   c2.appendChild(el('span',nz(p.dev_pct)?'Price: not compared (small pool or no median)':'Price '+(p.dev_pct>=0?'+':'\u2212')+Math.abs(p.dev_pct).toFixed(2)+'% vs median'));d.appendChild(c2);
   var c3=el('div');c3.appendChild(sbar(slipOf(p,size)));c3.appendChild(lossLine(p,size));var fl=el('div',undefined,'pflags');if(isBest)fl.appendChild(el('span','\u2713 cheapest pool at '+sizeTxt(size),'pf bestchip'));if(!p.eligible)fl.appendChild(el('span','not counted for cheapest pool','pf'));(p.flags||[]).forEach(function(f){fl.appendChild(flagChip(f,c3));});if(fl.children.length)c3.appendChild(fl);d.appendChild(c3);return d;}
  function groupBest(pools,size){var out={};GROUPS.forEach(function(g){var ps=pools.filter(function(p){return p.group===g;});var b=pmBest(ps,size);if(b)out[g]={pool:b,pct:pmSlip(size,b.side,b.fee_pct)};});return out;}
  function reason(t,size,best,gb){if(!best)return 'No pool qualifies at this size: every pool is flagged or has no usable liquidity.';var o=Object.keys(gb).filter(function(g){return g!==best.group;}).sort(function(a,b){return gb[a].pct-gb[b].pct;});
   var s='The '+best.group+' pool on '+(best.dex||'its DEX')+' loses about '+pc(pmSlip(size,best.side,best.fee_pct))+'.';if(o.length){s+=' The cheapest '+o[0]+' pool loses about '+pc(gb[o[0]].pct)+'.';}return s;}
+ /* the best single pool next to what Jupiter's Metis Swap API routes the same sale for ("Best single pool 2.24% \u00b7 Jupiter routed 0.29%"). The routed figure is
+    measured against CoinGecko's price and includes fees; a single pool far above it overstates what a trade through an aggregator pays. */
+ function routedLine(t,best,size){var l=el('div',undefined,'sline routed'),sp=pmSlip(size,best.side,best.fee_pct),jx=t.jupiter,q=jx&&jx[String(size)];
+  l.appendChild(document.createTextNode('Best single pool '));l.appendChild(el('span',pc(sp),'spct b-'+pmBand(sp).key));l.appendChild(document.createTextNode(' \u00b7 Jupiter routed '));
+  if(jx&&jx.unusable)l.appendChild(document.createTextNode('no usable quote'));
+  else if(q&&!nz(q.loss_pct)){l.appendChild(el('span',pc(q.loss_pct),'spct b-'+pmBand(Math.max(0,q.loss_pct)).key));
+   if(pmRouted(sp,q.loss_pct,PAIRS.routed_gap_pct,PAIRS.routed_ratio))l.appendChild(el('span','Jupiter splits the sale across pools, so the single-pool figure overstates what a trade through it pays.','why'));}
+  else l.appendChild(document.createTextNode(size===1000||size===10000?'no quote':'not recorded at this size'));
+  return l;}
  function tokenCard(t,size){var d=el('div',undefined,'ptok');var h=el('h3');h.appendChild(document.createTextNode(t.symbol||short(t.address)));h.appendChild(el('small',(t.name&&t.name!==t.symbol?t.name+' \u00b7 ':'')+short(t.address)+' \u00b7 24h volume '+money(t.volume_24h_usd)+(nz(t.price_usd)?' \u00b7 price '+(t.price_usd<0.01?t.price_usd.toPrecision(3):'$'+t.price_usd.toFixed(t.price_usd<10?4:2)).replace('$$','$'):'')));d.appendChild(h);
   if((t.same_ticker_hidden||[]).length){var tk=el('div',undefined,'ticknote');tk.appendChild(el('span','Same ticker, other mints: ','klabel'));tk.appendChild(document.createTextNode(t.same_ticker_hidden.length+(t.same_ticker_hidden.length>1?' others':' other')+' ('+t.same_ticker_hidden.map(function(x){return short(x.address);}).join(', ')+') not shown.'));tk.appendChild(document.createElement('br'));tk.appendChild(document.createTextNode('Shown: the one with the most money in its pool. Check the mint.'));d.appendChild(tk);}
-  if(t.volume_warning){var vw=t.volume_warning;var wb=el('div',undefined,'warnbox');var w1=el('div');w1.appendChild(el('span','\u26a0 Volume warning','pill b-high'));w1.appendChild(document.createTextNode(' 24h volume '+money(vw.volume)+' on a '+money(vw.pool_value)+' pool ('));w1.appendChild(el('span',(vw.ratio>=1000?'over 1,000':Math.round(vw.ratio))+'\u00d7','hl b-high'));w1.appendChild(document.createTextNode(')'));wb.appendChild(w1);wb.appendChild(el('div','Possible wash trading. Treat the volume figure as unreliable.'));d.appendChild(wb);}
+  if(t.volume_warning){var vw=t.volume_warning,soft=vw.kind==='turnover';var wb=el('div',undefined,'warnbox'+(soft?' soft':''));var w1=el('div');w1.appendChild(el('span',soft?'High turnover':'\u26a0 Volume warning',soft?'pill b-na':'pill b-high'));w1.appendChild(document.createTextNode(' 24h volume '+money(vw.volume)+' on a '+money(vw.pool_value)+' pool ('));w1.appendChild(el('span',(vw.ratio>=1000?'over 1,000':Math.round(vw.ratio))+'\u00d7',soft?'hl':'hl b-high'));w1.appendChild(document.createTextNode(')'));wb.appendChild(w1);wb.appendChild(el('div',soft?'High turnover, typical of market-maker venues'+(vw.dex?' (this pool is on '+vw.dex+')':'')+'. Not by itself a sign of wash trading.':'Possible wash trading. Treat the volume figure as unreliable.'));d.appendChild(wb);}
   var best=pmBest(t.pools,size),gb=groupBest(t.pools,size);var pb=el('div',undefined,'pbest');
-  if(best){var b=pmBand(pmSlip(size,best.side,best.fee_pct));var h1=el('div');h1.appendChild(el('b','If sold into this one pool at '+sizeTxt(size)+': '));h1.appendChild(document.createTextNode('cheapest is '+best.group+' on '+(best.dex||'?')));pb.appendChild(h1);var h2=el('div');h2.appendChild(document.createTextNode('About '));h2.appendChild(el('span',pc(pmSlip(size,best.side,best.fee_pct)),'spct b-'+b.key));h2.appendChild(document.createTextNode(' lost '+pmFeeNote(best)+' '));h2.appendChild(el('span',b.label,'sband b-'+b.key));pb.appendChild(h2);}else pb.appendChild(el('b','No eligible pool at this size'));d.appendChild(pb);
+  if(best){var b=pmBand(pmSlip(size,best.side,best.fee_pct));var h1=el('div');h1.appendChild(el('b','If sold into this one pool at '+sizeTxt(size)+': '));h1.appendChild(document.createTextNode('cheapest is '+best.group+' on '+(best.dex||'?')));pb.appendChild(h1);var h2=el('div');h2.appendChild(document.createTextNode('About '));h2.appendChild(el('span',pc(pmSlip(size,best.side,best.fee_pct)),'spct b-'+b.key));h2.appendChild(document.createTextNode(' lost '+pmFeeNote(best)+' '));h2.appendChild(el('span',b.label,'sband b-'+b.key));pb.appendChild(h2);pb.appendChild(routedLine(t,best,size));}else pb.appendChild(el('b','No eligible pool at this size'));d.appendChild(pb);
   /* comparison line under the headline, one short line: the cheapest pool for each OTHER paired coin, or why no pool qualifies */
   var gr=el('div',undefined,'sline cmp');
   if(!best){gr.appendChild(document.createTextNode('No pool qualifies at this size: every pool is flagged or has no usable liquidity.'));d.appendChild(gr);}
@@ -1125,12 +1140,14 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
   var ul=el('ul');
   ['Each figure is the estimated loss if you sold the chosen size into that one pool: the price move your sale causes, plus the pool\u2019s fee.',
    'This token in the pool = half the pool\u2019s value, or the reported amount when the split was checked (the smaller is used).',
-   'Pool fee = the fee shown in the pool\u2019s name, otherwise assumed to be '+(PAIRS.default_fee_pct||0.25)+'%. \u201c(fee included)\u201d = read from the name; \u201c(incl. an assumed '+(PAIRS.default_fee_pct||0.25)+'% fee)\u201d = assumed.',
+   'Pool fee = read from the pool\u2019s own DEX (Orca, Raydium and Meteora DLMM publish it), else the fee shown in the pool\u2019s name, else assumed to be '+(PAIRS.default_fee_pct||0.25)+'%. \u201c(fee included)\u201d = read; \u201c(incl. an assumed '+(PAIRS.default_fee_pct||0.25)+'% fee)\u201d = assumed. \u201cBase fee, can be higher\u201d = the pool\u2019s fee moves with the market, so a trade can pay more.',
    'Network fees and MEV are ignored; concentrated-liquidity pools can differ.',
-   'Jupiter check: a quote from Jupiter\u2019s Metis Swap API, compared with the $100 quote from the same API. Nothing is swapped.',
+   'Jupiter check: a quote from Jupiter\u2019s Metis Swap API, compared with the $100 quote from the same API. Nothing is swapped. \u201cJupiter routed\u201d is the loss on that quote against CoinGecko\u2019s price, fees included; it can split a sale over many pools, so it can be far below the best single pool.',
+   'High turnover, typical of market-maker venues (HumidiFi, SolFi, ZeroFi, Tessera V, GoonFi and similar): one market maker re-quotes its own inventory all day, so volume far above the pool is normal there. Other venues with the same pattern keep the wash-trading warning.',
    'Cheapest pool = lowest estimated loss among pools paired with USDC, USDT or SOL that have no blocking flag and are within 10% of the median price.',
    'A flag is a reason to look closer, not proof of anything. Estimates only. Educational, not investment advice.',
-   'Data: CoinGecko / GeckoTerminal (pools), Jupiter (quotes, Powered by Jupiter), read '+dubai(PAIRS.generated)+'.'].forEach(function(x){ul.appendChild(el('li',x));});
+   (PAIRS.skipped&&PAIRS.skipped.length?PAIRS.skipped.length+' token'+(PAIRS.skipped.length>1?'s':'')+' by volume were left out because none of their pools qualify ('+PAIRS.skipped.map(function(x){return x.symbol;}).join(', ')+'); the next tokens by volume took their place.':'Every token shown has at least one pool that qualifies.'),
+   'Data: CoinGecko / GeckoTerminal (pools), Orca, Raydium and Meteora public APIs (pool fees), Jupiter (quotes, Powered by Jupiter), read '+dubai(PAIRS.generated)+'.'].forEach(function(x){ul.appendChild(el('li',x));});
   hd.appendChild(ul);pm.appendChild(hd);
  sizebar(renderAll);
  window.__pairsSize=function(v){if(sizeApply)sizeApply(v);};

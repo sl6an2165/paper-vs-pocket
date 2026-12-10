@@ -3,8 +3,9 @@
 For the largest Solana tokens by 24h volume (plus wrapped SOL) it lists every pool, grouped by what the token is paired with
 (USDC, USDT, SOL, other), and shows for each one
   * an estimated LOSS: the percent lost selling a given size into that ONE pool, from the pool's own reserves (the same pool-math estimate the
-    rest of the page uses) PLUS the pool's trading fee (read from the fee tier in the pool's name where it shows one, e.g. "USDC / USDT 0.01%";
-    otherwise DEFAULT_FEE_PCT is assumed). It ignores network fees and MEV, and concentrated-liquidity pools can differ,
+    rest of the page uses) PLUS the pool's trading fee (read from the pool's own DEX where Orca, Raydium or Meteora DLMM publish it, see poolfees.py; else from the fee tier in
+    the pool's name where it shows one, e.g. "USDC / USDT 0.01%"; otherwise DEFAULT_FEE_PCT is assumed and the page says so). It ignores network
+    fees and MEV, and concentrated-liquidity pools can differ,
   * the trade size as a share of the pool's 24h volume,
   * PRICE OUT OF LINE: the pool's price against the liquidity-weighted median price of the token's pools (threshold OUT_OF_LINE_PCT),
   * WEAK PAIRING flags that reuse the page's own rules (thin pool, young pool, unknown or lookalike partner, token side under 1% of TVL).
@@ -12,9 +13,13 @@ The BEST PAIR for a trade size is the eligible pool with the lowest slippage at 
 (a sale into any other token returns that token and needs a second swap); pools carrying a suspect, lookalike, unknown-partner or no-trading flag, or
 priced more than FAR_OFF_PCT from the median, are not eligible either.
 
-Cost, separate from the daily run (own call cap, own cache): 1 CoinGecko call per token (its pools by 24h volume, up to 20) plus up to
-VERIFY_CALLS pools/multi calls (30 pools each, include_composition=true) to check the composition of the pools that decide the answer.
-Optional: a quote from Jupiter's Metis Swap API per size, keyless, 0.5 requests/s, cached, compared with the best single pool.
+Only tokens with at least one eligible pool are listed: a token whose pools are all flagged or empty is skipped and the next token by volume
+takes its place (backfill), as far as the call cap allows.
+
+Cost, separate from the daily run (own call cap, own cache, OFF unless --pairs is given): 1 CoinGecko call per token looked at (its pools by 24h
+volume, up to 20) plus up to VERIFY_CALLS pools/multi calls (30 pools each, include_composition=true) to check the composition of the pools that
+decide the answer; the whole run never exceeds the cap (25). Pool fees come from Orca, Raydium and Meteora's keyless public APIs (about 6 calls, not
+CoinGecko's). Optional: a quote from Jupiter's Metis Swap API per size, keyless, 0.5 requests/s, cached, shown beside the best single pool.
 Every external call is capped and cached; a failed one removes its piece, never the run.
 """
 import re
@@ -23,6 +28,7 @@ from datetime import datetime, timezone
 
 import mainpool
 import outside
+import poolfees
 import pvp
 import trustmeter
 
@@ -34,7 +40,7 @@ FAR_OFF_PCT = 10.0                  # ... and more than this far is also kept ou
 MIN_COMPARE_TVL = 10000.0           # only pools at least this big set or are compared with the median price
 MIN_LISTED_TVL = 1000.0             # pools under this TVL and under this 24h volume are left out of the table as dust
 MAX_POOLS_SHOWN = 12
-DEFAULT_FEE_PCT = 0.25              # pool fee assumed when the pool's name carries no fee tier (a typical volatile-pair fee; stable pairs are often lower)
+DEFAULT_FEE_PCT = 0.25              # pool fee assumed when neither the DEX's API nor the pool's name gives one (a typical volatile-pair fee; stable pairs are often lower)
 WASH_MIN_POOL_USD = 1000.0          # below this a pool is dust and a volume ratio is just noise (a $0.02 pool with $24M of "volume" is a unit error, not a signal)
 WASH_VOLUME_RATIO = 100.0           # a pool whose 24h volume is more than this many times its total value gets a warning: that pattern can come
                                     # from wash trading or from very fast turnover, so the volume figure (and "share of a day's trading") is unreliable
@@ -47,6 +53,15 @@ DEFAULT_MAX_CALLS = 25              # own CoinGecko cap for this run: up to 20 p
 VERIFY_PER_TOKEN = 2                # pools per token whose composition is checked (the best two by slippage at DEFAULT_SIZE)
 VERIFY_BATCH = 30                   # pools per pools/multi call
 VERIFY_CALLS = 4
+VERIFY_RESERVE = 2                  # CoinGecko calls kept back for the composition check while the pool lists (and the backfill) are fetched
+BACKFILL_EXTRA = 12                 # at most this many more tokens than TOP_TOKENS are looked at to replace tokens with no eligible pool
+ROUTED_GAP_PCT = 1.0                # the page says a single-pool figure "overstates" the loss when it is this many points above Jupiter's routed loss ...
+ROUTED_RATIO = 2.0                  # ... and at least this many times as big (JS twin: pairmath.js pmRouted)
+# Venues where one market maker quotes its own inventory ("proprietary AMMs", Solana's market-maker venues). Their volume is a small pool turned over
+# many times a day, so "volume far above the pool" is normal there and gets the soft wording instead of the wash-trading warning. Matched on the
+# lower-case dex id with punctuation removed; the list and its sources are in METHODOLOGY.md.
+PROP_AMM_KEYS = frozenset(("humidifi", "solfi", "solfiv2", "zerofi", "goonfi", "goonfiv2", "tessera", "tesserav", "bisonfi", "scorch", "whalestreet",
+                           "hadron", "hadronfi", "quantum", "quantumamm", "quay", "alphaq", "aquifer", "obric", "obricv2"))
 JUP_QUOTE = "https://api.jup.ag/swap/v1/quote"
 JUP_QUOTE_GAP_S = 2.1               # keyless: 0.5 requests/s
 JUP_QUOTE_TTL_S = 1800
@@ -63,6 +78,7 @@ FLAG_HELP = {
     "UNKNOWN PARTNER": "The other side is not SOL, USDC or USDT and is not on CoinGecko's coin list.",
     "NO TRADING": "The pool had no 24h volume.",
     "VOLUME FAR ABOVE POOL": "24h volume is more than %d times the pool's total value. That pattern can come from wash trading or from very fast turnover, so treat the volume figure as unreliable." % WASH_VOLUME_RATIO,
+    "HIGH TURNOVER": "24h volume is more than %d times the pool's total value. High turnover, typical of market-maker venues: one market maker re-quotes the same inventory all day. It is not by itself a sign of wash trading, and the volume figure still says little about depth." % WASH_VOLUME_RATIO,
     "OTHER QUOTE": "The other coin in the pool is not USDC, USDT or SOL, so a sale returns that coin and needs a second swap. Shown for reference; not counted for the best pair.",
     "OUT OF LINE": "Its price differs from the liquidity-weighted median price of this token's pools by more than %g%%." % OUT_OF_LINE_PCT,
     "FAR OFF PRICE": "Its price is more than %g%% from the median, so it is left out of the best-pair choice." % FAR_OFF_PCT,
@@ -89,13 +105,37 @@ def slippage(trade_usd, side_usd, fee_pct=0.0):
     return 100.0 * (1.0 - t_eff * side_usd / (side_usd + t_eff) / trade_usd)
 
 
+def fee_known(p):
+    """True when the pool's fee was read (from its DEX's API or its name) rather than assumed."""
+    return str((p or {}).get("fee_src") or "").startswith("from ")
+
+
 def fee_note(p):
-    """The words after an estimated loss: "(fee included)" when the pool's fee was read from its name, "(incl. an assumed 0.25% fee)" when the
-    default was assumed. Twin of pairmath.js pmFeeNote."""
-    if str((p or {}).get("fee_src") or "").startswith("from the pool"):
-        return "(fee included)"
+    """The words after an estimated loss: "(fee included)" when the pool's fee was read, "(fee included: base fee, can be higher)" when it was read but
+    the pool's fee moves with the market (Orca adaptive, Raydium dynamic, Meteora DLMM), "(incl. an assumed 0.25% fee)" when the default was assumed.
+    Twin of pairmath.js pmFeeNote."""
+    if fee_known(p):
+        return "(fee included: base fee, can be higher)" if (p or {}).get("fee_kind") == "adaptive" else "(fee included)"
     f = (p or {}).get("fee_pct")
     return "(incl. an assumed %g%% fee)" % (f if isinstance(f, (int, float)) else DEFAULT_FEE_PCT)
+
+
+def dex_key(dex):
+    return re.sub(r"[^a-z0-9]", "", str(dex or "").lower())
+
+
+def is_prop_amm(dex):
+    """True for a venue where one market maker quotes its own inventory (HumidiFi, SolFi, ZeroFi, Tessera V, GoonFi, ...)."""
+    return dex_key(dex) in PROP_AMM_KEYS
+
+
+def routed_gap(single_pct, routed_pct):
+    """True when the best single pool's loss is well above Jupiter's routed loss (so a single-pool figure overstates what a trader pays through an
+    aggregator). Both are percents; a negative routed loss counts as zero. Twin of pairmath.js pmRouted."""
+    if single_pct is None or routed_pct is None:
+        return False
+    r = max(0.0, routed_pct)
+    return single_pct - r >= ROUTED_GAP_PCT and single_pct >= ROUTED_RATIO * max(r, 0.01)
 
 
 def pool_slip(p, size):
@@ -196,6 +236,7 @@ def pool_record(pool, token, now, lookalikes=(), listed=None):
            "price": price, "created": v["created"], "age_days": age_days(v["created"], now),
            "own": v["own"] if v["has_composition"] else None, "flags": []}
     rec["fee_pct"], rec["fee_src"] = fee_of(a.get("name"))
+    rec["fee_kind"], rec["fee_at"] = None, None
     rec["vol_ratio"] = (vol / v["tvl"]) if v["tvl"] > 0 else None
     rec["concentrated"] = any(h in (rec["dex"] or "").lower() for h in pvp.CONCENTRATED_HINTS)
     rec["side"], rec["side_src"] = side_of(rec)
@@ -221,7 +262,7 @@ def set_flags(p, view, lookalikes, listed):
     if p["group"] == "Other":
         f.append("OTHER QUOTE")
     if p.get("vol_ratio") is not None and p["vol_ratio"] > WASH_VOLUME_RATIO and p["tvl"] >= WASH_MIN_POOL_USD:
-        f.append("VOLUME FAR ABOVE POOL")
+        f.append("HIGH TURNOVER" if is_prop_amm(p.get("dex")) else "VOLUME FAR ABOVE POOL")
     p["flags"] = f
 
 
@@ -306,17 +347,72 @@ def finish_token(meta, pools):
         p["slip"] = {str(s): (pool_slip(p, s) if p["reliable"] else None) for s in SIZES}
     vw = None
     top = max(pools, key=lambda x: x["vol24"], default=None)
-    if top is not None and "VOLUME FAR ABOVE POOL" in top["flags"]:
-        vw = {"address": top["address"], "name": top["name"], "volume": top["vol24"], "pool_value": top["tvl"], "ratio": top["vol_ratio"]}
+    if top is not None and ("VOLUME FAR ABOVE POOL" in top["flags"] or "HIGH TURNOVER" in top["flags"]):
+        vw = {"address": top["address"], "name": top["name"], "dex": top["dex"], "volume": top["vol24"], "pool_value": top["tvl"], "ratio": top["vol_ratio"],
+              "kind": "turnover" if "HIGH TURNOVER" in top["flags"] else "wash"}
     return {"volume_warning": vw, "same_ticker_hidden": meta.get("same_ticker_hidden") or [], "address": meta["address"], "symbol": meta.get("symbol"), "name": meta.get("name"), "price_usd": meta.get("price_usd"),
             "volume_24h_usd": meta.get("volume_24h_usd"), "median_price": med, "pools": pools[:MAX_POOLS_SHOWN], "pools_hidden": hidden,
             "best": best, "group_best_10k": groups,
             "out_of_line": [p["address"] for p in pools if "OUT OF LINE" in p["flags"]], "jupiter": None}
 
 
+def refinish(t):
+    """Recompute a token's best pools, groups and warning after its pools changed (a fee, a composition). Keeps the hidden-pool count."""
+    hidden = t["pools_hidden"]
+    t.update(finish_token({k: t.get(k) for k in ("address", "symbol", "name", "price_usd", "volume_24h_usd", "same_ticker_hidden")}, t["pools"]))
+    t["pools_hidden"] = hidden
+
+
+def has_eligible_pool(t):
+    return any(p["eligible"] for p in t["pools"])
+
+
+# ---------------------------------------------------------------- real pool fees (poolfees.py)
+def prior_fees(prior):
+    """{pool address: fee record} from a previous pairs snapshot (the fees kept on its pools), for reuse; {} when there is none."""
+    out = {}
+    for t in (prior or {}).get("tokens") or []:
+        for p in t.get("pools") or []:
+            if p.get("address") and p.get("fee_at"):
+                out[p["address"]] = {k: p.get(k) for k in ("fee_pct", "fee_src", "fee_kind", "fee_at")}
+    return out
+
+
+def attach_fees(out, prior=None, now=None, fetch=None, sleep=time.sleep, max_calls=poolfees.FEE_MAX_CALLS, log=print):
+    """Read each listed pool's real fee (poolfees.py), put it on the pool and redo every token's choice with it. A source that fails leaves its
+    pools on the fee in their name or the documented assumption. Returns the coverage dict kept in the payload. Never raises."""
+    try:
+        wanted = {p["address"]: p.get("dex") for t in out for p in t["pools"] if p.get("address")}
+        fees, st = poolfees.fetch_fees(wanted, prior_fees(prior), now, fetch, sleep, max_calls, log)
+    except Exception as e:  # noqa: BLE001 - optional piece
+        fees, st = {}, {"calls": 0, "error": type(e).__name__}
+    for t in out:
+        for p in t["pools"]:
+            f = fees.get(p["address"])
+            if f:
+                p["fee_pct"], p["fee_src"], p["fee_kind"], p["fee_at"] = f["fee_pct"], f["fee_src"], f["fee_kind"], f["fee_at"]
+        refinish(t)
+    return fee_coverage(out, st)
+
+
+def fee_coverage(out, st=None):
+    """How many of the listed pool rows have a fee read from their DEX's API, read from their name, or assumed; plus the call counts."""
+    rows = [p for t in out for p in t["pools"]]
+    api = [p for p in rows if str(p.get("fee_src") or "") in poolfees.SRC_API.values()]
+    name = [p for p in rows if str(p.get("fee_src") or "").startswith("from the pool")]
+    by = {}
+    for p in api:
+        k = next((n for n, v in poolfees.SRC_API.items() if v == p["fee_src"]), "?")
+        by[k] = by.get(k, 0) + 1
+    st = st or {}
+    return {"rows": len(rows), "from_api": len(api), "from_name": len(name), "assumed": len(rows) - len(api) - len(name),
+            "adaptive": sum(1 for p in rows if p.get("fee_kind") == "adaptive"), "by_source": by, "calls": st.get("calls", 0),
+            "sources": {k: {x: v[x] for x in ("asked", "found", "calls", "cached", "stale", "error")} for k, v in st.items() if isinstance(v, dict)}}
+
+
 # ---------------------------------------------------------------- picking tokens
-def pick_tokens(rows, looks, top=TOP_TOKENS):
-    """The `top` tokens by 24h volume, skipping lookalikes and rows with no usable liquidity, same-asset pools or a bonding curve;
+def pick_tokens(rows, looks, top=TOP_TOKENS, extra=0):
+    """The `top` (plus `extra` backfill candidates) tokens by 24h volume, skipping lookalikes and rows with no usable liquidity, same-asset pools or a bonding curve;
     wrapped SOL is always included. One token per ticker: when several mints share a ticker (STRN, ACR) only one is kept, chosen by the real
     SOL / USDC / USDT mint first, then the most money in its main pool, then volume; the others are listed on the kept token in
     `same_ticker_hidden` so the page can say so and show the mints."""
@@ -335,11 +431,12 @@ def pick_tokens(rows, looks, top=TOP_TOKENS):
         kept.append(g[0])
         hidden[g[0]["address"]] = [{"address": x["address"], "volume_24h_usd": x.get("volume_24h_usd"), "pool_value_usd": x.get("main_pool_tvl_usd")} for x in g[1:]]
     kept.sort(key=lambda r: -(r.get("volume_24h_usd") or 0))
-    out = kept[:top]
+    n = top + max(0, extra)
+    out = kept[:n]
     if not any(r["address"] == mainpool.SOL for r in out):
         sol = [r for r in kept if r["address"] == mainpool.SOL]
         if sol:
-            out = out[:top - 1] + sol
+            out = out[:n - 1] + sol
     return [{"address": r["address"], "symbol": r.get("symbol"), "name": r.get("name"), "price_usd": r.get("price_usd"),
              "volume_24h_usd": r.get("volume_24h_usd"), "same_ticker_hidden": hidden.get(r["address"], [])} for r in out]
 
@@ -389,9 +486,7 @@ def verify_composition(api, token_pools, now, lookalikes, listed, calls_left):
                 p["side"], p["side_src"] = side_of(p)
                 set_flags(p, v, lookalikes, listed)
         for t in token_pools:
-            hidden = t["pools_hidden"]
-            t.update(finish_token({k: t.get(k) for k in ("address", "symbol", "name", "price_usd", "volume_24h_usd", "same_ticker_hidden")}, t["pools"]))
-            t["pools_hidden"] = hidden
+            refinish(t)
     return used
 
 
@@ -474,24 +569,53 @@ def add_jupiter(tokens_out, decimals, cache, fetch=outside.http_get_json, sleep=
 
 
 # ---------------------------------------------------------------- the run
+def skip_reason(t):
+    """Why a token has no eligible pool, in a few words (the flags that kept its pools out, or no usable liquidity)."""
+    pools = t.get("pools") or []
+    if not pools:
+        return "no pool above the dust bar"
+    why = sorted({b.lower() for p in pools for b in p["flags"] if b in BLOCKING})
+    if any(p["side"] is None for p in pools):
+        why.append("no usable liquidity")
+    return ", ".join(why) or "no pool qualifies"
+
+
 def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=True, cache_dir=None, fetch=outside.http_get_json,
-        sleep=time.sleep, now=None, log=print):
-    """-> the payload["pairs"] dict, or None when nothing could be fetched. Never raises."""
+        sleep=time.sleep, now=None, log=print, fees=True, fee_fetch=None, prior=None, backfill=True):
+    """-> the payload["pairs"] dict, or None when nothing could be fetched. Never raises.
+    Tokens come in 24h-volume order; one with no eligible pool is left out (listed under "skipped") and the next token takes its place, while the
+    CoinGecko calls last (the cap minus VERIFY_RESERVE for the pool lists; the rest checks compositions). `prior` is the previous snapshot: the fees
+    it holds are reused while fresh. `fees=False` skips the DEX fee lookups (every fee is then the one in the name or the assumption)."""
     now = time.time() if now is None else now
-    picks = pick_tokens(rows, looks, top)
+    picks = pick_tokens(rows, looks, top, BACKFILL_EXTRA if backfill else 0)
     lookalikes = [x["address"] for x in looks]
-    out, failed, start = [], [], api.calls_this_run
-    for m in picks:
-        try:
-            out.append(analyse_token(m, fetch_pools(api, m["address"]), now, lookalikes, listed))
-        except Exception as e:  # noqa: BLE001 - one token failing (or the cap) must not stop the rest
-            failed.append(m["symbol"])
-            if "call limit" in str(e) or "monthly" in str(e):
-                failed += [x["symbol"] for x in picks[len(out) + len(failed):]]
+    out, failed, skipped, start = [], [], [], api.calls_this_run
+    hits0 = getattr(api, "cache_hits", 0)
+    real_cap = api.max_calls
+    api.max_calls = max(api.calls_this_run, real_cap - VERIFY_RESERVE)      # the pool lists may not eat the calls the composition check needs
+    try:
+        for i, m in enumerate(picks):
+            if len(out) >= top:
                 break
+            try:
+                t = analyse_token(m, fetch_pools(api, m["address"]), now, lookalikes, listed)
+            except Exception as e:  # noqa: BLE001 - one token failing (or the cap) must not stop the rest
+                failed.append(m["symbol"])
+                if "call limit" in str(e) or "monthly" in str(e):
+                    failed += [x["symbol"] for x in picks[i + 1:]]
+                    break
+                continue
+            if backfill and not has_eligible_pool(t) and m["address"] != mainpool.SOL:
+                skipped.append({"address": m["address"], "symbol": m.get("symbol"), "volume_24h_usd": m.get("volume_24h_usd"), "reason": skip_reason(t)})
+                continue
+            out.append(t)
+    finally:
+        api.max_calls = real_cap
+    lists = len(out) + len(skipped)
     if not out:
         log("Best pair: no pool lists could be fetched; the tab is left out of this run.")
         return None
+    fee_cov = attach_fees(out, prior, now, fee_fetch, sleep, log=log) if fees else None
     used = verify_composition(api, out, now, lookalikes, listed, max(0, api.max_calls - api.calls_this_run))
     dec = {}
     for m in picks:
@@ -507,8 +631,12 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
         except Exception as e:  # noqa: BLE001
             jst = {"ok": False, "quotes": 0, "calls": 0, "error": type(e).__name__}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M")
-    log("Best pair: %d tokens, %d CoinGecko calls (%d pool lists + %d verification), Jupiter quotes: %d%s" % (
-        len(out), api.calls_this_run - start, len(out), used, jst["quotes"], "; not fetched: " + ", ".join(failed) if failed else ""))
+    cached = getattr(api, "cache_hits", 0) - hits0
+    log("Best pair: %d tokens (%d left out for lack of an eligible pool), %d CoinGecko calls made (%d pool lists + %d composition checks asked for; %d answered from the cache), pool fee calls: %d, Jupiter quotes: %d%s" % (
+        len(out), len(skipped), api.calls_this_run - start, lists, used, cached, (fee_cov or {}).get("calls", 0), jst["quotes"], "; not fetched: " + ", ".join(failed) if failed else ""))
     return {"generated": stamp, "sizes": list(SIZES), "default_size": DEFAULT_SIZE, "jupiter_ref_usd": JUP_REF_USD, "out_of_line_pct": OUT_OF_LINE_PCT, "far_off_pct": FAR_OFF_PCT,
-            "flag_help": FLAG_HELP, "stale_hours": PAIRS_STALE_HOURS, "hide_days": PAIRS_HIDE_DAYS, "default_fee_pct": DEFAULT_FEE_PCT, "wash_ratio": WASH_VOLUME_RATIO, "bands": [[b[0] if b[0] != float("inf") else None, b[1], b[2]] for b in BANDS], "tokens": out, "not_fetched": failed,
-            "calls": {"coingecko": api.calls_this_run - start, "pool_lists": len(out), "verification": used}, "jupiter": jst}
+            "flag_help": FLAG_HELP, "stale_hours": PAIRS_STALE_HOURS, "hide_days": PAIRS_HIDE_DAYS, "default_fee_pct": DEFAULT_FEE_PCT, "wash_ratio": WASH_VOLUME_RATIO,
+            "routed_gap_pct": ROUTED_GAP_PCT, "routed_ratio": ROUTED_RATIO,
+            "bands": [[b[0] if b[0] != float("inf") else None, b[1], b[2]] for b in BANDS], "tokens": out, "skipped": skipped, "not_fetched": failed, "fees": fee_cov,
+            "calls": {"coingecko": api.calls_this_run - start, "pool_lists": lists, "verification": used, "from_cache": cached, "pool_fees": (fee_cov or {}).get("calls", 0), "jupiter": jst.get("calls", 0)},
+            "jupiter": jst}

@@ -27,11 +27,19 @@ function pmFresh(generated, nowMs, staleH, hideD) {
   var h = (nowMs - t) / 3600000;
   return h > hideD * 24 ? 'hidden' : h > staleH ? 'stale' : 'fresh';
 }
-/* The words after an estimated loss: "(fee included)" when the pool's fee was read from its name, "(incl. an assumed 0.25% fee)" when the
+/* The words after an estimated loss: "(fee included)" when the pool's fee was read (from its DEX's API or its name), "(fee included: base fee, can be
+   higher)" when it was read but moves with the market (Orca adaptive, Raydium dynamic, Meteora DLMM), "(incl. an assumed 0.25% fee)" when the
    default was assumed. Python twin: pairs.fee_note. */
 function pmFeeNote(p) {
   var src = String((p && p.fee_src) || '');
-  if (src.indexOf("from the pool") === 0) return '(fee included)';
+  if (src.indexOf("from ") === 0) return p.fee_kind === 'adaptive' ? '(fee included: base fee, can be higher)' : '(fee included)';
   var f = p && typeof p.fee_pct === 'number' ? p.fee_pct : 0.25;
   return '(incl. an assumed ' + f + '% fee)';
+}
+/* True when the best single pool's loss is well above Jupiter's routed loss (gap points and ratio times): a single pool then overstates what a trade
+   through an aggregator pays. A negative routed loss counts as zero. Python twin: pairs.routed_gap. */
+function pmRouted(single, routed, gapPct, ratio) {
+  if (typeof single !== 'number' || typeof routed !== 'number' || single !== single || routed !== routed) return false;
+  var r = Math.max(0, routed), g = typeof gapPct === 'number' ? gapPct : 1, k = typeof ratio === 'number' ? ratio : 2;
+  return single - r >= g && single >= k * Math.max(r, 0.01);
 }

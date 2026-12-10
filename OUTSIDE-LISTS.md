@@ -23,6 +23,24 @@ Everything below was read or called on 9 Dec 2026. "Terms" are the written terms
 - The keyless quote is named "Jupiter's Metis Swap API" on the page (the box is titled "Jupiter check · Metis Swap API (Powered by Jupiter)"), as clause 2.3 asks. The footer says the project is not affiliated with or endorsed by Jupiter.
 - Sultan should still read the licence once before go-live.
 
+## Pool-fee APIs for the Best pair tab (added 10 Dec 2026)
+
+The Best pair loss estimate includes each pool's fee. CoinGecko's pool data has no fee field, so the fee is read from the pool's own DEX, keyless, read-only (`poolfees.py`). Order: the DEX's API, then a tier in the pool name, then an assumed 0.25%. Each call is capped (12 per run), spaced 0.5 s, times out at 15 s and falls back cleanly; a fee read is kept in the pairs snapshot (`fee_at`) and reused for 7 days, a stale one up to 30 days when the API fails.
+
+| API | Endpoint (batched) | Field used | Limits and terms I could find (read 10 Dec 2026) |
+|---|---|---|---|
+| Orca | `api.orca.so/v2/solana/pools?addresses=a,b,...` (30 per call) | `feeRate` (hundredths of a basis point); `adaptiveFeeEnabled` marks adaptive pools | Docs call it public with no auth and say an excess gets HTTP 429; no number published. Terms of Use (orca.so/terms-of-use): no clause about API use, automation or data reuse. The OpenAPI file's licence name is empty. No attribution asked. |
+| Raydium v3 | `api-v3.raydium.io/pools/info/ids?ids=a,b,...` (50 per call) | `feeRate` (a fraction; for CPMM pools it already includes the creator fee); `hasDynamicFee` marks dynamic pools | Anonymous; Cloudflare applies progressive per-IP limits (HTTP 429 with Retry-After), no number published; bulk `ids` calls are what the docs recommend. The licence page says the REST APIs run under implicit terms: reasonable use, no abuse, no warranty, a public good, and heavy commercial use should be coordinated with the team. The docs text is CC-BY-4.0 and the SDK GPL-3.0 (neither is used or copied). |
+| Meteora DLMM | `dlmm.datapi.meteora.ag/pools?filter_by=pool_address=a || pool_address=b` (20 per call) | `pool_config.base_fee_pct`; `dynamic_fee_pct` is the volatility part, so **every** DLMM fee is shown as a base fee | The docs state 30 requests per second for the DLMM data API. The Terms of Service (docs.meteora.ag/resources/legal/terms-of-service) forbid automated access to "the App" and say nothing specific about the published Data API; no data licence or attribution clause found. Meteora pools that are not DLMM (Dynamic AMM, DAMM v2) are not served by this API and fall back. |
+
+About 6 requests a day in total, one run, no key. None of the three asks for attribution; the page names each source on the pool line ("from Orca's public API"). Sultan should still read the Meteora and Raydium terms once before go-live, since neither grants an explicit data licence.
+
+**Coverage (10 Dec live run, 20 tokens, 202 pool rows):** 150 rows (74%) have a fee read from a DEX: Orca 55 of 55, Raydium 47 of 47 (CLMM and standard), Meteora 48 of 49 (the one left, USDC / USDT, is not a DLMM pool: the API answers "Pool not found"). The other 52 rows are on venues with no public fee API used here (PumpSwap 17, ZeroFi 9, Byreal 9, pump.fun 4, HumidiFi 3, PancakeSwap v3 Solana 3, Jupiter Lend 2, Meteora DLMM Pro 2, Hadron 1, Manifest 1, one non-DLMM Meteora pool 1) and show "(incl. an assumed 0.25% fee)". 78 rows carry "base fee, can be higher".
+
+## Market-maker venues (soft wording instead of the wash warning)
+
+A small pool turned over hundreds of times a day is how a proprietary AMM works, so these venues get the soft flag "HIGH TURNOVER, typical of market-maker venues" in place of the wash-trading warning. The list (matched on the dex id) is in METHODOLOGY.md under "High turnover on a market-maker venue", with its sources (DefiLlama's Prop AMM category, Helius and DL News). It changes no eligibility and no choice of pool.
+
 ## Rejected, and why
 
 | Source | Why not |
