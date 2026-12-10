@@ -199,7 +199,7 @@ TEMPLATE = r"""<!doctype html>
 <meta name="twitter:image:alt" content="Paper vs Pocket: a Solana token’s headline valuation compared with the money in its pools">
 <link rel="icon" type="image/png" href="icon.png">
 <style>
-:root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--brand:#0b1f3a;--brand2:#12355f;--acc:#16a34a;--warn:#b45309;--bad:#b91c1c;--badbg:#fef2f2;--warnbg:#fff7ed;--okbg:#ecfdf5;--link:#1d4ed8;--r:16px}
+:root{--ink:#0f172a;--mut:#556275;--line:#e2e8f0;--bg:#f1f5f9;--card:#fff;--brand:#0b1f3a;--brand2:#12355f;--acc:#16a34a;--warn:#b45309;--bad:#b91c1c;--badbg:#fef2f2;--warnbg:#fff7ed;--okbg:#ecfdf5;--link:#1d4ed8;--r:16px}
 *{box-sizing:border-box}
 body{font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;margin:0;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
@@ -359,7 +359,7 @@ details.discmore div{margin-top:4px}
 .tm-red .tmband,.tm-red .tmscore b{color:var(--bad)}.tm-amber .tmband,.tm-amber .tmscore b{color:var(--warn)}.tm-green .tmband,.tm-green .tmscore b{color:#15803d}.tm-grey .tmband{color:#475569}
 .tmbar{position:relative;height:10px;border-radius:999px;background:#e2e8f0;margin:8px 0 4px;overflow:hidden}
 .tmbar i{display:block;height:100%;border-radius:999px;min-width:3px}
-.tm-red .tmbar i{background:repeating-linear-gradient(135deg,#dc2626 0 6px,#ef4444 6px 12px)}.tm-amber .tmbar i{background:#d97706}.tm-green .tmbar i{background:#16a34a}
+.tm-red .tmbar i{background:repeating-linear-gradient(135deg,#dc2626 0 6px,#ef4444 6px 12px)}.tm-amber .tmbar i{background:#b45309}.tm-green .tmbar i{background:#15803d}
 .tmbar b{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.9}
 .tmscale{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin:0 0 6px}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
@@ -378,11 +378,11 @@ table.tmtbl small{display:block;color:var(--mut);font-size:12px}
 .tmini.red{color:var(--bad);background:var(--badbg);border-color:#fca5a5}.tmini.amber{color:#9a3412;background:var(--warnbg);border-color:#fdba74}.tmini.green{color:#166534;background:var(--okbg);border-color:#86efac}.tmini.grey{color:#475569;background:#f1f5f9;border-color:#cbd5e1}
 @media (max-width:700px){.tchip{padding:6px 11px;font-size:13px}.tmscore b{font-size:26px}.tm{padding:10px}.rt td .tchips{margin:2px 0}}
 .mdet{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:8px 0;background:#f8fafc}.mdet>summary{cursor:pointer;font-weight:600;color:var(--link)}
-.tmini.ns{background:transparent;border-style:dashed;color:#64748b;font-weight:600}
+.tmini.ns{background:transparent;border-style:dashed;color:#556275;font-weight:600}
 .tmini.unck{background:#e2e8f0;border-style:solid;color:#334155;font-weight:600}
 .tmleg{font-size:12.5px;color:#475569;margin:8px 0 0}.tmleg .tmini{font-size:11.5px;padding:1px 6px}
 .tmmore{font-size:12.5px;color:#475569;margin:2px 0 0}
-table.tmtbl tr.tmgrey td{color:#64748b;font-weight:400}
+table.tmtbl tr.tmgrey td{color:#556275;font-weight:400}
 .gapline{margin:8px 0;font-size:15px}
 details.cdet{border:0;background:none;padding:0;margin:8px 0 0}details.cdet>summary{font-size:13.5px;color:var(--link);font-weight:600;cursor:pointer}
 details.rowflags{margin:4px 0 0;padding:0;border:0;background:none}details.rowflags>summary{font-size:12px;color:var(--link);cursor:pointer;font-weight:600}
@@ -417,7 +417,7 @@ nav.jump a.rf{border-style:dashed}
 .tabs button{font:inherit;font-size:14px;font-weight:700;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;padding:7px 16px;border-radius:999px;cursor:pointer}
 .tabs button[aria-selected=true]{background:#fff;color:var(--brand);border-color:#fff}
 .tabs button:focus{outline:2px solid #fff;outline-offset:2px}
-.tabs .newb{font-size:10.5px;letter-spacing:.5px;background:#16a34a;color:#fff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+.tabs .newb{font-size:10.5px;letter-spacing:.5px;background:#15803d;color:#fff;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px}
 /* best pair + slippage meter */
 .sizebar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:10px 0;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;position:sticky;top:0;z-index:5}
 .sizebar b{font-size:15px}.sizebar .sz{font-size:20px;font-weight:800;min-width:92px}
@@ -453,7 +453,7 @@ nav.jump a.rf{border-style:dashed}
 .pmeth{font-size:12.5px;color:#475569}
 @media (max-width:700px){.pool{grid-template-columns:1fr}.pool.best{margin:0 -6px}.sizebar{padding:8px 10px}.sizebar .sz{font-size:18px}.tabs button{padding:8px 14px;min-height:40px}.sizebar button{min-height:36px}}
 /* one colour system: green = lower concern, amber = mixed, orange = high, red = very high, grey = no data */
-:root{--c-low:#15803d;--c-mid:#a16207;--c-high:#c2410c;--c-vhigh:#b91c1c;--c-na:#475569;--c-lowbg:#ecfdf5;--c-midbg:#fefce8;--c-highbg:#fff7ed;--c-vhighbg:#fef2f2;--c-nabg:#f1f5f9}
+:root{--c-low:#15803d;--c-mid:#92400e;--c-high:#c2410c;--c-vhigh:#b91c1c;--c-na:#475569;--c-lowbg:#ecfdf5;--c-midbg:#fefce8;--c-highbg:#fff7ed;--c-vhighbg:#fef2f2;--c-nabg:#f1f5f9}
 .b-low{--bc:var(--c-low)}.b-moderate{--bc:var(--c-mid)}.b-high{--bc:var(--c-high)}.b-very-high{--bc:var(--c-vhigh)}.b-na{--bc:var(--c-na)}
 .hl{font-weight:800;color:var(--bc,inherit)}
 .pill{display:inline-block;font-size:12px;font-weight:700;border:1.5px solid var(--bc);color:var(--bc);border-radius:999px;padding:0 8px;line-height:1.5;white-space:nowrap}
@@ -495,6 +495,32 @@ a{color:var(--link)}
 .sband{background:#1e293b}
 .testb{background:#3b3412;color:#fde68a;border-color:#854d0e}
 }
+
+/* form fields: visible boundary (3:1) in light; dark fields in dark */
+input[type=text],input[type=number],input[type=password],textarea,select{border-color:#7c8a9c}
+/* contrast fixes (audit of 9aa3c8c): wallet tabs sit on the page, not the dark header */
+#wtabs button{background:#eef2f6;color:var(--ink);border-color:#cbd5e1}
+#wtabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+#wtabs button:focus{outline:2px solid var(--link);outline-offset:2px}
+@media (prefers-color-scheme:dark){
+/* contrast fixes: every text >= 4.5:1 and every bar >= 3:1 on the dark surfaces */
+.honest{background:var(--card);color:var(--ink);border-left-color:#94a3b8}
+.rf{background:var(--badbg);border-color:#7f1d1d;color:var(--ink)}
+.rf b{color:#fca5a5}.rf .ok{color:#cbd5e1}
+.tmini.amber,.pf.r{color:#fdba74}
+.tmini.green{color:#86efac}
+details.lkl .lkletters,details.legend dd{color:#cbd5e1}
+.rt td.msum{color:var(--ink)}
+.tmini.ns,table.tmtbl tr.tmgrey td{color:#cbd5e1}
+.tmbar{background:#334155}.tmbar b{background:#0b1220}
+.tm-amber .tmbar i{background:#facc15}.tm-green .tmbar i{background:#4ade80}
+.tm-red .tmbar i{background:repeating-linear-gradient(135deg,#f87171 0 6px,#fca5a5 6px 12px)}
+#wtabs button{background:#1e293b;color:#e2e8f0;border-color:#475569}
+#wtabs button.on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+input[type=text],input[type=number],input[type=password],textarea,select{background:#0b1220;color:#e2e8f0;border-color:#64748b}
+input::placeholder,textarea::placeholder{color:#94a3b8;opacity:1}
+}
+
 </style></head><body>
 <header class="top"><div class="wrapw">
 <h1>Paper vs Pocket</h1>
@@ -506,7 +532,7 @@ a{color:var(--link)}
 <main class="wrapw">
 <details class="disc discmore"><summary><b>Educational, not investment advice.</b> A red flag is a reason to look closer, not proof of wrongdoing. <span class="morelink">More</span></summary><div>__DISCLAIMER__</div></details>
 <div id="modebanner"></div>
-<div class="clegend" id="clegend" aria-label="Colour key"><b>Colour key:</b><span class="pill b-low">&#9679; Green: lower concern</span><span class="pill b-moderate">&#9679; Amber: mixed</span><span class="pill b-high">&#9679; Orange: high</span><span class="pill b-very-high">&#9679; Red: very high</span><span class="pill b-na">&#9679; Grey: no data</span><span>Same colours for scores, loss bands, warnings and flags.</span></div>
+<div class="clegend" id="clegend" aria-label="Colour key"><b>Colour key:</b><span class="pill b-low">&#9679; Green: lower concern</span><span class="pill b-moderate">&#9679; Amber: mixed</span><span class="pill b-high">&#9679; Orange: high</span><span class="pill b-very-high">&#9679; Red: very high</span><span class="pill b-na">&#9679; Grey: no data</span><span>Loss bands, warnings and flags use these colours. Liquidity trust uses its own bands: Lower concern is green and Mixed is amber, but High concern and Very high concern are both red.</span></div>
 <section class="blk" id="case"><h2>Case file: when the paper number is not real money</h2>
 <p class="sub">The biggest gaps between headline valuation and the money in a token's pools, ranked by gaps that held across daily runs (one odd day is not enough).<span class="longsub"> Every number links to GeckoTerminal so you can check it. A gap is a reason to look closer, not proof of wrongdoing.</span></p>
 <div class="cases" id="cases"></div><p class="onote" id="reportnote"><b>Spotted a fake?</b> <a href="__REPORT__" target="_blank" rel="noopener">Report the token</a> · <a href="__DISPUTE__" target="_blank" rel="noopener">Dispute a label</a><br>Tokens, not people. Reviewed by hand; outside-list chips never change a score.</p><p class="note tmcov"></p><div class="legendbox"></div></section>
@@ -631,8 +657,9 @@ function redFlags(m,box){var t=TRUST[m];if(!t)return;var d=el('div',undefined,'r
  if(t.error_holders)ul.appendChild(el('li','Holder list could not be read this run (public RPC limit).','ok'));
  if(t.program)ul.appendChild(el('li','Token program: '+t.program+'.','ok'));
  d.appendChild(ul);box.appendChild(d);}
+function circEnd(r){return (r.circular_reasons||[]).join(' ').indexOf('priced by the token')>=0?', priced by the token\u2019s own price.':'.';}
 function rangeNote(r,box){if(!r)return;if((r.days_seen||0)>=2){var t='Over '+r.days_seen+' daily runs: token in pools ranged '+usd(r.reserve_min)+' to '+usd(r.reserve_max)+(r.gap_days_1000?' (gap above 1,000× on '+r.gap_days_1000+' of '+r.days_seen+' days)':'')+'.';
- box.appendChild(el('div',(r.unstable?'UNSTABLE: ':'')+t,'range'));}if(r.circular_tvl&&(r.circular_reasons||[]).length){var cd=el('div',undefined,'range');cd.appendChild(el('span','\u26a0 Circular TVL','pill b-high'));cd.appendChild(document.createTextNode(' \u00b7 '+r.circular_reasons[0].split(' TVL is')[0].replace('its main pool\'s','Main pool')+'; other side '+r.circular_reasons[0].split('other side ')[1].split(')')[0]+'.'));var ch=el('details',undefined,'how');ch.appendChild(el('summary','How we worked this out'));r.circular_reasons.forEach(function(x){ch.appendChild(el('p',x.charAt(0).toUpperCase()+x.slice(1)+'.'));});cd.appendChild(ch);box.appendChild(cd);}}
+ box.appendChild(el('div',(r.unstable?'UNSTABLE: ':'')+t,'range'));}if(r.circular_tvl&&(r.circular_reasons||[]).length){var cd=el('div',undefined,'range');cd.appendChild(el('span','\u26a0 Circular TVL','pill b-high'));cd.appendChild(document.createTextNode(' \u00b7 '+r.circular_reasons[0].split(' TVL is')[0].replace('its main pool\'s','Main pool')+'; other side '+r.circular_reasons[0].split('other side ')[1].split(')')[0]+circEnd(r)));var ch=el('details',undefined,'how');ch.appendChild(el('summary','How we worked this out'));r.circular_reasons.forEach(function(x){ch.appendChild(el('p',x.charAt(0).toUpperCase()+x.slice(1)+'.'));});cd.appendChild(ch);box.appendChild(cd);}}
 /* header + banner */
 $('updated').textContent=(meta.mode==='live'?'Last updated ':'Snapshot ')+dubai(meta.generated);
 $('snap').textContent=[(sum.tokens||0)+' tokens',DAYS.length?DAYS.length+' daily run'+(DAYS.length>1?'s':'')+' ('+dshort(DAYS[0])+(DAYS.length>1?' – '+dshort(DAYS[DAYS.length-1]):'')+')':'',meta.mode==='test'?'synthetic sample':'',meta.calls_note].filter(Boolean).join(' · ');
@@ -1048,13 +1075,17 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
   if((t.same_ticker_hidden||[]).length){var tk=el('div',undefined,'ticknote');tk.appendChild(el('span','Same ticker, other mints: ','klabel'));tk.appendChild(document.createTextNode(t.same_ticker_hidden.length+(t.same_ticker_hidden.length>1?' others':' other')+' ('+t.same_ticker_hidden.map(function(x){return short(x.address);}).join(', ')+') not shown.'));tk.appendChild(document.createElement('br'));tk.appendChild(document.createTextNode('Shown: the one with the most money in its pool. Check the mint.'));d.appendChild(tk);}
   if(t.volume_warning){var vw=t.volume_warning;var wb=el('div',undefined,'warnbox');var w1=el('div');w1.appendChild(el('span','\u26a0 Volume warning','pill b-high'));w1.appendChild(document.createTextNode(' 24h volume '+money(vw.volume)+' on a '+money(vw.pool_value)+' pool ('));w1.appendChild(el('span',(vw.ratio>=1000?'over 1,000':Math.round(vw.ratio))+'\u00d7','hl b-high'));w1.appendChild(document.createTextNode(')'));wb.appendChild(w1);wb.appendChild(el('div','Possible wash trading. Treat the volume figure as unreliable.'));d.appendChild(wb);}
   var best=pmBest(t.pools,size),gb=groupBest(t.pools,size);var pb=el('div',undefined,'pbest');
-  if(best){var b=pmBand(pmSlip(size,best.side,best.fee_pct));var h1=el('div');h1.appendChild(el('b','If sold into this one pool at '+sizeTxt(size)+': '));h1.appendChild(document.createTextNode('cheapest is '+best.group+' on '+(best.dex||'?')));pb.appendChild(h1);var h2=el('div');h2.appendChild(document.createTextNode('About '));h2.appendChild(el('span',pc(pmSlip(size,best.side,best.fee_pct)),'spct b-'+b.key));h2.appendChild(document.createTextNode(' lost '+pmFeeNote(best)+' '));h2.appendChild(el('span',b.label,'sband'));pb.appendChild(h2);}else pb.appendChild(el('b','No eligible pool at this size'));d.appendChild(pb);
-  var gr=el('div',undefined,'sline');gr.appendChild(document.createTextNode('Cheapest pool by paired coin: '));var keys=Object.keys(gb);if(!keys.length)gr.appendChild(document.createTextNode('none'));keys.forEach(function(g,i){var x=gb[g];if(i)gr.appendChild(document.createTextNode(' \u00b7 '));gr.appendChild(el('span',g+' '+pc(x.pct),x.pool===best?'spct b-'+bandOf(x.pct).key:''));});d.appendChild(gr);
+  if(best){var b=pmBand(pmSlip(size,best.side,best.fee_pct));var h1=el('div');h1.appendChild(el('b','If sold into this one pool at '+sizeTxt(size)+': '));h1.appendChild(document.createTextNode('cheapest is '+best.group+' on '+(best.dex||'?')));pb.appendChild(h1);var h2=el('div');h2.appendChild(document.createTextNode('About '));h2.appendChild(el('span',pc(pmSlip(size,best.side,best.fee_pct)),'spct b-'+b.key));h2.appendChild(document.createTextNode(' lost '+pmFeeNote(best)+' '));h2.appendChild(el('span',b.label,'sband b-'+b.key));pb.appendChild(h2);}else pb.appendChild(el('b','No eligible pool at this size'));d.appendChild(pb);
+  /* comparison line under the headline, one short line: the cheapest pool for each OTHER paired coin, or why no pool qualifies */
+  var gr=el('div',undefined,'sline cmp');
+  if(!best){gr.appendChild(document.createTextNode('No pool qualifies at this size: every pool is flagged or has no usable liquidity.'));d.appendChild(gr);}
+  else{var oth=Object.keys(gb).filter(function(g){return g!==best.group;}).sort(function(a,b){return gb[a].pct-gb[b].pct;});
+   if(oth.length){oth.forEach(function(g,i){if(i)gr.appendChild(document.createTextNode(' \u00b7 '));gr.appendChild(document.createTextNode('Cheapest '+g+' pool: about '));gr.appendChild(el('span',pc(gb[g].pct),'spct b-'+pmBand(gb[g].pct).key));});d.appendChild(gr);}}
   t.pools.forEach(function(p){d.appendChild(poolRow(t,p,size,p===best));});
   if(t.pools_hidden)d.appendChild(el('p','+'+t.pools_hidden+' smaller pools not shown.','note'));
   if(t.pools.length===1)d.appendChild(el('p','Only one pool was found for this token, so there is nothing to compare it with.','note'));
   /* Jupiter: its own box, apart from the pool estimates above. Three short lines: label, the comparison, the route. */
-  var jx=t.jupiter;var jb=el('div',undefined,'jbox');var jt=el('b');jt.appendChild(document.createTextNode('Jupiter check ('));jt.appendChild(link('https://jup.ag','Powered by Jupiter'));jt.appendChild(document.createTextNode(')'));jb.appendChild(jt);
+  var jx=t.jupiter;var jb=el('div',undefined,'jbox');var jt=el('b');jt.appendChild(document.createTextNode('Jupiter check \u00b7 Metis Swap API ('));jt.appendChild(link('https://jup.ag','Powered by Jupiter'));jt.appendChild(document.createTextNode(')'));jb.appendChild(jt);
   var q=jx&&jx[String(size)];
   if(jx&&jx.unusable){var u=el('div',undefined,'j1');u.appendChild(el('span','No usable quote','pill b-na'));u.appendChild(document.createTextNode(' The $'+PAIRS_REF+' test quote from Jupiter\u2019s Metis Swap API returned about $0.'));jb.appendChild(u);}
   else if(q&&!nz(q.vs_small_pct)){var dv=q.vs_small_pct;
