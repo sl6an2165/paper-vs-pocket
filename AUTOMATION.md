@@ -31,11 +31,24 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
   - A live run that dies without a count is counted as having used its full allowance.
   - `pvp.py` holds the run to what is left (`--daily-budget`, `main_call_limit`, `pairs_call_budget`).
   - A run that couldn't finish within what is left stops before its first call.
-- **Worst case: 57 calls a day, 1,767 a month (57 × 31),** against the Demo plan's 10,000.
+- **Worst case of the automation: 57 calls a day, 1,767 a month (57 × 31),** against the Demo plan's 10,000.
   - The backup on a finished day makes 0 calls.
   - A manual run counts toward the same 57.
-- **Key check.** Every run that will call CoinGecko, and every manual run, first tests the key with one `/ping`. That
-  call counts toward the 57.
+- **The 57 counts only this workflow.** It excludes the Cloudflare Worker and anything else that uses the same key.
+  The Worker is limited per visitor (30 requests a minute each), not in total, so it has no cap of its own.
+  - **Combined worst case:** the plan's 10,000 a month is shared. 10,000 − 1,767 = **8,233 a month**, about 265 a day, is
+    what everything else can use before CoinGecko refuses calls.
+  - A full Worker wallet check is up to 10 calls (`MAX_MINTS` 300 ÷ 30 mints a call), so that is about 820 uncached wallet
+    checks a month.
+  - Past that, the daily run would fail red on CoinGecko's own refusal; it never spends more than its 57.
+  - The old bot routine is paused before go-live for the same reason: its calls would be on the same key and not counted.
+- **Key check.** Every run that will call CoinGecko, and every manual run, first checks the secret's format and then
+  tests the key with one `/ping`. The ping counts toward the 57.
+  - A secret with a space or newline (or under 16 characters) stops the run **before any call**. The leak scan never
+    searches for an empty or very short string.
+- **Access checks, no CoinGecko call.** Before the key check, `git push --dry-run` must work and GitHub Pages must be set to
+  serve `main` `/docs` (`GET /repos/{owner}/{repo}/pages`). A run that couldn't publish stops before it spends anything.
+  These also run in ping and dry-run modes.
 - **Nothing broken is published.** Nothing is committed unless all of these pass:
   - `make live` succeeds.
   - Today's snapshot, history CSV and page exist, parse, hold at least 40 tokens, and come from a live run with today's date.
@@ -43,14 +56,17 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
   - Tests and the secrets check pass before and after the run.
   - The key is in no file.
   - Trust checks didn't fall below half of the last published page.
-- **Visible degradation.** These show as job warnings and in the run summary:
+- **Visible degradation.** Every run's summary has a "Warnings in this run" row, even when it says none. These show as job
+  warnings (yellow notes on the run page; GitHub emails only failures) and in that row:
   - a smaller drop in trust checks (3 or more)
   - public Solana RPC rate limits (HTTP 429)
   - CoinGecko rate limits
   - a failed or carried-forward Best pair run
   - unusual day-over-day changes in tokens or liquidity
-- **Secret.** `COINGECKO_DEMO_API_KEY` is a repository secret, given only to the single CoinGecko step. It is never
-  echoed, and nothing uses `set -x`.
+  - a newly pinned lookalike (below)
+- **Secrets.** `COINGECKO_DEMO_API_KEY` and the optional `SOLANA_RPC_URL` (a private RPC; the public one is used when it
+  is not set) are repository secrets, given only to the single CoinGecko step. Neither is echoed, and nothing uses `set -x`.
+  The run summary says "private" or "public" RPC, never the address.
 - **Pages rebuild.** Pushes made with the job's token don't trigger a Pages build ([docs][gh-pages]), so the job asks
   for one (`pages: write`). It then checks that the live page shows today's stamp.
 - **Least privilege.**
@@ -59,6 +75,14 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
   - Actions are pinned to full commit SHAs ([docs][gh-secure]).
   - No `pull_request_target`.
   - Runs never overlap.
+- **Lookalike watchlist.** A lookalike that the detection flags on a published page is pinned to
+  `lookalike_watchlist.json` by the next daily run, with its first and last time flagged, its reason and its frozen
+  figures. The run regenerates the file first thing with `python3 watchlist.py --build`, which reads only the pages
+  published on `origin/main`, and refuses any mint a page did not flag. So there is no manual entry, and the file is never
+  edited by hand. The one-day wait loses nothing: today's lookalike is already in today's table, and its page stays in git
+  history. It is display only (no score or flag). A newly pinned mint shows as a warning and a summary row. If the rebuild
+  fails, the committed file is kept and a warning says so.
+- **Timeout.** The job stops after 40 minutes: room for a slow run plus the Pages check, which waits up to 15.
 - **Commits.** Commits are made as "Sultan" with the GitHub noreply address, and the message links the Actions run.
   Pushes rebase and never force.
 
@@ -68,6 +92,8 @@ Go to Actions, open **Daily snapshot**, and click **Run workflow**.
 - `dry_run` does everything except commit.
 - On a day already on `main`, a manual run only tests the key (1 call). Tick **force** as well to run the whole
   pipeline again (up to 56 more calls, within what is left of today's 57).
+- Never run one between 04:00 and 09:37 Dubai time (the UTC day starts at 04:00): a manual run then is a full run and
+  uses the budget the 09:37 run needs. See SETUP-SECRET.md.
 
 [gh-sched]: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule
 [gh-bill]: https://docs.github.com/en/billing/concepts/product-billing/github-actions

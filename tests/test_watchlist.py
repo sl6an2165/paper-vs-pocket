@@ -5,6 +5,7 @@ import json, os, re, subprocess, sys, tempfile, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+os.environ.setdefault("PVP_WATCHLIST_FILE", os.path.join(ROOT, "fixtures", "lookalike_watchlist_pinned.json"))   # the three pinned mints, whatever a daily run adds
 sys.path.insert(0, ROOT)
 import page, pvp, trustmeter as tm, watchlist  # noqa: E402
 
@@ -71,17 +72,27 @@ class Watchlist(unittest.TestCase):
 
     @unittest.skipUnless(have_published_history(), "no origin/main history")
     def test_the_committed_file_is_what_the_generator_builds(self):
-        built = watchlist.build()
+        """The daily run regenerates the file before each run, so by the next day it is one run behind origin/main. The test therefore builds
+        from the last page the committed file records (not from today's origin/main) and expects exactly the committed entries."""
         with open(WATCH, encoding="utf-8") as f:
             committed = json.load(f)
+        last = committed["published_runs"][-1]["last_commit"]
+        built = watchlist.build(ref=last)
         added = {e["address"]: e.get("added_utc") for e in committed["entries"]}
         for e in built["entries"]:
             e["added_utc"] = added.get(e["address"], e["added_utc"])
-        self.assertEqual(built, committed)                                   # regenerate with: python3 watchlist.py --build
-        self.assertEqual([e["address"][:6] for e in built["entries"]], EXPECTED)
-        self.assertEqual(len(built["published_runs"]), 10)
-        flagged = {a[:6] for r in built["published_runs"] for a in r["lookalikes"]}
-        self.assertEqual(flagged, set(EXPECTED))                             # nothing the detection flagged on a published page is left out
+        self.assertEqual(built["entries"], committed["entries"])              # regenerate with: python3 watchlist.py --build
+        self.assertEqual(built["published_runs"], committed["published_runs"])
+        self.assertGreaterEqual(len(built["published_runs"]), 1)
+        flagged = {a for r in built["published_runs"] for a in r["lookalikes"]}
+        self.assertEqual(flagged, {e["address"] for e in committed["entries"]})   # nothing the detection flagged on a published page is left out
+        self.assertLessEqual(set(EXPECTED), {e["address"][:6] for e in committed["entries"]})   # the three known mints stay (a later daily run may add more)
+
+    def test_the_pinned_copy_used_by_the_other_tests_has_the_three_known_mints(self):
+        with open(os.path.join(ROOT, "fixtures", "lookalike_watchlist_pinned.json"), encoding="utf-8") as f:
+            pinned = json.load(f)["entries"]
+        self.assertEqual([e["address"][:6] for e in pinned], EXPECTED)
+        self.assertLessEqual({e["address"] for e in pinned}, {e["address"] for e in watchlist.load(WATCH)})   # the daily run only adds
 
     def test_it_never_changes_a_score_or_the_lookalike_list(self):
         for src in (PINNED, ZERO):

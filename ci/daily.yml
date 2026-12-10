@@ -6,12 +6,15 @@
 # Order (any failure stops the job, turns it red and emails the workflow's owner; nothing is committed):
 #   1. read how many CoinGecko calls today's earlier runs made (per-day budget of 57; fail safe if unreadable)
 #   2. decide: a scheduled run on a day that is already on main stops here with 0 calls
-#   3. code checks and tests (no network, no key)
-#   4. CoinGecko step (the only step with the key): /ping to test the key, then `make live` within what is left today
-#   5. budget, output and day-over-day checks; tests and secrets check again
-#   6. commit as COMMIT_NAME/COMMIT_EMAIL with this run's URL, rebase, push without force
-#   7. ask GitHub Pages to rebuild and confirm the live page shows today's stamp
-#   always: record this run's CoinGecko calls as an artifact, so later runs today can count them
+#   3. access checks, no CoinGecko call: `git push --dry-run` works, and GitHub Pages serves main /docs
+#   4. rebuild the lookalike watchlist from the published pages; code checks and tests (no network, no key)
+#   5. CoinGecko step (the only step with the secrets): check the secrets' format, /ping to test the key, then `make live`
+#      within what is left today (CoinGecko key; optional SOLANA_RPC_URL for the on-chain checks)
+#   6. budget, output and day-over-day checks; tests and secrets check again
+#   7. commit as COMMIT_NAME/COMMIT_EMAIL with this run's URL, rebase, push without force
+#   8. ask GitHub Pages to rebuild and confirm the live page shows today's stamp
+#   always: list this run's warnings in the step summary; record this run's CoinGecko calls as an artifact, so later runs
+#   today can count them
 name: Daily snapshot
 
 on:
@@ -53,7 +56,7 @@ jobs:
   snapshot:
     name: Daily snapshot and Best pair refresh
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     permissions:
       contents: write # commit and push the daily snapshot to main
       pages: write # request a Pages build: "Commits pushed by a GitHub Actions workflow that uses the GITHUB_TOKEN do not trigger a GitHub Pages build" (GitHub Pages docs)
@@ -106,6 +109,36 @@ jobs:
           echo "Mode: $mode"
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
+      - name: Access checks (no CoinGecko call)
+        if: steps.gate.outputs.mode != 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Fail here, before any CoinGecko call, if the run could not publish its result.
+          python3 ci/daily_guard.py pages-check --repo "$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::${auth#AUTHORIZATION: basic }"
+          if ! git -c "http.https://github.com/.extraheader=$auth" push --dry-run origin HEAD:main; then
+            echo "::error::git push --dry-run to main failed: the token cannot push. Check the repository's Actions permissions and any branch protection on main. No CoinGecko call was made."
+            exit 1
+          fi
+          echo "| Push access | git push --dry-run to main works |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rebuild the lookalike watchlist from the published pages (detection only)
+        if: steps.gate.outputs.mode == 'run'
+        run: |
+          # watchlist.py --build regenerates lookalike_watchlist.json from every page published on origin/main, so the file is never edited by
+          # hand and a lookalike flagged on an earlier published page is pinned before today's page is built. No network, no key.
+          # A failure here only skips the update: the watchlist is display only and must not block the day's data.
+          cp lookalike_watchlist.json "$RUNNER_TEMP/watchlist-before.json"
+          # It also never shrinks the list: a rebuild that would drop a pinned mint is discarded.
+          if python3 watchlist.py --build && python3 ci/daily_guard.py watchlist-news --before "$RUNNER_TEMP/watchlist-before.json" --after lookalike_watchlist.json; then
+            :
+          else
+            git checkout -- lookalike_watchlist.json
+            python3 ci/daily_guard.py warn --msg "The lookalike watchlist was not updated (the rebuild failed or would have dropped a pinned mint); the committed one is used."
+          fi
+
       - name: Code checks and tests (no network, no key)
         if: steps.gate.outputs.mode == 'run'
         env:
@@ -125,8 +158,9 @@ jobs:
         id: cg
         if: steps.gate.outputs.mode != 'skip'
         env:
-          # The only step that gets the key. GitHub masks secrets in logs; pvp.py redacts it from errors; no `set -x`.
+          # The only step that gets the secrets. GitHub masks secrets in logs; pvp.py redacts the key from errors; no `set -x`.
           COINGECKO_DEMO_API_KEY: ${{ secrets.COINGECKO_DEMO_API_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}   # optional; empty when not set, and then the public RPC is used
           MODE: ${{ steps.gate.outputs.mode }}
           LEFT: ${{ steps.budget.outputs.left }}
         run: |
@@ -146,11 +180,8 @@ jobs:
           echo "allowed=$live_left" >> "$GITHUB_OUTPUT"
           make live PVP_FLAGS="--max-calls ${MAIN_MAX_CALLS} --daily-budget ${live_left} --calls-ledger ${RUNNER_TEMP}/pvp-calls.json" \
             2>&1 | tee "$RUNNER_TEMP/live.log"
-          # The exact key must not appear in any file that could be committed (prints nothing either way).
-          if grep -rqF --exclude-dir=.git --exclude-dir=cache_data -- "${COINGECKO_DEMO_API_KEY}" .; then
-            echo "::error::The CoinGecko key was found in the working tree. Nothing is committed."
-            exit 1
-          fi
+          # Neither secret may appear in any file of the working tree or in the log (prints no secret; refuses an empty or short one).
+          python3 ci/daily_guard.py scan-secrets --root . --also "$RUNNER_TEMP/live.log"
 
       - name: Check the budget, today's outputs and the day-over-day change
         if: steps.gate.outputs.mode == 'run'
@@ -158,6 +189,7 @@ jobs:
           TODAY: ${{ steps.day.outputs.today }}
           USED: ${{ steps.budget.outputs.used }}
           ALLOWED: ${{ steps.cg.outputs.allowed }}
+          RPC_MODE: ${{ steps.cg.outputs.rpc }}
         run: |
           python3 ci/daily_guard.py calls --pvp-ledger "$RUNNER_TEMP/pvp-calls.json" --used "$USED" --ping 1 \
             --allowed "$ALLOWED" --budget "$DAILY_BUDGET"
@@ -181,7 +213,7 @@ jobs:
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           git config user.name "$COMMIT_NAME"
           git config user.email "$COMMIT_EMAIL"
-          git add -A -- README.md docs history snapshots wallets
+          git add -A -- README.md docs history snapshots wallets lookalike_watchlist.json
           if git diff --cached --quiet; then
             echo "::error::The live run produced no changes, which never happens on a good day (each day adds a dated snapshot)."
             exit 1
@@ -218,7 +250,7 @@ jobs:
           if ! curl -fsS -o /dev/null -X POST \
             -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds"; then
-            echo "::warning::The Pages build request was refused; checking whether the push started a build anyway."
+            python3 ci/daily_guard.py warn --msg "The Pages build request was refused; checking whether the push started a build anyway."
           fi
           for _ in $(seq 1 30); do
             # Download first, then search: `curl | grep -q` can fail under pipefail when grep exits early.
@@ -254,6 +286,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/cg-calls"
           printf '{"date":"%s","calls":"%s","run":"%s","attempt":"%s"}\n' "$day" "$total" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
             > "$RUNNER_TEMP/cg-calls/calls.json"
+
+      - name: List this run's warnings in the summary
+        if: always()
+        run: |
+          # Every run, clean or not, gets a "Warnings" row, so a quiet run is visibly quiet.
+          if [[ -f ci/daily_guard.py ]]; then python3 ci/daily_guard.py warnings-summary; else echo "| Warnings in this run | unknown (code not checked out) |" >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Upload the call count
         if: always() && steps.ledger.outputs.name != ''

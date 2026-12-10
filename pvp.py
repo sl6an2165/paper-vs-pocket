@@ -78,6 +78,11 @@ ATTRIBUTION_URL = "https://www.coingecko.com/en/api"
 
 
 
+def default_rpc():
+    """The Solana RPC to use: the optional SOLANA_RPC_URL secret of the daily workflow (never printed), else the public mainnet RPC."""
+    return (os.environ.get("SOLANA_RPC_URL") or "").strip() or wallet.DEFAULT_RPC
+
+
 def main_call_limit(requested, daily_budget=DAILY_COINGECKO_BUDGET):
     """-> the CoinGecko call limit for the main live run: --max-calls, but never above the combined daily budget, so a larger
     --max-calls (e.g. 80) cannot take the day over DAILY_COINGECKO_BUDGET. The Best pair run then gets what is left (pairs_call_budget)."""
@@ -1460,7 +1465,7 @@ def _main(argv, state):
     ap.add_argument("--wallet", action="append", default=[], metavar="ADDRESS[=LABEL]",
                     help="also check this Solana wallet (read-only); repeatable")
     ap.add_argument("--wallet-max-mints", type=int, default=1500, help="max tokens to price per wallet (30 per call)")
-    ap.add_argument("--rpc", default=wallet.DEFAULT_RPC, help="Solana JSON-RPC URL (default public mainnet)")
+    ap.add_argument("--rpc", default=default_rpc(), help="Solana JSON-RPC URL (default: the SOLANA_RPC_URL environment variable if set, else the public mainnet RPC)")
     ap.add_argument("--refresh", action="store_true", help="ignore the cache and fetch fresh data")
     ap.add_argument("--cache-hours", type=float, default=DEFAULT_CACHE_TTL_S / 3600.0, help="cache lifetime in hours")
     ap.add_argument("--max-calls", type=int, default=DEFAULT_MAX_CALLS_PER_RUN, help="max API calls in one run")

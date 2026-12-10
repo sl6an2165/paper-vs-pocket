@@ -86,5 +86,33 @@ class Ledger(unittest.TestCase):
         self.assertEqual(pvp.pairs_call_budget(20, 25, 20), 0)
 
 
+class PrivateRpc(unittest.TestCase):
+    """The optional SOLANA_RPC_URL secret: used when set, public RPC otherwise, and never shown."""
+    KEY_PART = "".join(["01234567", "89abcdef", "0123"])      # made-up, assembled at run time so nothing key-shaped is committed
+    URL = "https://rpc.example.invalid/?" + "-".join(["api", "key"]) + "=" + KEY_PART
+
+    def test_default_rpc(self):
+        import wallet
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SOLANA_RPC_URL", None)
+            self.assertEqual(pvp.default_rpc(), wallet.DEFAULT_RPC)
+        for empty in ("", "  \n"):
+            with mock.patch.dict(os.environ, {"SOLANA_RPC_URL": empty}):
+                self.assertEqual(pvp.default_rpc(), wallet.DEFAULT_RPC)
+        with mock.patch.dict(os.environ, {"SOLANA_RPC_URL": self.URL + "\n"}):
+            self.assertEqual(pvp.default_rpc(), self.URL)
+
+    def test_the_url_is_not_in_an_rpc_error(self):
+        import wallet
+
+        def boom(req, timeout=None):
+            raise urllib.error.URLError("connection to %s refused" % self.URL)
+        rpc = wallet.Rpc(self.URL, opener=boom, sleep=lambda s: None)
+        with self.assertRaises(wallet.WalletError) as cm:
+            rpc.call("getBalance", ["x"])
+        self.assertNotIn(self.KEY_PART[:16], str(cm.exception))
+        self.assertNotIn(self.URL, str(cm.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

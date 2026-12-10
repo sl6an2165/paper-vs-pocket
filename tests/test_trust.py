@@ -2,6 +2,7 @@
 import base64, json, os, struct, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+os.environ.setdefault("PVP_WATCHLIST_FILE", os.path.join(ROOT, "fixtures", "lookalike_watchlist_pinned.json"))   # the two pinned mints, whatever a daily run adds
 sys.path.insert(0, ROOT)
 import page, pvp, trust, wallet  # noqa: E402
 

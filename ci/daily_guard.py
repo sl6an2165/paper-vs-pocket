@@ -8,7 +8,7 @@ Per-day CoinGecko budget (57 calls across ALL of a day's runs):
   ledger-init   write this run's ledger (0 calls) before any CoinGecko step
   budget-read   today's calls so far, from the call-count artifacts of today's runs (GitHub Actions API); fail safe:
                 if any count cannot be read, exit 1 and the run makes no CoinGecko call
-  ping          test the key with one /ping call, recorded in the ledger BEFORE it is sent
+  ping          check the secrets' format (no call), then test the key with one /ping call, recorded in the ledger BEFORE it is sent
   live-start    record the calls the live run is allowed before it starts (counted in full if the run dies without a count)
   ledger-final  this run's total: ping + the live run's own count (pvp.py --calls-ledger), or its full allowance if unknown
 Checks:
@@ -17,6 +17,9 @@ Checks:
   validate      today's outputs are complete and from a live run (never commit a partial snapshot)
   sanity        day-over-day comparison with the last published page: trust-check count, rows, overlap, reserves, RPC errors
   paths         only daily-output files changed
+  scan-secrets  neither secret (CoinGecko key, optional RPC URL) appears in any file of the working tree
+  pages-check   GitHub Pages is set to serve main /docs (GET /pages; no CoinGecko call)
+  warn, warnings-summary   job annotations are also collected, and listed in the step summary on every run
   workflow-match  the running .github/workflows/daily.yml is the reviewed ci/daily.yml
   stamp         the page's "generated" stamp (to confirm the live site updated)
 """
@@ -32,14 +35,17 @@ import statistics
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
 HERE = os.environ.get("PVP_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # PVP_ROOT: tests only
-ALLOWED_PREFIXES = ("README.md", "docs/", "history/", "snapshots/", "wallets/")
+ALLOWED_PREFIXES = ("README.md", "docs/", "history/", "snapshots/", "wallets/", "lookalike_watchlist.json")
 ARTIFACT_RE = re.compile(r"^cg-calls-(\d{4}-\d{2}-\d{2})-a(\d+)-n(\d+|unknown)$")
 PING_URL = "https://api.coingecko.com/api/v3/ping"
 KEY_ENV, KEY_HEADER = "COINGECKO_DEMO_API_KEY", "x-cg-demo-api-key"
+RPC_ENV = "SOLANA_RPC_URL"     # optional secret: a private Solana RPC; the public one is used when it is not set
+MIN_SECRET_LEN = 16            # a CoinGecko key is about 27 characters; never scan for, or send, anything shorter
 
 # Day-over-day thresholds (see AUTOMATION.md). Trust checks: up to 15 tokens a day, 11 to 15 seen on 7-10 Dec 2026, largest
 # normal day-to-day change -4. A drop of 3 or more is a warning; losing half or more fails the run, because the trust meter
@@ -65,10 +71,20 @@ def fail(msg):
     sys.exit(1)
 
 
+def warnings_file():
+    t = os.environ.get("RUNNER_TEMP")
+    return os.path.join(t, "guard-warnings.txt") if t and is_ci() else None
+
+
 def warn(msg, warnings=None):
+    """A job annotation, also collected so the run's step summary can list every warning (cmd_warnings_summary)."""
     print("::warning::" + msg if is_ci() else "WARN: " + msg)
     if warnings is not None:
         warnings.append(msg)
+    path = warnings_file()
+    if path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(msg.replace("\n", " ") + "\n")
 
 
 def ok(msg):
@@ -173,12 +189,42 @@ def cmd_ledger_init(a):
     ok("ledger started for %s (0 calls)." % a.date)
 
 
-def cmd_ping(a):
-    key = os.environ.get(KEY_ENV, "").strip()
-    if not key:
+def secret_problem(name, raw):
+    """-> a message when the pasted secret cannot be right (so nothing is sent or scanned for it), else None. Never shows the value."""
+    if raw != raw.strip() or re.search(r"\s", raw):
+        return ("The %s secret has a space or a newline in it (usually at the start or the end, from pasting). Re-save the "
+                "secret without spaces or a newline (SETUP-SECRET.md). No CoinGecko call was made." % name)
+    if len(raw) < MIN_SECRET_LEN:
+        return "The %s secret is too short (under %d characters) to be right. Re-save it (SETUP-SECRET.md). No CoinGecko call was made." % (name, MIN_SECRET_LEN)
+    return None
+
+
+def check_secret_formats():
+    """Zero-call format checks of the key and the optional RPC URL. -> 'custom' or 'public' (which RPC the run will use)."""
+    raw = os.environ.get(KEY_ENV, "")
+    if not raw.strip():
         fail("The repository secret %s is not set. See SETUP-SECRET.md." % KEY_ENV)
+    msg = secret_problem(KEY_ENV, raw)
+    if msg:
+        fail(msg)
+    rpc = os.environ.get(RPC_ENV, "")
+    if not rpc:
+        return "public"
+    msg = secret_problem(RPC_ENV, rpc)
+    if msg is None and not rpc.startswith("https://"):
+        msg = "The %s secret must be an https:// address. Re-save it, or delete the secret to use the public Solana RPC (SETUP-SECRET.md)." % RPC_ENV
+    if msg:
+        fail(msg.replace(" No CoinGecko call was made.", " No CoinGecko call was made; delete the secret to use the public RPC."))
+    return "custom"
+
+
+def cmd_ping(a):
+    rpc = check_secret_formats()             # before any call, and before the call is counted
+    key = os.environ[KEY_ENV]
     if a.left < 1:
         fail("No CoinGecko calls left today, so the key cannot be tested without going over the daily budget.")
+    gh_output(rpc=rpc)
+    summary("| Solana RPC | %s |" % ("your private RPC (SOLANA_RPC_URL secret, address not shown)" if rpc == "custom" else "the public RPC (api.mainnet-beta.solana.com; it may rate-limit GitHub runners)"))
     led = read_json(a.ledger)
     led["ping"] = led.get("ping", 0) + 1          # counted before it is sent
     write_json(a.ledger, led)
@@ -367,6 +413,13 @@ def latest_snapshot_before(day):
     return prev[-1] if prev else None
 
 
+def rpc_hint(short=False):
+    if os.environ.get("RPC_MODE") == "custom":
+        return "The private RPC (SOLANA_RPC_URL) is refusing requests or is out of quota." if not short else "The private RPC is in use; check its quota."
+    return ("The public Solana RPC is probably refusing requests from this runner; the optional SOLANA_RPC_URL secret fixes that (SETUP-SECRET.md)."
+            if not short else "Add the optional SOLANA_RPC_URL secret (SETUP-SECRET.md).")
+
+
 def cmd_sanity(a):
     warnings = []
     today = page_payload(os.path.join(HERE, "docs", "index.html"))
@@ -385,14 +438,13 @@ def cmd_sanity(a):
         summary("| Last published page (%s UTC) | %d rows, %d trust checks |" % (stamp, len(prev.get("rows") or []), p_n))
         if p_n and t_n < math.ceil(p_n * TRUST_FAIL_RATIO):
             summary("| Result | **failed: trust checks fell from %d to %d** |" % (p_n, t_n))
-            fail("Trust checks fell from %d (last page) to %d, below half. The public Solana RPC is probably refusing "
-                 "requests from this runner. Nothing is committed; the live page keeps the last good snapshot." % (p_n, t_n))
+            fail("Trust checks fell from %d (last page) to %d, below half. %s Nothing is committed; the live page keeps the last good snapshot." % (p_n, t_n, rpc_hint()))
         if p_n and t_n <= p_n - TRUST_WARN_DROP:
             warn("Trust checks fell from %d to %d (on-chain checks missing for some tokens; their trust meter shows them as unchecked)." % (p_n, t_n), warnings)
         if rows_t <= len(prev.get("rows") or []) - ROWS_WARN_DROP:
             warn("Tokens on the page fell from %d to %d." % (len(prev.get("rows") or []), rows_t), warnings)
     if t_429 >= RPC_429_WARN:
-        warn("%d trust checks hit HTTP 429 from the public Solana RPC (rate-limited from this runner)." % t_429, warnings)
+        warn("%d trust checks hit HTTP 429 from the Solana RPC (rate-limited from this runner). %s" % (t_429, rpc_hint(short=True)), warnings)
     prev_day = latest_snapshot_before(a.date)
     if prev_day:
         A = read_json(os.path.join(HERE, "snapshots", prev_day + ".json"))
@@ -418,6 +470,119 @@ def cmd_sanity(a):
             warn("The Best pair run failed today; the last pairs snapshot was kept.", warnings)
     summary("| Day-over-day warnings | %s |" % ("; ".join(warnings) if warnings else "none"))
     ok("day-over-day checks done, %d warning(s)." % len(warnings))
+
+
+def secret_needles():
+    """-> [(secret name, bytes)] to look for: the key, and the RPC URL with its secret-looking query values and path parts.
+    Fails rather than scan for an empty or very short string, which would match everything."""
+    out = []
+    for name, required in ((KEY_ENV, True), (RPC_ENV, False)):
+        raw = os.environ.get(name, "")
+        v = raw.strip()
+        if not v:
+            if required:
+                fail("%s is empty, so the leak scan was not run (an empty search string would match every file)." % name)
+            continue
+        if len(v) < MIN_SECRET_LEN:
+            fail("%s is under %d characters, so the leak scan was not run (a short search string would match by chance)." % (name, MIN_SECRET_LEN))
+        parts = {v}
+        if name == RPC_ENV:
+            u = urllib.parse.urlsplit(v)
+            parts |= {x for q in urllib.parse.parse_qsl(u.query) for x in (q[1],)}
+            parts |= set(u.path.split("/"))
+        out += [(name, x.encode("utf-8")) for x in parts if len(x) >= MIN_SECRET_LEN]
+    return out
+
+
+def cmd_scan_secrets(a):
+    needles = secret_needles()
+    hits = []
+    for dirpath, dirs, files in os.walk(a.root):
+        dirs[:] = [d for d in dirs if d not in (".git", "cache_data")]
+        for f in files:
+            path = os.path.join(dirpath, f)
+            try:
+                with open(path, "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                continue
+            for name, n in needles:
+                if n in data:
+                    hits.append("%s in %s" % (name, os.path.relpath(path, a.root)))
+    for path in a.also:
+        try:
+            with open(path, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            continue
+        hits += ["%s in %s" % (name, os.path.basename(path)) for name, n in needles if n in data]
+    if hits:
+        fail("A secret was found in the working tree or the log (%s). Nothing is committed." % "; ".join(sorted(set(hits))))
+    ok("neither secret appears in the working tree (%d patterns checked)." % len(needles))
+
+
+def pages_check(repo, token, api, fetch=None):
+    """GET /repos/{repo}/pages -> None when Pages serves main /docs, else a plain message."""
+    url = "%s/repos/%s/pages" % (api, repo)
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "paper-vs-pocket-daily",
+                                               "Authorization": "Bearer " + token})
+    try:
+        if fetch:
+            data = fetch(url, token)
+        else:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        return ("GET /repos/%s/pages answered HTTP %d (%s). The run needs Pages turned on and the token's pages permission; "
+                "check Settings > Pages." % (repo, e.code, "Pages is not enabled" if e.code == 404 else "not allowed" if e.code in (401, 403) else "unexpected"))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return "GET /repos/%s/pages failed (%s)." % (repo, type(e).__name__)
+    src = (data or {}).get("source") or {}
+    if src.get("branch") != "main" or src.get("path") != "/docs":
+        return ("GitHub Pages is not set to serve main /docs (it says branch %s, folder %s). Fix it in Settings > Pages "
+                "before the run, or the daily commit would never go live." % (src.get("branch") or "none", src.get("path") or "none"))
+    return None
+
+
+def cmd_pages_check(a):
+    msg = pages_check(a.repo, os.environ.get("GH_TOKEN", ""), os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    if msg:
+        summary("| Pages check | failed |")
+        fail(msg)
+    summary("| Pages check | serves main /docs |")
+    ok("GitHub Pages serves main /docs.")
+
+
+def cmd_watchlist_news(a):
+    """After watchlist.py --build: say what the rebuild added (display only; the entries come from published pages, never by hand)."""
+    before = {e.get("address") for e in read_json(a.before).get("entries") or []}
+    after = read_json(a.after).get("entries") or []
+    new = [e for e in after if e.get("address") not in before]
+    lost = sorted(before - {e.get("address") for e in after})
+    if lost:      # the generator reads origin/main's first-parent history; if that ever hides a published page, never shrink the watchlist
+        summary("| Lookalike watchlist | rebuild would drop %d entries; kept the committed file |" % len(lost))
+        warn("The watchlist rebuild would have removed %d pinned mint(s) (%s); the committed file is kept." % (len(lost), ", ".join(m[:6] for m in lost)))
+        sys.exit(1)
+    summary("| Lookalike watchlist | %d entries, %d new |" % (len(after), len(new)))
+    for e in new:
+        r = e.get("reason") or {}
+        warn("A lookalike flagged on a published page was pinned to the watchlist: %s (%s reads as %s), first flagged %s UTC. Check it on the page."
+             % (e.get("address"), r.get("symbol", "?"), r.get("looks_like", "?"), e.get("first_flagged_utc", "?")))
+    ok("watchlist rebuilt: %d entries, %d new." % (len(after), len(new)))
+
+
+def cmd_warn(a):
+    warn(a.msg)
+
+
+def cmd_warnings_summary(a):
+    path = warnings_file()
+    lines = []
+    if path and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            lines = [l.strip() for l in f if l.strip()]
+    summary("| Warnings in this run | %s |" % ("%d: %s" % (len(lines), " / ".join(lines)) if lines else "none"))
+    print("%d warning(s) in this run." % len(lines))
 
 
 def cmd_paths(a):
@@ -471,13 +636,18 @@ def main(argv=None):
     p = sub.add_parser("validate"); p.add_argument("--date", required=True); p.add_argument("--min-tokens", type=int, default=40)
     p = sub.add_parser("sanity"); p.add_argument("--date", required=True); p.add_argument("--base", default="HEAD"); p.add_argument("--log", default=None)
     p = sub.add_parser("workflow-match"); p.add_argument("--running", required=True); p.add_argument("--reviewed", required=True)
-    sub.add_parser("paths"); sub.add_parser("stamp")
+    p = sub.add_parser("scan-secrets"); p.add_argument("--root", default="."); p.add_argument("--also", nargs="*", default=[])
+    p = sub.add_parser("pages-check"); p.add_argument("--repo", required=True)
+    p = sub.add_parser("warn"); p.add_argument("--msg", required=True)
+    p = sub.add_parser("watchlist-news"); p.add_argument("--before", required=True); p.add_argument("--after", required=True)
+    sub.add_parser("paths"); sub.add_parser("stamp"); sub.add_parser("warnings-summary")
     a = ap.parse_args(argv)
     if a.cmd == "preflight" and a.allowed is None:
         a.allowed = a.budget
     {"ledger-init": cmd_ledger_init, "budget-read": cmd_budget_read, "ping": cmd_ping, "live-start": cmd_live_start,
      "ledger-final": cmd_ledger_final, "calls": cmd_calls, "preflight": cmd_preflight, "validate": cmd_validate,
-     "sanity": cmd_sanity, "paths": cmd_paths, "stamp": cmd_stamp, "workflow-match": cmd_workflow_match}[a.cmd](a)
+     "sanity": cmd_sanity, "paths": cmd_paths, "stamp": cmd_stamp, "workflow-match": cmd_workflow_match,
+     "scan-secrets": cmd_scan_secrets, "pages-check": cmd_pages_check, "warn": cmd_warn, "watchlist-news": cmd_watchlist_news, "warnings-summary": cmd_warnings_summary}[a.cmd](a)
 
 
 if __name__ == "__main__":

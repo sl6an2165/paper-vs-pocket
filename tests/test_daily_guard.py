@@ -14,11 +14,20 @@ from unittest import mock
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GUARD = os.path.join(HERE, "ci", "daily_guard.py")
 DAY = "2026-12-11"
+FAKE_KEY = "CG-not-a-real-key-0001"      # long enough to pass the format check; not a key
+# Placeholder RPC URL with a made-up key part, assembled at run time so no key-shaped string is committed.
+RPC_KEY_PART = "".join(["01234567", "89abcdef", "0123"])
+FAKE_RPC = "https://rpc.example.invalid/?" + "-".join(["api", "key"]) + "=" + RPC_KEY_PART
 for _v in ("GITHUB_ACTIONS", "GITHUB_OUTPUT", "GITHUB_STEP_SUMMARY", "GITHUB_API_URL"):
     os.environ.pop(_v, None)       # when CI runs these tests, keep them out of the real job's outputs and summary
 spec = importlib.util.spec_from_file_location("daily_guard", GUARD)
 guard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(guard)
+
+
+def slurp(path):
+    with open(path, encoding="utf-8") as f:
+        return f.read()
 
 
 def run(args, root=None, env_extra=None):
@@ -214,7 +223,7 @@ class Ledger(unittest.TestCase):
         guard.write_json(self.led, {"date": DAY, "ping": 0, "live_allowed": 0, "live_started": False})
         err = urllib.error.HTTPError(guard.PING_URL, 401, "Unauthorized", {}, io.BytesIO(b"{}"))
         a = mock.Mock(ledger=self.led, left=57)
-        with mock.patch.dict(os.environ, {guard.KEY_ENV: "not-a-real-key"}), \
+        with mock.patch.dict(os.environ, {guard.KEY_ENV: FAKE_KEY}), \
                 mock.patch.object(guard.urllib.request, "urlopen", side_effect=err), \
                 mock.patch("sys.stdout", new=io.StringIO()) as out, self.assertRaises(SystemExit) as cm:
             guard.cmd_ping(a)
@@ -224,7 +233,7 @@ class Ledger(unittest.TestCase):
 
     def test_ping_refused_with_no_calls_left(self):
         a = mock.Mock(ledger=self.led, left=0)
-        with mock.patch.dict(os.environ, {guard.KEY_ENV: "k"}), mock.patch("sys.stdout", new=io.StringIO()), \
+        with mock.patch.dict(os.environ, {guard.KEY_ENV: FAKE_KEY}), mock.patch("sys.stdout", new=io.StringIO()), \
                 mock.patch.object(guard.urllib.request, "urlopen") as op, self.assertRaises(SystemExit):
             guard.cmd_ping(a)
         op.assert_not_called()
@@ -235,6 +244,198 @@ class Ledger(unittest.TestCase):
                 mock.patch.object(guard.urllib.request, "urlopen") as op, self.assertRaises(SystemExit):
             guard.cmd_ping(a)
         op.assert_not_called()
+
+
+class SecretFormat(unittest.TestCase):
+    """A pasted secret with a space or newline fails BEFORE any call (found on re-audit: it made the leak scan match every file)."""
+
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.led = os.path.join(self.d, "l.json")
+        guard.write_json(self.led, {"date": DAY, "ping": 0, "live_allowed": 0, "live_started": False})
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def ping(self, env, left=57):
+        a = mock.Mock(ledger=self.led, left=left)
+        clean = {guard.KEY_ENV: "", guard.RPC_ENV: ""}
+        with mock.patch.dict(os.environ, dict(clean, **env)), mock.patch("sys.stdout", new=io.StringIO()) as out, \
+                mock.patch.object(guard.urllib.request, "urlopen", side_effect=AssertionError("a call was made")) as op:
+            try:
+                guard.cmd_ping(a)
+                code = 0
+            except SystemExit as e:
+                code = e.code
+            except AssertionError:
+                code = "called"
+        return code, out.getvalue(), op
+
+    def test_newline_or_space_at_either_end_or_inside_fails_before_any_call(self):
+        for bad in ("\n" + FAKE_KEY, FAKE_KEY + "\n", " " + FAKE_KEY, FAKE_KEY + " ", FAKE_KEY + "\r\n", FAKE_KEY[:8] + " " + FAKE_KEY[8:], "\t" + FAKE_KEY):
+            code, out, op = self.ping({guard.KEY_ENV: bad})
+            self.assertEqual(code, 1, repr(bad))
+            self.assertIn("re-save the secret without spaces or a newline", out.lower())
+            op.assert_not_called()
+            self.assertEqual(guard.read_json(self.led)["ping"], 0, "nothing may be counted: no call was made")
+            self.assertNotIn("0001", out)                                 # the value is never shown
+
+    def test_too_short_fails_before_any_call(self):
+        code, out, op = self.ping({guard.KEY_ENV: "CG-short"})
+        self.assertEqual(code, 1)
+        self.assertIn("too short", out)
+        op.assert_not_called()
+        self.assertEqual(guard.read_json(self.led)["ping"], 0)
+
+    def test_a_clean_key_gets_to_the_call(self):
+        code, out, op = self.ping({guard.KEY_ENV: FAKE_KEY})
+        self.assertEqual(code, "called")                                  # reached urlopen, which the test forbids
+        self.assertEqual(guard.read_json(self.led)["ping"], 1)
+
+    def test_optional_rpc_secret(self):
+        self.assertEqual(guard.check_secret_formats.__name__, "check_secret_formats")
+        with mock.patch.dict(os.environ, {guard.KEY_ENV: FAKE_KEY, guard.RPC_ENV: ""}):
+            self.assertEqual(guard.check_secret_formats(), "public")
+        with mock.patch.dict(os.environ, {guard.KEY_ENV: FAKE_KEY, guard.RPC_ENV: FAKE_RPC}):
+            self.assertEqual(guard.check_secret_formats(), "custom")
+        for bad in (FAKE_RPC + "\n", FAKE_RPC.replace("https://", "http://"), "rpc.example.invalid/abcdefghijklmnop", "https://x"):
+            with mock.patch.dict(os.environ, {guard.KEY_ENV: FAKE_KEY, guard.RPC_ENV: bad}), mock.patch("sys.stdout", new=io.StringIO()) as out, \
+                    self.assertRaises(SystemExit):
+                guard.check_secret_formats()
+            self.assertNotIn(RPC_KEY_PART[:16], out.getvalue())          # never printed
+
+    def test_ping_says_which_rpc_in_the_output_not_the_address(self):
+        out_file = os.path.join(self.d, "out")
+        with mock.patch.dict(os.environ, {guard.KEY_ENV: FAKE_KEY, guard.RPC_ENV: FAKE_RPC, "GITHUB_OUTPUT": out_file}), \
+                mock.patch("sys.stdout", new=io.StringIO()) as out, mock.patch.object(guard.urllib.request, "urlopen", side_effect=AssertionError("x")):
+            with self.assertRaises(AssertionError):
+                guard.cmd_ping(mock.Mock(ledger=self.led, left=57))
+        self.assertIn("rpc=custom", slurp(out_file))
+        self.assertNotIn("example.invalid", out.getvalue())
+
+
+class ScanSecrets(Base):
+    def scan(self, env, *extra):
+        e = {guard.KEY_ENV: "", guard.RPC_ENV: ""}
+        e.update(env)
+        return run(["scan-secrets", "--root", self.root] + list(extra), self.root, e)
+
+    def test_clean_tree_passes(self):
+        self.assertEqual(self.scan({guard.KEY_ENV: FAKE_KEY})[0], 0)
+
+    def test_a_leaked_key_is_found_and_not_printed(self):
+        self.w("docs/leak.txt", "x%sx" % FAKE_KEY)
+        rc, out = self.scan({guard.KEY_ENV: FAKE_KEY})
+        self.assertEqual(rc, 1)
+        self.assertIn("leak.txt", out)
+        self.assertNotIn(FAKE_KEY, out)
+
+    def test_a_newline_in_the_value_no_longer_matches_everything(self):
+        # the bug: grep -F with "\nKEY\n" matched every line of every file. The scan now strips, and the ping refuses such a secret first.
+        rc, out = self.scan({guard.KEY_ENV: "\n" + FAKE_KEY + "\n"})
+        self.assertEqual(rc, 0, out)
+        self.w("docs/leak.txt", FAKE_KEY)
+        self.assertEqual(self.scan({guard.KEY_ENV: "\n" + FAKE_KEY + "\n"})[0], 1)
+
+    def test_empty_or_short_secret_is_refused_not_scanned(self):
+        for v in ("", "  \n", "short"):
+            rc, out = self.scan({guard.KEY_ENV: v})
+            self.assertEqual(rc, 1, repr(v))
+            self.assertIn("scan was not run", out)
+        rc, out = self.scan({guard.KEY_ENV: FAKE_KEY, guard.RPC_ENV: "tiny"})
+        self.assertEqual(rc, 1)
+
+    def test_rpc_url_and_its_key_part_are_found(self):
+        self.w("docs/a.txt", "see " + RPC_KEY_PART + " here")
+        rc, out = self.scan({guard.KEY_ENV: FAKE_KEY, guard.RPC_ENV: FAKE_RPC})
+        self.assertEqual(rc, 1)
+        self.assertIn("a.txt", out)
+        self.assertNotIn(RPC_KEY_PART[:16], out)
+
+    def test_the_log_is_scanned_too_and_git_and_cache_are_skipped(self):
+        os.makedirs(self.p(".git"), exist_ok=True)
+        self.w(".git/x", FAKE_KEY)
+        os.makedirs(self.p("cache_data"), exist_ok=True)
+        self.w("cache_data/y", FAKE_KEY)
+        self.assertEqual(self.scan({guard.KEY_ENV: FAKE_KEY})[0], 0)
+        log = os.path.join(self.root, "live.log")
+        with open(log, "w") as f:
+            f.write("oops " + FAKE_KEY)
+        rc, out = self.scan({guard.KEY_ENV: FAKE_KEY}, "--also", log)
+        self.assertEqual(rc, 1)
+        self.assertIn("live.log", out)
+
+
+class PagesCheck(unittest.TestCase):
+    def check(self, data=None, exc=None):
+        def fetch(url, token):
+            if exc:
+                raise exc
+            return data
+        return guard.pages_check("o/r", "tok", "https://api.example.invalid", fetch=fetch)
+
+    def test_main_docs_passes(self):
+        self.assertIsNone(self.check({"source": {"branch": "main", "path": "/docs"}, "build_type": "legacy"}))
+
+    def test_other_source_fails_clearly(self):
+        for src in ({"branch": "gh-pages", "path": "/"}, {"branch": "main", "path": "/"}, {}, None):
+            msg = self.check({"source": src})
+            self.assertIn("not set to serve main /docs", msg)
+
+    def test_not_enabled_or_not_allowed(self):
+        self.assertIn("Pages is not enabled", self.check(exc=urllib.error.HTTPError("u", 404, "nf", {}, io.BytesIO(b""))))
+        self.assertIn("not allowed", self.check(exc=urllib.error.HTTPError("u", 403, "no", {}, io.BytesIO(b""))))
+        self.assertIn("failed", self.check(exc=urllib.error.URLError("down")))
+
+    def test_command_fails_with_the_message_and_no_network(self):
+        rc, out = run(["pages-check", "--repo", "o/r"], env_extra={"GITHUB_API_URL": "https://api.github.invalid", "GH_TOKEN": "t",
+                                                                  "https_proxy": "http://127.0.0.1:9", "HTTPS_PROXY": "http://127.0.0.1:9"})
+        self.assertEqual(rc, 1)
+        self.assertIn("pages", out.lower())
+
+
+class Warnings(unittest.TestCase):
+    def test_warnings_are_collected_and_listed_even_when_there_are_none(self):
+        d = tempfile.mkdtemp()
+        summ = os.path.join(d, "s.md")
+        env = {"GITHUB_ACTIONS": "true", "RUNNER_TEMP": d, "GITHUB_STEP_SUMMARY": summ}
+        self.assertEqual(run(["warnings-summary"], env_extra=env)[0], 0)
+        self.assertIn("| Warnings in this run | none |", slurp(summ))
+        rc, out = run(["warn", "--msg", "RPC is slow"], env_extra=env)
+        self.assertIn("::warning::RPC is slow", out)
+        run(["warnings-summary"], env_extra=env)
+        self.assertIn("| Warnings in this run | 1: RPC is slow |", slurp(summ))
+        shutil.rmtree(d)
+
+
+class WatchlistNews(Base):
+    def entries(self, *addrs):
+        return {"entries": [{"address": a, "reason": {"symbol": "S", "looks_like": "USDT"}, "first_flagged_utc": "2026-12-10 11:42"} for a in addrs]}
+
+    def test_new_entries_are_a_warning_and_a_summary_row(self):
+        self.w("before.json", json.dumps(self.entries("A", "B")))
+        self.w("after.json", json.dumps(self.entries("A", "B", "C")))
+        d = tempfile.mkdtemp()
+        summ = os.path.join(d, "s.md")
+        rc, out = run(["watchlist-news", "--before", self.p("before.json"), "--after", self.p("after.json")], self.root,
+                      {"GITHUB_ACTIONS": "true", "RUNNER_TEMP": d, "GITHUB_STEP_SUMMARY": summ})
+        self.assertEqual(rc, 0)
+        self.assertIn("::warning::A lookalike flagged on a published page was pinned to the watchlist: C (S reads as USDT)", out)
+        self.assertIn("| Lookalike watchlist | 3 entries, 1 new |", slurp(summ))
+        shutil.rmtree(d)
+
+    def test_a_rebuild_that_drops_a_mint_is_refused(self):
+        self.w("before.json", json.dumps(self.entries("A", "B")))
+        self.w("after.json", json.dumps(self.entries("A", "C")))
+        rc, out = run(["watchlist-news", "--before", self.p("before.json"), "--after", self.p("after.json")], self.root)
+        self.assertEqual(rc, 1)
+        self.assertIn("would have removed 1 pinned mint", out)
+
+    def test_no_change_is_quiet(self):
+        self.w("before.json", json.dumps(self.entries("A")))
+        rc, out = run(["watchlist-news", "--before", self.p("before.json"), "--after", self.p("before.json")], self.root)
+        self.assertEqual(rc, 0)
+        self.assertNotIn("WARN", out)
 
 
 class Calls(Base):
@@ -375,6 +576,10 @@ class Paths(Base):
     def test_outputs_only(self):
         self.w("history/2026-12-12.csv", "a\n")
         self.w("README.md", "x")
+        self.assertEqual(run(["paths"], self.root)[0], 0)
+
+    def test_the_pinned_watchlist_is_a_daily_output(self):
+        self.w("lookalike_watchlist.json", "{}")
         self.assertEqual(run(["paths"], self.root)[0], 0)
 
     def test_code_change_refused(self):

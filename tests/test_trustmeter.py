@@ -3,6 +3,7 @@ Run: python3 tests/test_trustmeter.py (no key, no network; the parity tests need
 import importlib.util, itertools, json, os, re, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+os.environ.setdefault("PVP_WATCHLIST_FILE", os.path.join(ROOT, "fixtures", "lookalike_watchlist_pinned.json"))   # the two pinned mints, whatever a daily run adds
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
 import trustmeter as tm  # noqa: E402
