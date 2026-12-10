@@ -78,6 +78,33 @@ ATTRIBUTION_URL = "https://www.coingecko.com/en/api"
 
 
 
+def main_call_limit(requested, daily_budget=DAILY_COINGECKO_BUDGET):
+    """-> the CoinGecko call limit for the main live run: --max-calls, but never above the combined daily budget, so a larger
+    --max-calls (e.g. 80) cannot take the day over DAILY_COINGECKO_BUDGET. The Best pair run then gets what is left (pairs_call_budget)."""
+    return max(0, min(int(requested), daily_budget))
+
+
+def choose_pairs_snapshot(new, prior, target, now=None, log=print):
+    """-> the pairs snapshot to publish. A short run (fewer than `target` tokens, e.g. a partial or failed run) does not overwrite a full
+    prior snapshot that is not yet old enough to be hidden (PAIRS_HIDE_DAYS): the prior one is kept, with its own timestamp, and the page
+    ages it as usual. Otherwise the new run is published, and the page shows a "short list" note when it has fewer than `target` tokens."""
+    import pairs as pairs_mod
+    if not new:
+        return prior
+    n = len(new.get("tokens") or [])
+    if n >= target or not prior:
+        return new
+    try:
+        age = (time.time() if now is None else now) - datetime.strptime(prior["generated"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return new
+    p = len(prior.get("tokens") or [])
+    if p >= target and age < pairs_mod.PAIRS_HIDE_DAYS * 86400:
+        log("Best pair: this run found only %d of %d tokens; the last full snapshot (%s UTC, %d tokens) is kept instead." % (n, target, prior["generated"], p))
+        return prior
+    return new
+
+
 def pairs_call_budget(main_calls, pairs_cap=25, daily_budget=DAILY_COINGECKO_BUDGET):
     """CoinGecko calls the Best pair run may make: min(its own cap, what is left of the combined daily budget after the main run).
     0 or less means the Best pair run is skipped and the last pairs snapshot is carried forward."""
@@ -1451,7 +1478,10 @@ def main(argv=None):
                 print("The environment variable %s is not set, so I cannot call CoinGecko.\n"
                       "Use --test or --demo to try the tool without a key, or see README.md step 3." % KEY_ENV)
                 return 2
-            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=args.max_calls,
+            if main_call_limit(args.max_calls) < args.max_calls:
+                print("--max-calls %d is above the combined daily CoinGecko budget; the main run is held to %d."
+                      % (args.max_calls, main_call_limit(args.max_calls)))
+            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=main_call_limit(args.max_calls),
                           monthly_cap=args.monthly_cap, refresh=args.refresh)
             rpc = wallet.Rpc(args.rpc, cache_dir=args.cache_dir)
             modename = "live"
@@ -1557,6 +1587,7 @@ def main(argv=None):
         except Exception as e:  # noqa: BLE001 - the Best pair tab is optional: the daily page is still written, with the last pairs snapshot
             print("Best pair: the pairs run failed (%s); the last pairs snapshot is carried forward." % type(e).__name__)
             pairs_data = None
+        pairs_data = choose_pairs_snapshot(pairs_data, prior_pairs, args.pairs_tokens) if pairs_data else None
         if pairs_data:
             os.makedirs(args.out, exist_ok=True)
             with open(os.path.join(args.out, "pairs.json"), "w", encoding="utf-8") as f:

@@ -53,6 +53,7 @@ DEFAULT_MAX_CALLS = 25              # own CoinGecko cap for this run: up to 20 p
 VERIFY_PER_TOKEN = 2                # pools per token whose composition is checked (the best two by slippage at DEFAULT_SIZE)
 VERIFY_BATCH = 30                   # pools per pools/multi call
 VERIFY_CALLS = 4
+POOL_LIST_BREAKER = 3               # stop asking for pool lists after this many failures in a row (CoinGecko is down or refusing; don't burn the budget)
 VERIFY_RESERVE = 2                  # CoinGecko calls kept back for the composition check while the pool lists (and the backfill) are fetched
 BACKFILL_EXTRA = 12                 # at most this many more tokens than TOP_TOKENS are looked at to replace tokens with no eligible pool
 ROUTED_GAP_PCT = 1.0                # the page says a single-pool figure "overstates" the loss when it is this many points above Jupiter's routed loss ...
@@ -609,6 +610,7 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
     picks = pick_tokens(rows, looks, top, BACKFILL_EXTRA if backfill else 0)
     lookalikes = [x["address"] for x in looks]
     out, failed, skipped, start = [], [], [], api.calls_this_run
+    in_a_row, stopped = 0, None
     hits0 = getattr(api, "cache_hits", 0)
     real_cap = api.max_calls
     api.max_calls = max(api.calls_this_run, real_cap - VERIFY_RESERVE)      # the pool lists may not eat the calls the composition check needs
@@ -620,10 +622,17 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
                 t = analyse_token(m, fetch_pools(api, m["address"]), now, lookalikes, listed)
             except Exception as e:  # noqa: BLE001 - one token failing (or the cap) must not stop the rest
                 failed.append(m["symbol"])
+                in_a_row += 1
                 if "call limit" in str(e) or "monthly" in str(e):
-                    failed += [x["symbol"] for x in picks[i + 1:]]
+                    stopped = "call limit"
+                elif in_a_row >= POOL_LIST_BREAKER:
+                    stopped = "%d failures in a row" % in_a_row
+                if stopped:
+                    failed += [x["symbol"] for x in picks[i + 1:] if x["symbol"] not in failed]
+                    log("Best pair: stopped asking for pool lists (%s)." % stopped)
                     break
                 continue
+            in_a_row = 0
             if backfill and not has_eligible_pool(t) and m["address"] != mainpool.SOL:
                 skipped.append({"address": m["address"], "symbol": m.get("symbol"), "volume_24h_usd": m.get("volume_24h_usd"), "reason": skip_reason(t)})
                 continue
@@ -657,5 +666,6 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
             "flag_help": FLAG_HELP, "stale_hours": PAIRS_STALE_HOURS, "hide_days": PAIRS_HIDE_DAYS, "default_fee_pct": DEFAULT_FEE_PCT, "wash_ratio": WASH_VOLUME_RATIO,
             "routed_gap_pct": ROUTED_GAP_PCT, "routed_ratio": ROUTED_RATIO,
             "bands": [[b[0] if b[0] != float("inf") else None, b[1], b[2]] for b in BANDS], "tokens": out, "skipped": skipped, "not_fetched": failed, "fees": fee_cov,
+            "target": top, "complete": len(out) >= top, "stopped": stopped,
             "calls": {"coingecko": api.calls_this_run - start, "pool_lists": lists, "verification": used, "from_cache": cached, "pool_fees": (fee_cov or {}).get("calls", 0), "jupiter": jst.get("calls", 0)},
             "jupiter": jst}

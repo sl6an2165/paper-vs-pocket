@@ -30,6 +30,16 @@ class Budget(unittest.TestCase):
         self.assertEqual(pvp.pairs_call_budget(57, 25), 0)
         self.assertEqual(pvp.pairs_call_budget(80, 25), 0)            # never negative
 
+    def test_the_main_run_is_held_to_the_budget_too(self):
+        # fix 4 (11 Dec 2026): --max-calls 80 cannot take the day over 57
+        self.assertEqual(pvp.main_call_limit(80), 57)
+        self.assertEqual(pvp.main_call_limit(40), 40)
+        self.assertEqual(pvp.main_call_limit(57), 57)
+        self.assertEqual(pvp.main_call_limit(-3), 0)
+        for asked in (40, 57, 80, 500):
+            m = pvp.main_call_limit(asked)
+            self.assertLessEqual(m + pvp.pairs_call_budget(m, 25), 57)    # even if the main run spends its whole limit
+
     def test_a_lower_pairs_cap_is_kept(self):
         self.assertEqual(pvp.pairs_call_budget(5, 10), 10)
 
@@ -51,7 +61,7 @@ class Retries(unittest.TestCase):
 class EndToEnd(unittest.TestCase):
     """Runs main(--live) with a fake CoinGecko and a stubbed Best pair run that spends exactly the cap it is given."""
 
-    def run_live(self, main_calls, old_snapshot=True):
+    def run_live(self, main_calls, old_snapshot=True, max_calls="40", stub_budget=True):
         tmp = tempfile.mkdtemp()
         site = os.path.join(tmp, "site")
         os.makedirs(site)
@@ -68,10 +78,12 @@ class EndToEnd(unittest.TestCase):
             return FakeResp(fx.get(path, dict(urllib.parse.parse_qsl(u.query))))
 
         orig_init = pvp.LiveApi.__init__
+        seen["apis"] = []
 
         def patched(self_, *a, **k):
             k["opener"] = routed; k["sleep"] = lambda s: None; k["throttle"] = 0
             orig_init(self_, *a, **k)
+            seen["apis"].append(self_)
         orig_run = pairs_mod.run
 
         def fake_run(api, *a, **k):
@@ -86,10 +98,11 @@ class EndToEnd(unittest.TestCase):
         try:
             argv = ["--live", "--pages", "2", "--out", os.path.join(tmp, "out"), "--cache-dir", os.path.join(tmp, "c"),
                     "--snapshots", os.path.join(tmp, "s"), "--site", site, "--history", os.path.join(tmp, "h"),
-                    "--wallets-dir", os.path.join(tmp, "w"), "--no-trust", "--max-calls", "40"]
+                    "--wallets-dir", os.path.join(tmp, "w"), "--no-trust", "--max-calls", max_calls]
             # pretend the main run already spent `main_calls`: raise the counter of the main api right before the pairs step
             orig_budget = pvp.pairs_call_budget
-            pvp.pairs_call_budget = lambda mc, cap=25, daily_budget=pvp.DAILY_COINGECKO_BUDGET: orig_budget(main_calls, cap, daily_budget)
+            if stub_budget:
+                pvp.pairs_call_budget = lambda mc, cap=25, daily_budget=pvp.DAILY_COINGECKO_BUDGET: orig_budget(main_calls, cap, daily_budget)
             with redirect_stdout(out):
                 rc = pvp.main(argv)
         finally:
@@ -121,6 +134,14 @@ class EndToEnd(unittest.TestCase):
         self.assertFalse(seen["pairs_ran"])
         self.assertEqual(stored["marker"], "old")
         self.assertIn("skipped", log)
+
+    def test_max_calls_80_is_held_to_57(self):
+        rc, seen, stored, log = self.run_live(None, max_calls="80", stub_budget=False)
+        self.assertEqual(rc, 0)
+        main_api = seen["apis"][0]
+        self.assertEqual(main_api.max_calls, 57)
+        self.assertIn("the main run is held to 57", log)
+        self.assertLessEqual(main_api.calls_this_run + seen["pairs_cap"], 57)      # the stub spent its whole cap
 
 
 class FakeResp:

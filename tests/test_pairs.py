@@ -844,5 +844,62 @@ var out={imp:[pmImpact(10000,1e6,100),pmImpact(1000,5e4,100),pmImpact(100,1e6,10
         self.assertTrue(pr.routed_gap(s, r, n))
 
 
+
+class Breaker(Run):
+    """Fix 2 (11 Dec 2026): after 3 pool-list failures in a row the run stops asking, and the payload says how short it is."""
+
+    def test_three_failures_in_a_row_stop_the_pool_lists(self):
+        rows = self.rows(8)
+        api = self.api_for(rows)
+        for r in rows[1:4]:                                     # T0, T1, T2 fail one after the other (SOL comes first and works)
+            del api.lists[r["address"]]
+        out = pr.run(api, rows, [], {}, jupiter=False, fees=False, now=NOW, log=lambda *a: None)
+        self.assertEqual(pr.POOL_LIST_BREAKER, 3)
+        self.assertEqual(api.calls_this_run, 4 + out["calls"]["verification"])   # SOL + 3 failures, then nothing more
+        self.assertEqual([t["symbol"] for t in out["tokens"]], ["SOL"])
+        self.assertEqual(out["stopped"], "3 failures in a row")
+        self.assertEqual(out["not_fetched"], ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7"])
+        self.assertFalse(out["complete"])
+        self.assertEqual(out["target"], pr.TOP_TOKENS)
+
+    def test_failures_that_are_not_in_a_row_do_not_trip_it(self):
+        rows = self.rows(6)
+        api = self.api_for(rows)
+        for i in (1, 3, 5):
+            del api.lists[rows[i]["address"]]
+        out = pr.run(api, rows, [], {}, top=7, jupiter=False, fees=False, now=NOW, log=lambda *a: None)
+        self.assertIsNone(out["stopped"])
+        self.assertEqual(len(out["tokens"]), 4)
+        self.assertEqual(out["target"], 7)
+
+
+class ShortList(unittest.TestCase):
+    """A short pairs run does not overwrite a full snapshot that is still shown."""
+    NOWT = 1765411200.0     # 2025-12-11 00:00 UTC
+
+    def snap(self, n, generated):
+        return {"generated": generated, "tokens": [{"symbol": "T%d" % i} for i in range(n)], "target": 20}
+
+    def test_short_run_keeps_a_full_prior(self):
+        prior, new = self.snap(20, "2025-12-10 00:00"), self.snap(7, "2025-12-11 00:00")
+        logs = []
+        self.assertIs(pvp.choose_pairs_snapshot(new, prior, 20, now=self.NOWT, log=logs.append), prior)
+        self.assertIn("only 7 of 20", logs[0])
+
+    def test_full_run_replaces_the_prior(self):
+        prior, new = self.snap(20, "2025-12-10 00:00"), self.snap(20, "2025-12-11 00:00")
+        self.assertIs(pvp.choose_pairs_snapshot(new, prior, 20, now=self.NOWT, log=lambda *a: None), new)
+
+    def test_short_run_replaces_a_prior_that_is_short_or_too_old(self):
+        new = self.snap(7, "2025-12-11 00:00")
+        self.assertIs(pvp.choose_pairs_snapshot(new, self.snap(5, "2025-12-10 00:00"), 20, now=self.NOWT, log=lambda *a: None), new)
+        self.assertIs(pvp.choose_pairs_snapshot(new, self.snap(20, "2025-12-03 00:00"), 20, now=self.NOWT, log=lambda *a: None), new)   # 8 days: hidden
+        self.assertIs(pvp.choose_pairs_snapshot(new, None, 20, now=self.NOWT, log=lambda *a: None), new)
+
+    def test_page_says_short_list(self):
+        src = open(os.path.join(ROOT, "page.py")).read()
+        self.assertIn("Short list: ", src)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1, warnings="ignore")
