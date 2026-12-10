@@ -77,7 +77,18 @@ class Scan(unittest.TestCase):
         self.assertIn(("wallet.json", "generic-api-key"), got)
 
     def test_the_repo_scans_clean(self):
-        self.assertEqual(self.scan(ROOT), [])
+        # what git would commit: tracked files plus new files not ignored. Ignored local files (cache_data/ with a saved CoinGecko coins
+        # list after `make live`, node_modules/, reports) are not the repo, and a plain directory scan would flag them.
+        files = subprocess.run(["git", "-C", ROOT, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                               capture_output=True, check=True).stdout.decode("utf-8").split("\0")
+        d = tempfile.mkdtemp()
+        for f in filter(None, files):
+            src = os.path.join(ROOT, f)
+            if os.path.isfile(src):
+                os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True)
+                shutil.copyfile(src, os.path.join(d, f))
+        self.assertGreater(len(os.listdir(d)), 10)
+        self.assertEqual(self.scan(d), [])
 
 
 if __name__ == "__main__":

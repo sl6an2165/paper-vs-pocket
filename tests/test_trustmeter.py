@@ -729,8 +729,13 @@ class PageLayout(unittest.TestCase):
                 # lookalike table: exactly the expected rows; with none, no empty headers, a plain sentence instead
                 n_rows = pg.evaluate("document.querySelectorAll('#lktbl tbody tr').length")
                 if n_lk is None:
-                    # docs/index.html is the page as published, rendered by the code of its day (one message row when it had none)
-                    self.assertEqual(n_rows, p_lookalikes(url) or 1, label)
+                    # docs/index.html is the page as published, rendered by the code of its day: before this change one message row when
+                    # it had no lookalike; after the merge's re-render and every daily run since, today's code (no rows, the plain sentence)
+                    n = p_lookalikes(url)
+                    if n == 0 and n_rows == 0:
+                        self.assertEqual(pg.evaluate("document.getElementById('lkempty').offsetParent===null"), False, label)
+                    else:
+                        self.assertEqual(n_rows, n or 1, label)
                 else:
                     # re-rendered with today's code: exactly the expected rows; with none, no empty headers but a plain sentence
                     self.assertEqual((n_rows, p_lookalikes(url)), (n_lk, n_lk), label)
