@@ -81,8 +81,8 @@ read -s -p "CoinGecko key: " COINGECKO_DEMO_API_KEY; export COINGECKO_DEMO_API_K
 
 make live                                   # screener + lookalikes; writes docs/index.html and history/
 make wallet ADDR=<any Solana address>       # adds a read-only wallet check to the page
-make live-pairs                             # the daily run plus the Best pair tab (own cap of 25 CoinGecko calls)
-make live PVP_FLAGS=--pairs                 # the same thing; plain `make live` leaves the Best pair tab OFF
+make live-pairs                             # same as `make live` (the Best pair tab is on by default; own cap of 25 CoinGecko calls)
+make live PVP_FLAGS=--no-pairs              # the daily run WITHOUT the Best pair tab (it is on by default)
 make blink                                  # local read-only Solana Action on http://127.0.0.1:8787
 ```
 
@@ -90,11 +90,26 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **Budget.** A full live run uses about 15 CoinGecko calls (plus 3 for each token whose top pool looks fake and gets its main pool re-checked, at most 3 tokens, so at most 9 more; the 9 Dec data needed 6), and repeat runs within 6 hours are served from `cache_data/`. Every run stops at 40 calls and at our own 3,000-a-month cap (the Demo plan allows 10,000). The key is sent only in the `x-cg-demo-api-key` header. It is never printed, logged or written to disk, and the tests check this.
 
-**Best pair tab.** Built only when `--pairs` is given (`make live-pairs`, or `make live PVP_FLAGS=--pairs`); **off by default**, so the scheduled `make live` does not build it. It has its own cap of 25 CoinGecko calls: one pool list per token for the 20 largest tokens by volume **that have at least one eligible pool** (a token with none is left out and the next one by volume takes its place, up to 12 more looked at, as far as the cap allows; at most 23 pool lists, 2 calls kept for up to 4 composition checks; a list already fetched for the main-pool check comes from the cache). Jupiter is read keyless, capped (at most 2 token-list requests and 64 quotes) and cached; if it is down the page still builds. Pool fees come from the pool's own DEX (Orca, Raydium v3 and Meteora DLMM public APIs: about 6 calls a run, batched, capped at 12, timed out at 15 s, kept in the snapshot and reused for 7 days), else the fee in the pool name, else an assumed 0.25%; the card says which, and marks "base fee, can be higher" for adaptive or dynamic fees. See [OUTSIDE-LISTS.md](OUTSIDE-LISTS.md) for each API's terms.
+**Best pair tab.** Built by the daily run (`make live`): it is **on by default** since 10 Dec 2026, and `make live PVP_FLAGS=--no-pairs` leaves it out. If a pairs run fails, the last pairs snapshot is carried forward and the page is still written. It has its own cap of 25 CoinGecko calls: one pool list per token for the 20 largest tokens by volume **that have at least one eligible pool** (a token with none is left out and the next one by volume takes its place, up to 12 more looked at, as far as the cap allows; at most 23 pool lists, 2 calls kept for up to 4 composition checks; a list already fetched for the main-pool check comes from the cache). Jupiter is read keyless, capped (at most 2 token-list requests and 64 quotes) and cached; if it is down the page still builds. Pool fees come from the pool's own DEX (Orca, Raydium v3 and Meteora DLMM public APIs: about 6 calls a run, batched, capped at 12, timed out at 15 s, kept in the snapshot and reused for 7 days), else the fee in the pool name, else an assumed 0.25%; the card says which, and marks "base fee, can be higher" for adaptive or dynamic fees. See [OUTSIDE-LISTS.md](OUTSIDE-LISTS.md) for each API's terms.
 
-**CoinGecko calls per day.** Without `--pairs` (the daily run today): about 23 to 32 (23 on 9 Dec, 32 on 10 Dec). With `--pairs`: the same plus at most 25 = at most about 57. Both are far inside the Demo plan's 10,000 a month and our own 3,000 cap. A pairs run on 10 Dec with a warm cache made 21 calls. The pool-fee calls (about 6) and Jupiter quotes go to other services, not CoinGecko.
+**CoinGecko calls per day.** The daily run without the Best pair tab: about 23 to 32 (23 on 9 Dec, 32 on 10 Dec). With the Best pair tab (now the default): the same plus at most 25 = at most about 57. Both are far inside the Demo plan's 10,000 a month and our own 3,000 cap. A pairs run on 10 Dec with a warm cache made 21 calls. The pool-fee calls (about 6) and Jupiter quotes go to other services, not CoinGecko.
 
 **Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
+
+## Keys and plans
+
+Short note for judges: **nothing a visitor opens needs a key or a paid plan.**
+
+| What | Needs | Free or paid | Without it |
+|---|---|---|---|
+| The published page (GitHub Pages) | Nothing. It is a static file with the day's data built in | Free | Works as it is |
+| `--demo` and `--test` | Nothing. They use recorded responses | Free | Work as they are |
+| The daily live refresh (`make live`) | `COINGECKO_DEMO_API_KEY` | Free: the CoinGecko Demo plan, 10,000 calls a month and 100 calls a minute | No new daily snapshot; the last published page stays up |
+| "Check any wallet" box and the Blink, through the hosted Worker | The same CoinGecko Demo key, stored as a Worker secret | Free (Cloudflare Workers free plan) | The saved wallet checks and the saved token snapshot are still shown |
+| The Worker's wallet lookups (balances, token accounts) | `SOLANA_RPC_URL`, a Solana RPC address; the public mainnet endpoint refuses Cloudflare Workers. A free-tier Helius or QuickNode endpoint is enough | Free tier | The wallet check through the Worker cannot run; the token check and the Blink token route still work |
+| Best pair pool fees (Orca, Raydium, Meteora) and Jupiter quotes and token lists | No key | Free, public APIs | The card falls back to the fee in the pool name or an assumed 0.25%, and the Jupiter comparison is left out |
+
+No key is committed to this repository. The tests and `make check-secrets` look for key-shaped strings.
 
 ## How CoinGecko API is used
 

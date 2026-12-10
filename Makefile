@@ -21,13 +21,12 @@ test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) tests/test_burn.py
 	$(PY) pvp.py --test --out report-test
 
-# Extra pvp.py flags for the daily run. EMPTY by default, so the Best pair tab is NOT built: `make live PVP_FLAGS=--pairs` adds it (same as live-pairs).
-PVP_FLAGS ?=
+# Extra pvp.py flags for the daily run. EMPTY by default. The Best pair tab is ON by default in pvp.py; `make live PVP_FLAGS=--no-pairs` leaves it out.
 
-live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/ (add PVP_FLAGS=--pairs for the Best pair tab)
+live:            ## real run: needs COINGECKO_DEMO_API_KEY in the environment; writes docs/ and history/, including the Best pair tab (PVP_FLAGS=--no-pairs leaves it out)
 	$(PY) pvp.py --live --include-trending $(PVP_FLAGS) --proxy-url $(PVP_PROXY_URL)
 
-live-pairs:      ## the daily run PLUS the Best pair tab (its own CoinGecko cap of 25 calls: up to 23 pool lists incl. backfill, 2 kept for checks); once a day at most
+live-pairs:      ## same as `make live` (the Best pair tab is on by default) (its own CoinGecko cap of 25 calls: up to 23 pool lists incl. backfill, 2 kept for checks); once a day at most
 	$(PY) pvp.py --live --include-trending --pairs --proxy-url $(PVP_PROXY_URL)
 
 wallet:          ## make wallet ADDR=<solana address>  (read-only; needs COINGECKO_DEMO_API_KEY)

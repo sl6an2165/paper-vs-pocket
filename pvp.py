@@ -1395,7 +1395,8 @@ def main(argv=None):
                     help="URL of the deployed keyless proxy (worker/); the page then checks any wallet with no key")
     ap.add_argument("--no-outside", action="store_true", help="skip the outside lists (Jupiter chips); CoinGecko-list and community chips stay")
     ap.add_argument("--reports", default=os.path.join(HERE, "community_reports.json"), help="hand-curated community_reports.json")
-    ap.add_argument("--pairs", action="store_true", help="live: also build the Best pair tab (OFF unless given; own CoinGecko cap, see --pairs-max-calls)")
+    ap.add_argument("--pairs", action=argparse.BooleanOptionalAction, default=True,
+                    help="live: build the Best pair tab (ON by default since 10 Dec 2026; --no-pairs turns it off; own CoinGecko cap, see --pairs-max-calls)")
     ap.add_argument("--pairs-max-calls", type=int, default=25, help="CoinGecko call cap for the Best pair run alone (default 25: up to 20 pool lists + up to 4 checks = 24, 1 spare)")
     ap.add_argument("--pairs-tokens", type=int, default=20, help="tokens in the Best pair tab (by 24h volume, plus SOL)")
     ap.add_argument("--no-pairs-jupiter", action="store_true", help="skip the Jupiter (Metis) routed-quote comparison in the Best pair tab")
@@ -1533,15 +1534,19 @@ def main(argv=None):
                 prior_pairs = json.load(f)
         except (OSError, ValueError, TypeError):
             prior_pairs = None
-        pairs_data = pairs_mod.run(papi, rows, looks, tokens, listed=set(listed_mints), top=args.pairs_tokens,
-                                   jupiter=not args.no_pairs_jupiter, cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"),
-                                   fees=not args.no_pairs_fees, prior=prior_pairs)
+        try:
+            pairs_data = pairs_mod.run(papi, rows, looks, tokens, listed=set(listed_mints), top=args.pairs_tokens,
+                                       jupiter=not args.no_pairs_jupiter, cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"),
+                                       fees=not args.no_pairs_fees, prior=prior_pairs)
+        except Exception as e:  # noqa: BLE001 - the Best pair tab is optional: the daily page is still written, with the last pairs snapshot
+            print("Best pair: the pairs run failed (%s); the last pairs snapshot is carried forward." % type(e).__name__)
+            pairs_data = None
         if pairs_data:
             os.makedirs(args.out, exist_ok=True)
             with open(os.path.join(args.out, "pairs.json"), "w", encoding="utf-8") as f:
                 json.dump(pairs_data, f, indent=1)
     if modename == "live" and pairs_data is None and pairs_store:
-        # the daily run does not build the tab; it carries the last `make live-pairs` snapshot forward with its own timestamp, and the page
+        # the pairs run was switched off (--no-pairs) or failed; it carries the last pairs snapshot forward with its own timestamp, and the page
         # marks it stale (older than PAIRS_STALE_HOURS) or hides it (older than PAIRS_HIDE_DAYS)
         try:
             with open(pairs_store, encoding="utf-8") as f:

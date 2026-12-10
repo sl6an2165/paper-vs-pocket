@@ -222,15 +222,26 @@ class Constants(unittest.TestCase):
             self.assertNotIn(secret, src)
 
 
-class PairsStaysOffByDefault(unittest.TestCase):
-    def test_the_daily_run_does_not_build_the_pairs_tab_unless_asked(self):
+class PairsOnByDefault(unittest.TestCase):
+    def test_the_daily_run_builds_the_pairs_tab_unless_turned_off(self):
+        import pvp
         mk = open(os.path.join(ROOT, "Makefile")).read()
-        self.assertIn("PVP_FLAGS ?=\n", mk)                       # empty by default
         live = [l for l in mk.splitlines() if l.startswith("\t") and "--live" in l and "$(PVP_FLAGS)" in l]
         self.assertEqual(len(live), 1)
-        self.assertNotIn("--pairs", live[0])                      # the plain daily recipe never carries --pairs
+        self.assertNotIn("--pairs", live[0])                      # the recipe adds nothing: pvp.py's own default decides
         src = open(os.path.join(ROOT, "pvp.py")).read()
-        self.assertIn('ap.add_argument("--pairs", action="store_true"', src)   # store_true: False unless given
+        self.assertIn('ap.add_argument("--pairs", action=argparse.BooleanOptionalAction, default=True', src)   # ON by default, --no-pairs turns it off
+
+
+class PairsFailureKeepsTheDailyPage(unittest.TestCase):
+    def test_an_exception_in_the_pairs_run_is_caught_and_the_last_snapshot_is_carried_forward(self):
+        src = open(os.path.join(ROOT, "pvp.py")).read()
+        i = src.index("pairs_data = pairs_mod.run(")
+        self.assertIn("try:\n            pairs_data = pairs_mod.run(", src)
+        tail = src[i:i + 1500]
+        self.assertIn("the last pairs snapshot is carried forward", tail)
+        # the carry-forward of the previous docs/pairs.json follows
+        self.assertIn("if modename == \"live\" and pairs_data is None and pairs_store:", src)
 
 
 if __name__ == "__main__":
