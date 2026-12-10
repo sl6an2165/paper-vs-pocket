@@ -27,7 +27,7 @@ function pmFresh(generated, nowMs, staleH, hideD) {
   var h = (nowMs - t) / 3600000;
   return h > hideD * 24 ? 'hidden' : h > staleH ? 'stale' : 'fresh';
 }
-/* The words after an estimated loss: "(fee included)" when the pool's fee was read (from its DEX's API or its name), "(fee included: base fee, can be
+/* The words after an estimated loss: "(fee included)" when the pool's fee was read (on-chain from its pool account, or from its name), "(fee included: base fee, can be
    higher)" when it was read but moves with the market (Orca adaptive, Raydium dynamic, Meteora DLMM), "(incl. an assumed 0.25% fee)" when the
    default was assumed. Python twin: pairs.fee_note. */
 function pmFeeNote(p) {

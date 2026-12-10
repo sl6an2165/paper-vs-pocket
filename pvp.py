@@ -1442,7 +1442,7 @@ def main(argv=None):
     ap.add_argument("--pairs-max-calls", type=int, default=25, help="CoinGecko call cap for the Best pair run alone (default 25: up to 20 pool lists + up to 4 checks = 24, 1 spare)")
     ap.add_argument("--pairs-tokens", type=int, default=20, help="tokens in the Best pair tab (by 24h volume, plus SOL)")
     ap.add_argument("--no-pairs-jupiter", action="store_true", help="skip the Jupiter (Metis) routed-quote comparison in the Best pair tab")
-    ap.add_argument("--no-pairs-fees", action="store_true", help="skip the pool-fee lookups (Orca, Raydium, Meteora public APIs) in the Best pair tab: every fee is then the one in the pool's name or the assumed 0.25%%")
+    ap.add_argument("--no-pairs-fees", action="store_true", help="skip the on-chain pool-fee reads (Orca, Raydium and Meteora DLMM pool accounts via Solana RPC, about 3 calls, not CoinGecko's) in the Best pair tab: every fee is then the one in the pool's name or the assumed 0.25%%")
     ap.add_argument("--pairs-fixture", default=os.path.join(HERE, "fixtures", "pairs", "pairs.json"), help="demo: recorded Best pair payload")
     ap.add_argument("--wallets-dir", default=None, help="folder for saved wallet checks (default wallets/)")
     args = ap.parse_args(argv)
@@ -1589,7 +1589,7 @@ def main(argv=None):
         try:
             pairs_data = pairs_mod.run(papi, rows, looks, tokens, listed=set(listed_mints), top=args.pairs_tokens,
                                        jupiter=not args.no_pairs_jupiter, cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"),
-                                       fees=not args.no_pairs_fees, prior=prior_pairs)
+                                       fees=not args.no_pairs_fees, prior=prior_pairs, rpc_url=args.rpc)
         except Exception as e:  # noqa: BLE001 - the Best pair tab is optional: the daily page is still written, with the last pairs snapshot
             print("Best pair: the pairs run failed (%s); the last pairs snapshot is carried forward." % type(e).__name__)
             pairs_data = None

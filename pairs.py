@@ -3,7 +3,7 @@
 For the largest Solana tokens by 24h volume (plus wrapped SOL) it lists every pool, grouped by what the token is paired with
 (USDC, USDT, SOL, other), and shows for each one
   * an estimated LOSS: the percent lost selling a given size into that ONE pool, from the pool's own reserves (the same pool-math estimate the
-    rest of the page uses) PLUS the pool's trading fee (read from the pool's own DEX where Orca, Raydium or Meteora DLMM publish it, see poolfees.py; else from the fee tier in
+    rest of the page uses) PLUS the pool's trading fee (read from the pool's own account on Solana for Orca, Raydium and Meteora DLMM pools, see poolfees.py; else from the fee tier in
     the pool's name where it shows one, e.g. "USDC / USDT 0.01%"; otherwise DEFAULT_FEE_PCT is assumed and the page says so). It ignores network
     fees and MEV, and concentrated-liquidity pools can differ,
   * the trade size as a share of the pool's 24h volume,
@@ -18,8 +18,8 @@ takes its place (backfill), as far as the call cap allows.
 
 Cost, separate from the daily run (own call cap, own cache, OFF unless --pairs is given): 1 CoinGecko call per token looked at (its pools by 24h
 volume, up to 20) plus up to VERIFY_CALLS pools/multi calls (30 pools each, include_composition=true) to check the composition of the pools that
-decide the answer; the whole run never exceeds the cap (25). Pool fees come from Orca, Raydium and Meteora's keyless public APIs (about 6 calls, not
-CoinGecko's). Optional: a quote from Jupiter's Metis Swap API per size, keyless, 0.5 requests/s, cached, shown beside the best single pool.
+decide the answer; the whole run never exceeds the cap (25). Pool fees come from public on-chain data, the pools' own accounts read through Solana
+RPC (about 3 getMultipleAccounts calls, not CoinGecko's). Optional: a quote from Jupiter's Metis Swap API per size, keyless, 0.5 requests/s, cached, shown beside the best single pool.
 Every external call is capped and cached; a failed one removes its piece, never the run.
 """
 import re
@@ -107,7 +107,7 @@ def slippage(trade_usd, side_usd, fee_pct=0.0):
 
 
 def fee_known(p):
-    """True when the pool's fee was read (from its DEX's API or its name) rather than assumed."""
+    """True when the pool's fee was read (on-chain from its pool account, or from its name) rather than assumed."""
     return str((p or {}).get("fee_src") or "").startswith("from ")
 
 
@@ -391,12 +391,13 @@ def prior_fees(prior):
     return out
 
 
-def attach_fees(out, prior=None, now=None, fetch=None, sleep=time.sleep, max_calls=poolfees.FEE_MAX_CALLS, log=print):
-    """Read each listed pool's real fee (poolfees.py), put it on the pool and redo every token's choice with it. A source that fails leaves its
-    pools on the fee in their name or the documented assumption. Returns the coverage dict kept in the payload. Never raises."""
+def attach_fees(out, prior=None, now=None, rpc=None, sleep=time.sleep, max_calls=poolfees.FEE_MAX_CALLS, log=print, rpc_url=None):
+    """Read each listed pool's real fee on-chain (poolfees.py: Solana RPC getMultipleAccounts), put it on the pool and redo every token's choice
+    with it. A pool whose account cannot be read or checked keeps the fee in its name or the documented assumption. Returns the coverage dict kept
+    in the payload. Never raises."""
     try:
         wanted = {p["address"]: p.get("dex") for t in out for p in t["pools"] if p.get("address")}
-        fees, st = poolfees.fetch_fees(wanted, prior_fees(prior), now, fetch, sleep, max_calls, log)
+        fees, st = poolfees.fetch_fees(wanted, prior_fees(prior), now, rpc, sleep, max_calls, log, rpc_url=rpc_url)
     except Exception as e:  # noqa: BLE001 - optional piece
         fees, st = {}, {"calls": 0, "error": type(e).__name__}
     for t in out:
@@ -409,18 +410,19 @@ def attach_fees(out, prior=None, now=None, fetch=None, sleep=time.sleep, max_cal
 
 
 def fee_coverage(out, st=None):
-    """How many of the listed pool rows have a fee read from their DEX's API, read from their name, or assumed; plus the call counts."""
+    """How many of the listed pool rows have a fee read on-chain, read from their name, or assumed; plus the Solana RPC call count (never CoinGecko's)."""
     rows = [p for t in out for p in t["pools"]]
-    api = [p for p in rows if str(p.get("fee_src") or "") in poolfees.SRC_API.values()]
+    chain = [p for p in rows if str(p.get("fee_src") or "") in poolfees.SRC_CHAIN.values()]
     name = [p for p in rows if str(p.get("fee_src") or "").startswith("from the pool")]
     by = {}
-    for p in api:
-        k = next((n for n, v in poolfees.SRC_API.items() if v == p["fee_src"]), "?")
+    for p in chain:
+        k = next((n for n, v in poolfees.SRC_CHAIN.items() if v == p["fee_src"]), "?")
         by[k] = by.get(k, 0) + 1
     st = st or {}
-    return {"rows": len(rows), "from_api": len(api), "from_name": len(name), "assumed": len(rows) - len(api) - len(name),
+    return {"rows": len(rows), "from_chain": len(chain), "from_name": len(name), "assumed": len(rows) - len(chain) - len(name),
             "adaptive": sum(1 for p in rows if p.get("fee_kind") == "adaptive"), "by_source": by, "calls": st.get("calls", 0),
-            "sources": {k: {x: v[x] for x in ("asked", "found", "calls", "cached", "stale", "error")} for k, v in st.items() if isinstance(v, dict)}}
+            "via": "Solana RPC getMultipleAccounts (public on-chain data; not CoinGecko calls)", "error": st.get("error"),
+            "sources": {k: {x: v.get(x) for x in ("asked", "found", "cached", "stale", "rejected", "error")} for k, v in st.items() if isinstance(v, dict)}}
 
 
 # ---------------------------------------------------------------- picking tokens
@@ -601,11 +603,12 @@ def skip_reason(t):
 
 
 def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=True, cache_dir=None, fetch=outside.http_get_json,
-        sleep=time.sleep, now=None, log=print, fees=True, fee_fetch=None, prior=None, backfill=True):
+        sleep=time.sleep, now=None, log=print, fees=True, fee_fetch=None, prior=None, backfill=True, rpc_url=None):
     """-> the payload["pairs"] dict, or None when nothing could be fetched. Never raises.
     Tokens come in 24h-volume order; one with no eligible pool is left out (listed under "skipped") and the next token takes its place, while the
     CoinGecko calls last (the cap minus VERIFY_RESERVE for the pool lists; the rest checks compositions). `prior` is the previous snapshot: the fees
-    it holds are reused while fresh. `fees=False` skips the DEX fee lookups (every fee is then the one in the name or the assumption)."""
+    it holds are reused while fresh. `fees=False` skips the on-chain fee reads (every fee is then the one in the name or the assumption). `rpc_url` is the
+    Solana RPC for the fee reads (pvp.py --rpc); `fee_fetch` replaces it with an rpc(method, params) callable in tests."""
     now = time.time() if now is None else now
     picks = pick_tokens(rows, looks, top, BACKFILL_EXTRA if backfill else 0)
     lookalikes = [x["address"] for x in looks]
@@ -643,7 +646,7 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
     if not out:
         log("Best pair: no pool lists could be fetched; the tab is left out of this run.")
         return None
-    fee_cov = attach_fees(out, prior, now, fee_fetch, sleep, log=log) if fees else None
+    fee_cov = attach_fees(out, prior, now, fee_fetch, sleep, log=log, rpc_url=rpc_url) if fees else None
     used = verify_composition(api, out, now, lookalikes, listed, max(0, api.max_calls - api.calls_this_run))
     dec = {}
     for m in picks:
@@ -660,7 +663,7 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
             jst = {"ok": False, "quotes": 0, "calls": 0, "error": type(e).__name__}
     stamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%d %H:%M")
     cached = getattr(api, "cache_hits", 0) - hits0
-    log("Best pair: %d tokens (%d left out for lack of an eligible pool), %d CoinGecko calls made (%d pool lists + %d composition checks asked for; %d answered from the cache), pool fee calls: %d, Jupiter quotes: %d%s" % (
+    log("Best pair: %d tokens (%d left out for lack of an eligible pool), %d CoinGecko calls made (%d pool lists + %d composition checks asked for; %d answered from the cache), pool fee Solana RPC calls: %d, Jupiter quotes: %d%s" % (
         len(out), len(skipped), api.calls_this_run - start, lists, used, cached, (fee_cov or {}).get("calls", 0), jst["quotes"], "; not fetched: " + ", ".join(failed) if failed else ""))
     return {"generated": stamp, "sizes": list(SIZES), "default_size": DEFAULT_SIZE, "jupiter_ref_usd": JUP_REF_USD, "out_of_line_pct": OUT_OF_LINE_PCT, "far_off_pct": FAR_OFF_PCT,
             "flag_help": FLAG_HELP, "stale_hours": PAIRS_STALE_HOURS, "hide_days": PAIRS_HIDE_DAYS, "default_fee_pct": DEFAULT_FEE_PCT, "wash_ratio": WASH_VOLUME_RATIO,

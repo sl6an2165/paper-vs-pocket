@@ -101,8 +101,8 @@ class Maths(unittest.TestCase):
         self.assertEqual(pr.fee_note({"fee_src": "from the pool's name", "fee_pct": 0.01}), "(fee included)")
         self.assertEqual(pr.fee_note({"fee_src": "assumed 0.25%", "fee_pct": 0.25}), "(incl. an assumed 0.25% fee)")
         self.assertEqual(pr.fee_note({}), "(incl. an assumed 0.25% fee)")                 # no source recorded: never claim a measured fee
-        self.assertEqual(pr.fee_note({"fee_src": "from Orca's public API", "fee_pct": 0.04, "fee_kind": "fixed"}), "(fee included)")
-        self.assertEqual(pr.fee_note({"fee_src": "from Orca's public API", "fee_pct": 0.16, "fee_kind": "adaptive"}), "(fee included: base fee, can be higher)")
+        self.assertEqual(pr.fee_note({"fee_src": "from the Orca pool account on Solana", "fee_pct": 0.04, "fee_kind": "fixed"}), "(fee included)")
+        self.assertEqual(pr.fee_note({"fee_src": "from the Orca pool account on Solana", "fee_pct": 0.16, "fee_kind": "adaptive"}), "(fee included: base fee, can be higher)")
         self.assertEqual(pr.fee_note({"fee_src": "assumed 0.25%", "fee_pct": 0.25, "fee_kind": "adaptive"}), "(incl. an assumed 0.25% fee)")   # an assumption is never "read"
         assumed = analyse([pool("a", USDC, 2_000_000, name="TOK / USDC")])
         self.assertIn("(incl. an assumed 0.25% fee)", assumed["best"]["10000"]["reason"])
@@ -142,7 +142,7 @@ var S=%s,R=%s;
 S.forEach(function(s){R.forEach(function(r){out.slip.push(pmSlip(s,r));});});
 [0,0.5,0.999,1,1.001,2.999,3,9.999,10,10.001,70].forEach(function(p){out.band.push(pmBand(p).key);});
 S.forEach(function(s){R.forEach(function(r){[0,0.01,0.25,1,30].forEach(function(f){out.fee.push(pmSlip(s,r,f));});});});
-[{fee_src:"from the pool's name",fee_pct:0.01},{fee_src:"assumed 0.25%%",fee_pct:0.25},{},null,{fee_src:"from Orca's public API",fee_pct:0.04,fee_kind:"fixed"},{fee_src:"from Orca's public API",fee_pct:0.16,fee_kind:"adaptive"},{fee_src:"assumed 0.25%%",fee_pct:0.25,fee_kind:"adaptive"}].forEach(function(p){out.note.push(pmFeeNote(p));});
+[{fee_src:"from the pool's name",fee_pct:0.01},{fee_src:"assumed 0.25%%",fee_pct:0.25},{},null,{fee_src:"from the Orca pool account on Solana",fee_pct:0.04,fee_kind:"fixed"},{fee_src:"from the Orca pool account on Solana",fee_pct:0.16,fee_kind:"adaptive"},{fee_src:"assumed 0.25%%",fee_pct:0.25,fee_kind:"adaptive"}].forEach(function(p){out.note.push(pmFeeNote(p));});
 out.routed=[[2.24,0.29],[1.32,0.03],[7.52,-0.04],[1.72,1.7],[0.93,0.75],[1.9,0.5],[2.0,1.0],[3,0.9],[0.5,0.01],[null,1],[1,null]].map(function(x){return pmRouted(x[0],x[1],1,2);});
 var N=Date.parse('2026-12-10T12:00:00Z');
 ['2026-12-10 11:00','2026-12-08 12:00','2026-12-08 11:59','2026-12-03 12:00','2026-12-03 11:59','junk',''].forEach(function(g){out.fresh.push(pmFresh(g,N,48,7));});
@@ -161,8 +161,8 @@ console.log(JSON.stringify(out));""" % (json.dumps(sizes), json.dumps(sides))
         pyfresh = [pr.freshness(g, now) for g in ("2026-12-10 11:00", "2026-12-08 12:00", "2026-12-08 11:59", "2026-12-03 12:00", "2026-12-03 11:59", "junk", "")]
         self.assertEqual(res["fresh"], pyfresh)
         self.assertEqual(res["note"], [pr.fee_note(p) for p in ({"fee_src": "from the pool's name", "fee_pct": 0.01}, {"fee_src": "assumed 0.25%", "fee_pct": 0.25}, {}, None,
-                                                                  {"fee_src": "from Orca's public API", "fee_pct": 0.04, "fee_kind": "fixed"},
-                                                                  {"fee_src": "from Orca's public API", "fee_pct": 0.16, "fee_kind": "adaptive"},
+                                                                  {"fee_src": "from the Orca pool account on Solana", "fee_pct": 0.04, "fee_kind": "fixed"},
+                                                                  {"fee_src": "from the Orca pool account on Solana", "fee_pct": 0.16, "fee_kind": "adaptive"},
                                                                   {"fee_src": "assumed 0.25%", "fee_pct": 0.25, "fee_kind": "adaptive"})])
         pairs_in = [(2.24, 0.29), (1.32, 0.03), (7.52, -0.04), (1.72, 1.7), (0.93, 0.75), (1.9, 0.5), (2.0, 1.0), (3, 0.9), (0.5, 0.01), (None, 1), (1, None)]
         self.assertEqual(res["routed"], [pr.routed_gap(a, b) for a, b in pairs_in])
@@ -535,22 +535,33 @@ class JupiterSmallQuote(unittest.TestCase):
         self.assertGreaterEqual(pr.JUP_MAX_QUOTES, pr.TOP_TOKENS * 3)    # 20 tokens x ($100 reference + $1k + $10k)
 
 
+def _onchain_feed():
+    """An rpc(method, params) stand-in for Solana getMultipleAccounts that answers with REAL account bytes captured on 10 Dec 2026
+    (tests/fixtures_poolfees_accounts.json): orcaA = an Orca adaptive pool (0.16%), rayB = a Raydium CLMM pool (0.04%, fixed) with its real config,
+    metC = a Meteora DLMM pool (0.1%, base fee). Every call is recorded in .calls."""
+    import base64
+    fx = json.load(open(os.path.join(HERE, "fixtures_poolfees_accounts.json")))
+    pools = {p["address"]: p for p in fx["pools"]}
+    orca = [a for a, p in pools.items() if p["dex"] == "orca" and p["old_api_kind"] == "adaptive"][0]
+    ray = [a for a, p in pools.items() if p["owner"] == poolfees.CLMM_PROGRAM and p["old_api_kind"] == "fixed"][0]
+    met = [a for a, p in pools.items() if p["owner"] == poolfees.DLMM_PROGRAM and p["old_api_fee_pct"] == 0.1][0]
+    acc = {"orcaA": pools[orca], "rayB": pools[ray], "metC": pools[met]}
+    acc.update({c["address"]: c for c in fx["configs"]})
+    def rpc(method, params):
+        rpc.calls.append(params[0])
+        return {"context": {"slot": 1}, "value": [{"owner": acc[a]["owner"], "data": [acc[a]["data_base64"], "base64"]} if a in acc else None for a in params[0]]}
+    rpc.calls = []
+    return rpc
+
+
 class RealFees(unittest.TestCase):
-    """pool fees read from the DEX itself (poolfees.py) and what they do to the choice"""
+    """pool fees read on-chain from each pool's own account (poolfees.py) and what they do to the choice"""
     def lists(self):
         return [pool("orcaA", USDC, 2_000_000, dex="orca", name="TOK / USDC"), pool("rayB", USDC, 2_000_000, dex="raydium-clmm", name="TOK / USDC"),
                 pool("metC", USDC, 2_000_000, dex="meteora", name="TOK / USDC"), pool("pumpD", USDC, 2_000_000, dex="pumpswap", name="TOK / USDC")]
 
     def feed(self):
-        def fake(url):
-            if url.startswith(poolfees.ORCA_URL):
-                return {"data": [{"address": "orcaA", "feeRate": 400, "adaptiveFeeEnabled": True}], "meta": {}}
-            if url.startswith(poolfees.RAYDIUM_URL):
-                return {"success": True, "data": [{"id": "rayB", "feeRate": 0.0001, "hasDynamicFee": False}]}
-            if url.startswith(poolfees.METEORA_URL):
-                return {"data": [{"address": "metC", "pool_config": {"base_fee_pct": 0.1}, "dynamic_fee_pct": 0.0}]}
-            raise AssertionError(url)
-        return fake
+        return _onchain_feed()
 
     def test_fees_are_read_attached_and_change_the_choice(self):
         t = analyse(self.lists())
@@ -558,42 +569,45 @@ class RealFees(unittest.TestCase):
         out = [t]
         cov = pr.attach_fees(out, None, NOW, self.feed(), lambda s: None, log=lambda *a: None)
         p = {x["address"]: x for x in out[0]["pools"]}
-        self.assertEqual((p["orcaA"]["fee_pct"], p["orcaA"]["fee_kind"], p["orcaA"]["fee_src"]), (0.04, "adaptive", "from Orca's public API"))
-        self.assertEqual((p["rayB"]["fee_pct"], p["rayB"]["fee_kind"]), (0.01, "fixed"))
-        self.assertEqual((p["metC"]["fee_pct"], p["metC"]["fee_kind"]), (0.1, "adaptive"))
-        self.assertEqual((p["pumpD"]["fee_pct"], p["pumpD"]["fee_src"]), (0.25, "assumed 0.25%"))      # no public fee source: stays assumed
-        self.assertEqual(out[0]["best"]["10000"]["address"], "rayB")           # the 0.01% pool now wins the tie the assumption made
+        self.assertEqual((p["orcaA"]["fee_pct"], p["orcaA"]["fee_kind"], p["orcaA"]["fee_src"]), (0.16, "adaptive", "from the Orca pool account on Solana"))
+        self.assertEqual((p["rayB"]["fee_pct"], p["rayB"]["fee_kind"], p["rayB"]["fee_src"]), (0.04, "fixed", "from the Raydium pool account on Solana"))
+        self.assertEqual((p["metC"]["fee_pct"], p["metC"]["fee_kind"], p["metC"]["fee_src"]), (0.1, "adaptive", "from the Meteora DLMM pool account on Solana"))
+        self.assertEqual((p["pumpD"]["fee_pct"], p["pumpD"]["fee_src"]), (0.25, "assumed 0.25%"))      # no on-chain fee source here: stays assumed
+        self.assertEqual(out[0]["best"]["10000"]["address"], "rayB")           # the 0.04% pool now wins the tie the assumption made
         self.assertIn("(fee included)", out[0]["best"]["10000"]["reason"])
-        self.assertAlmostEqual(p["orcaA"]["slip"]["10000"], pr.slippage(10_000, p["orcaA"]["side"], 0.04))
-        self.assertEqual((cov["rows"], cov["from_api"], cov["assumed"], cov["adaptive"]), (4, 3, 1, 2))
+        self.assertAlmostEqual(p["orcaA"]["slip"]["10000"], pr.slippage(10_000, p["orcaA"]["side"], 0.16))
+        self.assertEqual((cov["rows"], cov["from_chain"], cov["assumed"], cov["adaptive"]), (4, 3, 1, 2))
         self.assertEqual(cov["by_source"], {"orca": 1, "raydium": 1, "meteora": 1})
-        self.assertEqual(cov["calls"], 3)
+        self.assertEqual(cov["calls"], 2)                                      # Solana RPC: the pools, then the Raydium config
+        self.assertIn("not CoinGecko", cov["via"])
 
-    def test_a_failing_source_leaves_its_pools_on_the_assumption_and_the_others_alone(self):
+    def test_a_failing_rpc_leaves_the_pools_on_the_assumption(self):
         good = self.feed()
-        def fake(url):
-            if url.startswith(poolfees.ORCA_URL):
-                raise OSError("timed out")
-            return good(url)
+        def fake(method, params):
+            if fake.n == 1:
+                raise OSError("HTTP 429")
+            fake.n += 1
+            return good(method, params)
+        fake.n = 0
         out = [analyse(self.lists())]
         cov = pr.attach_fees(out, None, NOW, fake, lambda s: None, log=lambda *a: None)
         p = {x["address"]: x for x in out[0]["pools"]}
-        self.assertEqual(p["orcaA"]["fee_src"], "assumed 0.25%")
-        self.assertEqual(p["rayB"]["fee_src"], "from Raydium's public API")
-        self.assertEqual(cov["sources"]["orca"]["error"], "OSError")
-        self.assertEqual(cov["from_api"], 2)
+        self.assertEqual(p["orcaA"]["fee_src"], "from the Orca pool account on Solana")      # read in the first call
+        self.assertEqual(p["rayB"]["fee_src"], "assumed 0.25%")                              # its config call failed
+        self.assertEqual(cov["sources"]["raydium"]["error"], "HTTP 429")
+        self.assertEqual(cov["from_chain"], 2)
 
     def test_everything_failing_never_raises(self):
-        def boom(url):
+        def boom(method, params):
             raise OSError("down")
         out = [analyse(self.lists())]
         cov = pr.attach_fees(out, None, NOW, boom, lambda s: None, log=lambda *a: None)
-        self.assertEqual((cov["from_api"], cov["assumed"]), (0, 4))
+        self.assertEqual((cov["from_chain"], cov["assumed"]), (0, 4))
         self.assertEqual(out[0]["best"]["10000"]["address"], "metC")        # unchanged assumed-fee choice (ties go to more TVL, then the first)
 
-    def test_a_name_fee_is_kept_when_the_api_has_nothing(self):
+    def test_a_name_fee_is_kept_when_nothing_is_read(self):
         out = [analyse([pool("x", USDC, 2_000_000, dex="pumpswap", name="TOK / USDC 0.3%")])]
-        pr.attach_fees(out, None, NOW, lambda url: {}, lambda s: None, log=lambda *a: None)
+        pr.attach_fees(out, None, NOW, lambda m, p: {"value": []}, lambda s: None, log=lambda *a: None)
         self.assertEqual((out[0]["pools"][0]["fee_pct"], out[0]["pools"][0]["fee_src"]), (0.3, "from the pool's name"))
 
     def test_the_snapshot_is_the_cache(self):
@@ -601,10 +615,10 @@ class RealFees(unittest.TestCase):
         pr.attach_fees(out, None, NOW, self.feed(), lambda s: None, log=lambda *a: None)
         prior = {"tokens": out}
         again = [analyse(self.lists())]
-        def never(url):
-            raise AssertionError("a fresh fee must not be asked for again: " + url)
+        def never(method, params):
+            raise AssertionError("a fresh fee must not be asked for again: %r" % (params,))
         cov = pr.attach_fees(again, prior, NOW + 86400, never, lambda s: None, log=lambda *a: None)
-        self.assertEqual((cov["calls"], cov["from_api"]), (0, 3))
+        self.assertEqual((cov["calls"], cov["from_chain"]), (0, 3))
         self.assertEqual(again[0]["best"]["10000"]["address"], "rayB")
 
     def test_snapshot_payload_keeps_fee_fields(self):
@@ -620,15 +634,18 @@ class RealFees(unittest.TestCase):
         for r in rows:
             r["_x"] = 1
         api = FakeApi({r["address"]: [pool("pool-" + r["symbol"], USDC, 2_000_000, token=r["address"], price=r["price_usd"], dex="orca")] for r in rows})
-        seen = []
-        def fake(url):
-            seen.append(url)
-            return {"data": [{"address": "pool-" + a, "feeRate": 100, "adaptiveFeeEnabled": False} for a in ("SOL", "T0", "T1", "T2")]}
+        feed = self.feed()
+        def fake(method, params):
+            fake.seen.append(params[0])
+            res = feed(method, [["orcaA"] * len(params[0]), params[1]])     # every pool answers with the real Orca account
+            return res
+        fake.seen = []
         out = pr.run(api, rows, [], {}, jupiter=False, now=NOW, log=lambda *a: None, fee_fetch=fake, sleep=lambda s: None)
-        self.assertEqual(out["fees"]["from_api"], 4)
+        self.assertEqual(out["fees"]["from_chain"], 4)
         self.assertEqual(out["calls"]["pool_fees"], 1)
-        self.assertEqual(len(seen), 1)
+        self.assertEqual(len(fake.seen), 1)
         self.assertLessEqual(api.calls_this_run, 25)
+        self.assertEqual(out["calls"]["coingecko"], api.calls_this_run)        # the RPC calls are not CoinGecko calls
         nofee = pr.run(FakeApi({r["address"]: [pool("pool-" + r["symbol"], USDC, 2_000_000, token=r["address"], dex="orca")] for r in rows}), rows, [], {}, jupiter=False, now=NOW,
                        log=lambda *a: None, fees=False)
         self.assertIsNone(nofee["fees"])
