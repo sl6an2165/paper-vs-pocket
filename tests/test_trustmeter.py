@@ -690,19 +690,26 @@ class PageLayout(unittest.TestCase):
             out.append((label, "file://" + path, n))
         return out
 
-    def test_tables_fit_at_1280_1440_and_390(self):
+    def test_tables_fit_at_1280_1440_1920_and_390(self):
+        """Every table fits its box (no sideways scroll inside it) on wide screens and on phones, closed and with every details open
+        (11 Dec: the wallet table was 1127px in a 1092px box at 1280, and Top gaps 1163px on lookalike days)."""
         from playwright.sync_api import sync_playwright
         errs = []
+        fit = "()=>Array.prototype.filter.call(document.querySelectorAll('.tablew'),function(e){return e.offsetParent!==null&&e.scrollWidth>e.clientWidth}).map(function(e){var s=e.closest('section');return (s?s.id:'?')+' '+e.scrollWidth+'>'+e.clientWidth;})"
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-            for (label, url, n_lk), w in [(pg_, w_) for pg_ in self.pages() for w_ in (1280, 1440, 390)]:
+            for (label, url, n_lk), w in [(pg_, w_) for pg_ in self.pages() for w_ in (1280, 1440, 1920, 390)]:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 pg.on("pageerror", lambda e: errs.append(str(e)))
                 pg.goto(url)
                 pg.wait_for_timeout(400)
-                for sel in ("#lookalike .tablew", "#gaps .tablew"):
-                    for sw, cw in pg.evaluate("s=>Array.prototype.map.call(document.querySelectorAll(s),function(e){return [e.scrollWidth,e.clientWidth]})", sel):
-                        self.assertLessEqual(sw, cw, "%s overflows at %d (%s)" % (sel, w, label))
+                self.assertEqual(pg.evaluate(fit), [], "a table overflows its box at %d (%s)" % (w, label))
+                for sel in ("#lookalike .tablew", "#gaps .tablew", "#wallet .tablew"):
+                    self.assertTrue(pg.evaluate("s=>document.querySelectorAll(s).length", sel) or sel == "#lookalike .tablew", sel)
+                pg.evaluate("document.querySelectorAll('details').forEach(function(d){d.open=true})")
+                pg.wait_for_timeout(200)
+                self.assertEqual(pg.evaluate(fit), [], "a table overflows its box at %d with every details open (%s)" % (w, label))
+                pg.evaluate("document.querySelectorAll('details').forEach(function(d){d.open=false})")
                 self.assertLessEqual(*pg.evaluate("[document.documentElement.scrollWidth,innerWidth]"))
                 # each reason once per card: UNSTABLE / CIRCULAR callouts appear once in visible text
                 for card in pg.query_selector_all("#cases .case"):
