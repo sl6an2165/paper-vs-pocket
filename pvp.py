@@ -1063,7 +1063,7 @@ def readme_findings(payload):
     else:       # 11 Dec 2026: say what "none" covers, and point at the pinned watchlist
         import watchlist as watchlist_mod
         wl = payload.get("watchlist") if payload.get("watchlist") is not None else watchlist_mod.load()
-        L.append("%d. **Fake \"USDT\" tickers:** none among this run's top %d tokens by volume; [the lookalike alert](%s#lookalike) keeps a watchlist of %d mint%s flagged on earlier pages, with when and why." % (
+        L.append("%d. **Fake \"USDT\" tickers:** none among this run's top %d tokens by volume; [the lookalike alert](%s#lookalike) keeps a watchlist of %d mint%s detected as lookalikes on earlier runs, with when and why." % (
             n, len(payload.get("rows") or []), SITE, len(wl), "" if len(wl) == 1 else "s"))
     L += ["", "## What it found (live page snapshot %s)" % stamp, "",
           "The page is rebuilt from a live CoinGecko run each day, and this block is rewritten from the same data. Every number on the page links to GeckoTerminal so you can check it.", "",

@@ -691,7 +691,7 @@ if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt 
 (function(){var box=$('tour');function item(n,href,t,sub){var a=el('a');a.href=href;a.appendChild(el('em','STEP '+n));a.appendChild(el('b',t));a.appendChild(el('span',sub));box.appendChild(a);}
  var c=CASES[0];if(c)item(1,'#token='+c.address,c.symbol+': '+usd(c.valuation_usd)+' on paper, '+poolsTxt(c)+' in its pools'+(unst(c)?' (UNSTABLE)':''),'Open the token card: numbers, red flags, history, share link.');
  var w=WAL[0];if(w)item(2,'#wallet='+w.owner,(w.label||short(w.owner)).replace(' (public)','')+': '+usd(w.paper_usd)+' on paper vs '+usd(w.pocket_usd),'What a real wallet could sell for, holding by holding.');
- item(3,'#lookalike',LK.length+' lookalike stablecoin'+(LK.length===1?'':'s')+' flagged','Tickers that read as USDT or USDC but are not the canonical mint.');
+ item(3,'#lookalike',LK.length+' lookalike stablecoin'+(LK.length===1?'':'s')+' detected','Tickers that read as USDT or USDC but are not the canonical mint.');
  if(!box.children.length)$('tourbox').style.display='none';})();
 function legendBox(){var d=el('details',undefined,'legend');d.appendChild(el('summary','What the labels mean'));var dl=el('dl');
  ['GAP>','EXIT10k>','CONCENTRATED','SUSPECT TOP POOL','MC EXCEEDS FDV','UNSTABLE','CIRCULAR TVL','FDV'].forEach(function(k){var x=FLAGHELP.filter(function(q){return q[0]===k;})[0];if(!x)return;var dt=el('dt');dt.appendChild(flagChip(k==='GAP>'?'GAP>100×':(k==='EXIT10k>'?'EXIT10k>10%':k)));dl.appendChild(dt);dl.appendChild(el('dd',x[1]));});
@@ -838,7 +838,7 @@ function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return n
 (function(){var g=$('cards');function card(v,l){var c=el('div',undefined,'stat');c.appendChild(el('b',v));c.appendChild(el('span',l));g.appendChild(c);}
  card(String(sum.tokens||0),'Solana tokens analysed');card(String(sum.gap_over||0),'valued at more than '+meta.gap_flag+'× their token-side liquidity');
  card(String(sum.loss10k_over||0)+' of '+(sum.with_loss||0),'where a $10k sale is estimated to lose more than '+meta.loss_flag+'%');
- card(nz(sum.median_loss_10k)?'–':pct(sum.median_loss_10k),'median estimated loss on a $10k sale');card(String(LK.length),'lookalike or same-ticker tokens flagged');card(NCHK+' of '+rows.length,'tokens got on-chain checks (mint/freeze, holders) this run');})();
+ card(nz(sum.median_loss_10k)?'–':pct(sum.median_loss_10k),'median estimated loss on a $10k sale');card(String(LK.length),'lookalike or same-ticker tokens detected');card(NCHK+' of '+rows.length,'tokens got on-chain checks (mint/freeze, holders) this run');})();
 /* lookalike table */
 (function(){var th=document.querySelector('#lktbl thead'),tb=document.querySelector('#lktbl tbody');var tr=el('tr');
  [['Ticker shown','l'],['Mint','l'],['Valuation',''],['Token in pools',''],['Gap',''],['Liquidity trust','l w'],['On-chain red flags','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);
@@ -860,20 +860,28 @@ function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return n
 /* lookalike watchlist (11 Dec): mints the lookalike check flagged on earlier published pages, with when and why, frozen figures;
    display only (never in LKSET, never scored). Loaded from lookalike_watchlist.json by page.render. */
 (function(){var W=P.watchlist||[];if(!W.length)return;var box=$('lkwatch');box.hidden=false;
- box.appendChild(el('h3','Watchlist: flagged on earlier pages'));
- box.appendChild(el('p','Lookalikes this check flagged on earlier published pages, kept here with when and why so they stay visible after they drop out of the day\u2019s top tokens. The figures are from the last page that flagged them, not today; they are not refreshed and do not count toward any score.','sub'));
+ box.appendChild(el('h3','Watchlist: detected as lookalikes on earlier runs'));
+ box.appendChild(el('p','Lookalikes detected on earlier published runs, kept here with when and why so they stay visible after they drop out of the top 60. The figures are from the last published page that detected them, not today; they are not refreshed and do not count toward any score.','sub'));
  var w=el('div',undefined,'tablew'),t=el('table',undefined,'rt'),th=el('thead'),tb=el('tbody'),tr=el('tr');
- [['Ticker shown','l'],['Mint','l'],['Flagged','l w'],['Why','l w'],['Last figures','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);t.appendChild(th);t.appendChild(tb);w.appendChild(t);box.appendChild(w);
+ [['Ticker shown','l'],['Mint','l'],['Seen','l w'],['Why','l w'],['Last figures','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);t.appendChild(th);t.appendChild(tb);w.appendChild(t);box.appendChild(w);
  W.forEach(function(x){var R=x.reason||{},C=x.case||{},r=el('tr');
   var c0=el('td',undefined,'l');c0.appendChild(el('b',(R.symbol||'?')+' \u2192 reads as '+(R.looks_like||'?')));c0.appendChild(el('small',R.level||'','lklvl'));
   if(R.letters&&R.letters.length){var ld=el('details',undefined,'lkl');ld.appendChild(el('summary','Which letters?'));ld.appendChild(el('div',R.letters.join(' \u00b7 '),'lkletters'));c0.appendChild(ld);}r.appendChild(c0);
   var c1=el('td',undefined,'l mono');c1.appendChild(vlink(gtToken(x.address),short(x.address)));r.appendChild(c1);
-  var c2=el('td',undefined,'l w');c2.appendChild(el('span','First '+dubai(x.first_flagged_utc)));c2.appendChild(el('small','Last '+dubai(x.last_flagged_utc)+' \u00b7 on '+(x.published_runs_flagged||'?')+(x.published_runs_flagged===1?' published run':' published runs')));c2.appendChild(el('small',LKSET[x.address]?'Flagged again in this run (see the table above)':'Not flagged in this run'));r.appendChild(c2);
+  var c2=el('td',undefined,'l w'),n=x.published_runs_flagged||0,tot=x.published_runs_total||'?',inTop=(x.in_top_runs===undefined?n:x.in_top_runs),out=(x.outside_top_runs||[]);
+  if(out.length){c2.appendChild(el('span','Detected as a lookalike in the top 60 on '+inTop+' of '+tot+' published runs'));
+   out.forEach(function(g){var d=new Date(String(g).replace(' ','T')+':00Z');c2.appendChild(el('small','Detected as a lookalike on '+d.getUTCDate()+' '+MON[d.getUTCMonth()]+' through the extra USDT/USDC pool search, outside that run\u2019s top 60'));});}
+  else{c2.appendChild(el('span','In the top 60 on '+n+' of '+tot+' published runs, detected as a lookalike each time'));}
+  c2.appendChild(el('small','First seen: '+dubai(x.first_flagged_utc)));c2.appendChild(el('small','Last seen: '+dubai(x.last_flagged_utc)));
+  c2.appendChild(el('small',LKSET[x.address]?'Detected as a lookalike again in this run (see the table above)':'Not detected as a lookalike in this run'));r.appendChild(c2);
   r.appendChild(el('td',x.why||'','l w'));
   var c4=el('td',undefined,'l w');c4.appendChild(el('span','Valuation '+usd(C.valuation_usd)+' \u00b7 token in pools '+usd(C.token_side_reserve_all_pools_usd)+' \u00b7 gap '+xx(C.gap_ratio)));
   c4.appendChild(el('small','Liquidity trust '+C.trust_score+'/100 ('+C.trust_band+')'+((C.red_flags||[]).length?' \u00b7 '+C.red_flags.length+' red flag'+(C.red_flags.length>1?'s':''):'')));c4.appendChild(el('small','As of '+dubai(C.as_of_utc)));r.appendChild(c4);
   tb.appendChild(r);});
- labelize(t);})();
+ labelize(t);
+ var sizes=(W[0]&&W[0].top_sizes)||[60],small=sizes.filter(function(z){return z<60;});
+ box.appendChild(el('p','We only check the top 60 tokens by 24h volume each run, plus a pool search for USDT and USDC, so lookalikes outside both are not covered.'
+  +(small.length?' ('+small.join(' or ')+' tokens were on the list on some of the earlier runs.)':''),'sub lkcover'));})();
 /* gap table */
 var COLS=[['symbol','Token','l',null],['valuation_usd','Valuation',null,usd],['token_side_reserve_all_pools_usd','Token in pools',null,usd],
 ['gap_ratio','Gap',null,xx],['sell_1k_loss_pct_main','Loss $1k',null,pct],['sell_10k_loss_pct_main','Loss $10k',null,pct],
@@ -1093,7 +1101,9 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
  function shareTxt(s){return s===null?'no 24h volume':s<0.01?'under 0.01%':s<10?s.toFixed(2)+'%':s.toFixed(0)+'%';}
  function feeLine(p){if(nz(p.fee_pct))return 'Pool fee unknown';var src=String(p.fee_src||'assumed');
   if(src.indexOf('from ')!==0)return 'Pool fee '+p.fee_pct+'% (assumed)';
-  return 'Pool fee '+p.fee_pct+'% ('+(p.fee_kind==='adaptive'?'base fee, can be higher \u00b7 ':'')+'read '+src.replace(/^from /,'from ')+')';}
+  return 'Pool fee '+p.fee_pct+'% ('+(p.fee_kind==='adaptive'?'base fee, can be higher \u00b7 ':'')+'read '+src.replace(/^from /,'from ')+feeOlder(p)+')';}
+ function feeOlder(p){if(!p.fee_older||!p.fee_at)return '';var d=new Date(String(p.fee_at)+'T00:00:00Z');if(isNaN(d))return '';
+  return ' \u00b7 older reading: read on-chain on '+d.getUTCDate()+' '+MON[d.getUTCMonth()]+' '+d.getUTCFullYear();}
  function slipOf(p,size){return p.reliable===false?null:pmSlip(size,p.side,p.fee_pct);}
  function lossLine(pool,size){var box=el('div');if(pool.reliable===false){var ne=el('div',undefined,'sline');ne.appendChild(el('span','Loss not estimated','pill b-na'));ne.appendChild(document.createTextNode(' The other coin in this pool is priced by the pool itself.'));box.appendChild(ne);return box;}
   var s=slipOf(pool,size);if(s===null){box.appendChild(el('div','Not enough liquidity data to estimate.','sline'));return box;}

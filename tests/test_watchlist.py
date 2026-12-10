@@ -51,6 +51,18 @@ class Watchlist(unittest.TestCase):
         self.assertEqual(by["8ru8En"]["reason"]["letters"], [])
         self.assertIn("not the one CoinGecko lists for USDC", by["8ru8En"]["why"])
 
+    def test_it_records_whether_each_detection_was_inside_the_top_60(self):
+        by = {e["address"][:6]: e for e in watchlist.load()}
+        self.assertEqual({k: (v["in_top_runs"], v["outside_top_runs"]) for k, v in by.items()}, {
+            "8dusxw": (9, []), "6FUsoD": (9, []), "8ru8En": (0, ["2026-12-05 11:57"])})   # 8ru8En came from the extra USDT/USDC pool search
+        self.assertEqual(by["8dusxw"]["top_sizes"], [56, 60])
+
+    def test_the_page_says_what_the_watchlist_covers_and_does_not_say_flagged(self):
+        src = open(os.path.join(ROOT, "page.py")).read()
+        self.assertIn("We only check the top 60 tokens by 24h volume each run, plus a pool search for USDT and USDC", src)
+        self.assertIn("detected as a lookalike each time", src)
+        self.assertNotIn("Watchlist: flagged", src)
+
     def test_a_token_the_detection_did_not_flag_cannot_be_added(self):
         p = watchlist.payload_of_page(FIRST)
         lk = {x["address"] for x in p["lookalikes"]}

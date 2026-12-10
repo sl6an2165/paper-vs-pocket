@@ -21,7 +21,7 @@ or the assumed 0.25% (the page then says "assumed"). Layouts and formulas, with 
   * Orca          program whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc, account Whirlpool, 653 bytes.
     Whirlpool     github.com/orca-so/whirlpools @ b798444af8728ea97801f29775ab1cd90263c032 (Apache-2.0, before the Orca License of 27 Feb 2025)
                     programs/whirlpool/src/state/whirlpool.rs L14-26, L60: tick_spacing u16 at byte 41, fee_rate u16 at byte 45 in hundredths
-                    of a basis point (fee % = fee_rate / 10,000). The same offsets hold at 044d08286c12eff1948b78f8cb692bb9e05ebdcd.
+                    of a basis point (fee % = fee_rate / 10,000).
                   Adaptive-fee pools: bytes 43-44 (fee_tier_index, formerly tick_spacing_seed) differ from tick_spacing; Orca's public program docs
                   say an adaptive fee tier's index may not equal its tick spacing (initialize_adaptive_fee_tier, error InvalidFeeTierIndex).
                   fee_rate is then the base fee and a volatility part comes on top.
@@ -315,10 +315,11 @@ def fetch_fees(wanted, prior=None, now=None, rpc=None, sleep=time.sleep, max_cal
                 if rates is not None:
                     r = {"fee_pct": round((rates[0] + (rates[1] if flag else 0)) / 10000.0, 6), "kind": "fixed"}
             put(addr, r if r and _ok(r["fee_pct"]) else None)
-    for addr in todo:       # a pool still unknown: an older fee read on-chain beats the assumption
-        rec = prior.get(addr)
+    for addr in todo:       # a pool still unknown: an older fee read on-chain beats the assumption. It is marked fee_older so the page can say
+        rec = prior.get(addr)   # when it was read ("read on-chain on 7 Dec 2026"); a fee reused within 7 days (cached, above) is not marked
         if addr not in fees and reusable(rec, now, FEE_STALE_OK_S):
-            fees[addr] = {"fee_pct": float(rec["fee_pct"]), "fee_src": rec["fee_src"], "fee_kind": rec.get("fee_kind") or "fixed", "fee_at": rec["fee_at"]}
+            fees[addr] = {"fee_pct": float(rec["fee_pct"]), "fee_src": rec["fee_src"], "fee_kind": rec.get("fee_kind") or "fixed", "fee_at": rec["fee_at"],
+                          "fee_older": True}
             st[src_of[addr]]["stale"] += 1
     for s in ("orca", "raydium", "meteora"):
         info = st[s]

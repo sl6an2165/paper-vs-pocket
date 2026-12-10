@@ -405,6 +405,10 @@ def attach_fees(out, prior=None, now=None, rpc=None, sleep=time.sleep, max_calls
             f = fees.get(p["address"])
             if f:
                 p["fee_pct"], p["fee_src"], p["fee_kind"], p["fee_at"] = f["fee_pct"], f["fee_src"], f["fee_kind"], f["fee_at"]
+                if f.get("fee_older"):
+                    p["fee_older"] = True          # an older on-chain reading reused after this run could not read the pool; the page shows its date
+                else:
+                    p.pop("fee_older", None)
         refinish(t)
     return fee_coverage(out, st)
 

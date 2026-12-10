@@ -1,7 +1,7 @@
 """Real pool fees read on-chain (poolfees.py): the account checks and decoders against real captured account bytes, the batching, the call cap,
 the failure fallbacks and the reuse of fees kept in the pairs snapshot. Run: python3 tests/test_poolfees.py (no key, no network: every RPC call is
 injected; tests/fixtures_poolfees_accounts.json holds real public account data read from the Solana mainnet RPC on 10 Dec 2026)."""
-import base64, json, os, struct, sys, unittest, urllib.error, warnings
+import base64, json, os, re, shutil, struct, subprocess, sys, unittest, urllib.error, warnings
 warnings.simplefilter("ignore", ResourceWarning)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -291,6 +291,24 @@ class Reuse(unittest.TestCase):
         self.assertEqual((fees[self.orca]["fee_pct"], fees[self.orca]["fee_kind"], st["orca"]["stale"]), (0.04, "adaptive", 1))
         too_old, st = run({self.orca: "orca"}, FakeRpc(fail_on=1), self.prior("2026-10-01"))
         self.assertEqual(too_old, {})
+
+    def test_an_older_reading_is_marked_so_the_page_shows_its_date(self):
+        fees, _ = run({self.orca: "orca"}, FakeRpc(fail_on=1), self.prior("2026-12-30"))
+        self.assertTrue(fees[self.orca].get("fee_older"))
+        fresh, _ = run({self.orca: "orca"}, FakeRpc())
+        self.assertNotIn("fee_older", fresh[self.orca])
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_the_page_labels_an_older_reading_with_its_date(self):
+        src = open(os.path.join(ROOT, "page.py")).read()
+        grab = lambda name: re.search(r"function %s\(p\)\{.*?\n.*?\}\n" % name, src, re.S).group(0)
+        js = ("var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];function nz(v){return v===null||v===undefined;}"
+              + grab("feeLine") + grab("feeOlder") + """
+var o={fee_pct:0.04,fee_kind:'fixed',fee_src:'from the Orca pool account on Solana',fee_at:'2026-12-07'};
+var n=Object.assign({},o,{fee_older:true});console.log(JSON.stringify([feeLine(o),feeLine(n)]));""")
+        out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        self.assertEqual(out[0], "Pool fee 0.04% (read from the Orca pool account on Solana)")
+        self.assertEqual(out[1], "Pool fee 0.04% (read from the Orca pool account on Solana \u00b7 older reading: read on-chain on 7 Dec 2026)")
 
     def test_only_on_chain_fees_are_reused(self):
         for src in ("assumed 0.25%", "from the pool's name", "", None):

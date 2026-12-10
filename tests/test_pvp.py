@@ -294,5 +294,25 @@ class ApiTests(unittest.TestCase):
                 self.assertNotIn(FAKE_KEY, open(os.path.join(root, f), encoding="utf-8").read())
 
 
+class ReadmeTestCount(unittest.TestCase):
+    @unittest.skipIf(os.environ.get("PVP_COUNTING_TESTS") == "1", "already counting")
+    def test_readme_states_the_number_of_python_unit_tests(self):
+        """The README's "make test" line gives the total of the unittest files that `make test` runs (10 Dec 2026: it said 211 when there were 308)."""
+        import re, subprocess
+        mk = open(os.path.join(ROOT, "Makefile")).read()
+        block = mk.split("\ntest:", 1)[1].split("\n\n", 1)[0]
+        files = re.findall(r"tests/test_\w+\.py", block)
+        self.assertTrue(files)
+        n = 0
+        for f in files:
+            out = subprocess.run([sys.executable, "-m", "unittest", f[:-3].replace("/", ".")], cwd=ROOT, capture_output=True, text=True,
+                                 env=dict(os.environ, PVP_COUNTING_TESTS="1")).stderr
+            n += int(re.search(r"^Ran (\d+) tests?", out, re.M).group(1))
+        rd = open(os.path.join(ROOT, "README.md")).read()
+        m = re.search(r"(\d+) Python unit tests", rd)
+        self.assertIsNotNone(m)
+        self.assertEqual(int(m.group(1)), n, "README says %s Python unit tests; make test runs %d" % (m.group(1), n))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

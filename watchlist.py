@@ -1,13 +1,14 @@
 """Pinned lookalike watchlist (display only).
 
 A lookalike found by the daily scan is shown only while it is among that day's top tokens by volume. The watchlist keeps a
-case file for mints the lookalike detection itself flagged on earlier published pages, so the page can still show what was
+case file for mints the lookalike detection itself caught on earlier published pages, so the page can still show what was
 found, when, and why, after they drop out of the top 60. It is loaded from lookalike_watchlist.json (in the repo root).
 
 Rules:
-- Only a mint the detection flagged on a published page goes in, recorded with the first and last time it was flagged and the
+- Only a mint the lookalike detection caught on a published page goes in, recorded with the first and last time it was detected (keys
+  first_flagged_utc / last_flagged_utc) and the
   reason (the ticker, the asset it reads as, the lookalike letters, the canonical mint it is not).
-- Its figures are frozen from the last published page that flagged it, and labelled with that time. Nothing is fetched.
+- Its figures are frozen from the last published page that detected it, and labelled with that time. Nothing is fetched.
 - It never feeds a score, a flag or the lookalike list of the day: the page shows it in its own table.
 
 Rebuild an entry from a published page: python3 watchlist.py <published index.html> <mint> [...]   (prints JSON)"""
@@ -42,7 +43,7 @@ def case_from_page(payload, address):
     import trustmeter
     x = next((x for x in payload.get("lookalikes") or [] if x.get("address") == address), None)
     if x is None:
-        raise ValueError("%s is not a lookalike on that page; only mints the detection flagged go on the watchlist" % address)
+        raise ValueError("%s is not a lookalike on that page; only mints the lookalike detection caught go on the watchlist" % address)
     s = trustmeter.score_for(payload, x)
     t = (payload.get("trust") or {}).get(address) or {}
     case = {k: x.get(k) for k in FROZEN}
@@ -110,7 +111,7 @@ def history_scan(ref=PUBLISHED_REF):
             "note": "history/*.csv has no lookalike result, only the general UNUSUAL SYMBOL flag (non-Latin characters in the ticker), "
                     "which is also set on tokens that do not read as a protected asset (e.g. the katakana ticker \u30af\u30de, "
                     "'The Odyssean Bear', on 7 Dec, and the double-struck X on 8 Dec). snapshots/*.json hold only reserve and valuation. Neither records what the "
-                    "lookalike detection flagged, so only the published pages decide the watchlist."}
+                    "lookalike detection caught, so only the published pages decide the watchlist."}
 
 
 def _short(m):
@@ -159,14 +160,19 @@ def build(ref=PUBLISHED_REF, added=None):
         else:
             here = addr in {y.get("address") for y in (nxt["payload"].get("rows") or []) + (nxt["payload"].get("lookalikes") or [])}
             dropped = "%s UTC (%s): %s" % (nxt["generated"], nxt["first_commit"],
-                                           "on the page but not flagged as a lookalike" if here else
-                                           "not among the top %d tokens by volume, so not scanned that day" % len(nxt["payload"].get("rows") or []))
+                                           "on the page but not detected as a lookalike" if here else
+                                           "not among the top %d tokens by 24h volume on that page, and not in its lookalike list" % len(nxt["payload"].get("rows") or []))
+        # Where it was detected: among the run's top tokens (payload rows, the top --top by 24h volume, default 60) or only through the extra
+        # USDT / USDC pool search (scan_lookalikes in pvp.py), which can find a lookalike outside the top 60 (8ru8En on 5 Dec).
+        in_top = [i for i in idx if addr in {y.get("address") for y in runs[i]["payload"].get("rows") or []}]
         entries.append({
             "address": addr, "added_utc": added, "first_flagged_utc": first["generated"], "first_flagged_commit": first["first_commit"],
             "last_flagged_utc": last["generated"], "last_flagged_commit": last["last_commit"],
             "flagged_on": sorted({runs[i]["generated"][:10] for i in idx}), "published_runs_flagged": len(idx), "published_runs_total": len(runs),
+            "in_top_runs": len(in_top), "outside_top_runs": [runs[i]["generated"] for i in idx if i not in in_top],
+            "top_sizes": sorted({len(r["payload"].get("rows") or []) for r in runs}),
             "dropped_out": dropped, "why": why_text(reason), "reason": reason, "case": case, "source": src})
-    # order: most published runs flagged first, then the lookalike table's own order (severity, then valuation) on the page it was last flagged on
+    # order: most published runs detected first, then the lookalike table's own order (severity, then valuation) on the page it was last detected on
     pos = {}
     for r in runs:
         lk = sorted(r["payload"].get("lookalikes") or [], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))
@@ -175,7 +181,7 @@ def build(ref=PUBLISHED_REF, added=None):
     entries.sort(key=lambda e: (-e["published_runs_flagged"], pos.get((e["last_flagged_utc"], e["address"]), 99), e["address"]))
     return {"about": "Pinned lookalike watchlist and case file (display only; see watchlist.py). Generated by `python3 watchlist.py --build` "
                      "from every published page (docs/index.html on the first-parent history of %s). Only mints the lookalike detection "
-                     "flagged on a published page; figures frozen from the last page that flagged them. Never used for a score." % ref,
+                     "caught on a published page; figures frozen from the last page that detected them. Never used for a score." % ref,
             "published_runs": [{"generated": r["generated"], "first_commit": r["first_commit"], "last_commit": r["last_commit"],
                                 "lookalikes": sorted(x["address"] for x in r["payload"].get("lookalikes") or [])} for r in runs],
             "other_sources": history_scan(ref),
