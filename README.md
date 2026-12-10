@@ -94,7 +94,23 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **CoinGecko calls per day.** The daily run without the Best pair tab: about 23 to 32 (23 on 9 Dec, 32 on 10 Dec). With the Best pair tab (now the default): the same plus at most 25 = at most about 57. Both are far inside the Demo plan's 10,000 a month and our own 3,000 cap. A pairs run on 10 Dec with a warm cache made 21 calls. The pool-fee calls (about 6) and Jupiter quotes go to other services, not CoinGecko. **Combined daily budget: 57 calls, a hard limit** (`DAILY_COINGECKO_BUDGET` in `pvp.py`, the only place the number is written). The main run keeps its own limit of 40. The Best pair run gets min(25, 57 − calls the main run already made): 25 on a normal day (the main run used 32 on 10 Dec), 17 when the main run uses all 40. If nothing is left (0 or less) the Best pair run is skipped and the last pairs snapshot is carried forward, with its own timestamp; the page still marks it old after 48 hours and hides it after 7 days. Retries after an error are requests too, so they respect the same limits. Cache hits cost nothing.
 
-**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there.
+**Daily run.** Runs by itself on GitHub; see [Automatic daily refresh](#automatic-daily-refresh-for-judges) below. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart with one point per daily run since 5 Dec 2026.
+
+## Automatic daily refresh (for judges)
+
+No bot or person runs the daily update. A scheduled **GitHub Actions** workflow does it: [`ci/daily.yml`](ci/daily.yml), installed as `.github/workflows/daily.yml`.
+
+- **What runs:** `make live`, which builds the daily snapshot and the Best pair tab. The tests and the secrets check run before and after it, and today's `docs/`, `history/`, `snapshots/` and `README.md` are committed to `main`, which GitHub Pages serves. Each commit links the Actions run that made it.
+- **When:** every day at **05:37 UTC (09:37 Dubai)**. A backup run at 07:47 UTC makes 0 API calls if today is already done.
+- **Safety:**
+  - At most **57 CoinGecko calls per day across all runs.** Every run records its count, and a run that can't read today's count makes no call.
+  - It never commits a failed or partial run, and a failed run turns red while the live page keeps the last good snapshot.
+  - Trust-check drops and rate limits show as warnings.
+  - It never force-pushes, and two runs never overlap.
+- **Run it by hand:** go to **Actions**, open **Daily snapshot**, and click **Run workflow**. `dry_run` skips the commit. On a day that's already done, tick `force` too.
+- **The key:** the CoinGecko Demo key is a GitHub **repository secret**, given only to the one step that calls CoinGecko. It is never in the repo and never printed. Forks need their own free Demo key, or can use `make demo` with no key.
+
+Why GitHub Actions and not a Cloudflare cron: [AUTOMATION.md](AUTOMATION.md). One-time setup: [SETUP-SECRET.md](SETUP-SECRET.md).
 
 ## Keys and plans
 
@@ -112,7 +128,7 @@ Short note for judges: **nothing a visitor opens needs a key or a paid plan.**
 
 No key is committed to this repository. The tests and `make check-secrets` look for key-shaped strings.
 
-**Daily CoinGecko budget.** One daily run (main run plus the Best pair tab) is held to **57 CoinGecko calls**, a single constant (`DAILY_COINGECKO_BUDGET`). The main run keeps its limit of 40, and a larger `--max-calls` (say 80) is held to 57, so it cannot take the day over; the Best pair run gets min(25, 57 − calls the main run already made), and is skipped, with the last pairs snapshot carried forward, when nothing is left. The free Demo plan allows 10,000 calls a month.
+**Daily CoinGecko budget.** One daily run (main run plus the Best pair tab) is held to **57 CoinGecko calls**, a single constant (`DAILY_COINGECKO_BUDGET`). The main run keeps its limit of 40, and a larger `--max-calls` (say 80) is held to 57, so it cannot take the day over; the Best pair run gets min(25, 57 − calls the main run already made), and is skipped, with the last pairs snapshot carried forward, when nothing is left. The scheduled workflow makes the 57 hold per UTC day across all of a day's runs: it passes what is left with `--daily-budget` (which can only lower the budget) and reads each run's count back from `--calls-ledger`, which is written even when a run fails. The free Demo plan allows 10,000 calls a month.
 
 ## How CoinGecko API is used
 
@@ -155,6 +171,8 @@ trustmeter.py     liquidity trust meter: the one rule table and scoring function
 worker/           live Cloudflare Worker: keyless CoinGecko proxy, read-only RPC relay, Blink (DEPLOY.md)
 blink/server.py   read-only Solana Action
 docs/             GitHub Pages output (index.html, icon.png, og.png)
+ci/daily.yml      the scheduled daily refresh (installed as .github/workflows/daily.yml; AUTOMATION.md)
+ci/daily_guard.py per-day call budget, output, day-over-day and path checks the daily workflow runs before it commits
 history/          one CSV per daily live run
 snapshots/        daily liquidity snapshots (drives "liquidity vs previous day")
 wallets/          saved wallet checks (JSON + CSV)

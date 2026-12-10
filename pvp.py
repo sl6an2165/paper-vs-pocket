@@ -177,10 +177,38 @@ def sell_loss(trade_usd, token_side_usd, quote_side_usd=None):
 # ----------------------------------------------------------------------------------
 # API access: cache + call budget + throttle. The key never touches disk or the screen.
 # ----------------------------------------------------------------------------------
+_LIVE_APIS = []    # LiveApi objects that may touch the network during one main() run, for the calls ledger (--calls-ledger)
+_TRACKING = [False]  # only main() turns tracking on, so long-lived users of LiveApi (blink/server.py) do not accumulate objects
+
+
+def calls_by_role():
+    """-> {"main": n, "pairs": n}: real CoinGecko requests made so far in this process (retries included), by role."""
+    out = {"main": 0, "pairs": 0}
+    for a in _LIVE_APIS:
+        out[a.role] = out.get(a.role, 0) + a.calls_this_run
+    return out
+
+
+def write_calls_ledger(path, daily_budget):
+    """Write this run's CoinGecko call count. main() calls it on every exit (success, check failure, call limit, crash),
+    so the scheduled workflow can carry today's total from one run to the next."""
+    c = calls_by_role()
+    rec = {"main": c.get("main", 0), "pairs": c.get("pairs", 0), "total": sum(c.values()), "daily_budget": daily_budget,
+           "date": datetime.now(timezone.utc).strftime("%Y-%m-%d")}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(rec, f)
+    os.replace(tmp, path)
+    return rec
+
+
 class LiveApi:
     def __init__(self, key, cache_dir, ttl=DEFAULT_CACHE_TTL_S, max_calls=DEFAULT_MAX_CALLS_PER_RUN,
                  monthly_cap=DEFAULT_MONTHLY_CAP, refresh=False, opener=None, sleep=time.sleep,
-                 throttle=THROTTLE_S, offline=False):
+                 throttle=THROTTLE_S, offline=False, role="main"):
+        self.role = role
+        if not offline and _TRACKING[0]:
+            _LIVE_APIS.append(self)
         self.key = key
         self.offline = offline   # demo mode: answer only from recorded responses, never touch the network
         self.cache_dir = cache_dir
@@ -1401,6 +1429,21 @@ def parse_wallet_arg(v):
 
 
 def main(argv=None):
+    """Runs the tool; with --calls-ledger the call count is written however the run ends."""
+    del _LIVE_APIS[:]
+    _TRACKING[0] = True
+    state = {}
+    try:
+        return _main(argv, state)
+    finally:
+        _TRACKING[0] = False
+        if state.get("ledger"):
+            rec = write_calls_ledger(state["ledger"], state.get("budget", DAILY_COINGECKO_BUDGET))
+            print("CoinGecko calls this run: main %d + Best pair %d = %d (allowed today: %d)"
+                  % (rec["main"], rec["pairs"], rec["total"], rec["daily_budget"]))
+
+
+def _main(argv, state):
     ap = argparse.ArgumentParser(description="Paper vs Pocket: Solana exit-liquidity screener")
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--test", action="store_true", help="run on the saved synthetic sample (no key, no network)")
@@ -1439,6 +1482,11 @@ def main(argv=None):
     ap.add_argument("--reports", default=os.path.join(HERE, "community_reports.json"), help="hand-curated community_reports.json")
     ap.add_argument("--pairs", action=argparse.BooleanOptionalAction, default=True,
                     help="live: build the Best pair tab (ON by default since 10 Dec 2026; --no-pairs turns it off; own CoinGecko cap, see --pairs-max-calls)")
+    ap.add_argument("--daily-budget", type=int, default=DAILY_COINGECKO_BUDGET,
+                    help="live: CoinGecko calls this run may still make today (main run + Best pair); can only lower DAILY_COINGECKO_BUDGET. "
+                         "The scheduled workflow passes what is left after today's earlier runs")
+    ap.add_argument("--calls-ledger", default=None, metavar="PATH",
+                    help="live: write this run's CoinGecko call count (main, pairs, total) as JSON to PATH on every exit, including failures")
     ap.add_argument("--pairs-max-calls", type=int, default=25, help="CoinGecko call cap for the Best pair run alone (default 25: up to 20 pool lists + up to 4 checks = 24, 1 spare)")
     ap.add_argument("--pairs-tokens", type=int, default=20, help="tokens in the Best pair tab (by 24h volume, plus SOL)")
     ap.add_argument("--no-pairs-jupiter", action="store_true", help="skip the Jupiter (Metis) routed-quote comparison in the Best pair tab")
@@ -1446,6 +1494,8 @@ def main(argv=None):
     ap.add_argument("--pairs-fixture", default=os.path.join(HERE, "fixtures", "pairs", "pairs.json"), help="demo: recorded Best pair payload")
     ap.add_argument("--wallets-dir", default=None, help="folder for saved wallet checks (default wallets/)")
     args = ap.parse_args(argv)
+    budget = max(0, min(args.daily_budget, DAILY_COINGECKO_BUDGET))     # can lower the daily budget, never raise it
+    state["ledger"], state["budget"] = args.calls_ledger, budget
     args.pages = max(1, min(10, args.pages))   # Demo plan: pagination beyond 10 pages needs a paid plan
     os.makedirs(args.out, exist_ok=True)
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -1484,10 +1534,10 @@ def main(argv=None):
                 print("The environment variable %s is not set, so I cannot call CoinGecko.\n"
                       "Use --test or --demo to try the tool without a key, or see README.md step 3." % KEY_ENV)
                 return 2
-            if main_call_limit(args.max_calls) < args.max_calls:
-                print("--max-calls %d is above the combined daily CoinGecko budget; the main run is held to %d."
-                      % (args.max_calls, main_call_limit(args.max_calls)))
-            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=main_call_limit(args.max_calls),
+            if main_call_limit(args.max_calls, budget) < args.max_calls:
+                print("--max-calls %d is above the CoinGecko budget left today (%d); the main run is held to %d."
+                      % (args.max_calls, budget, main_call_limit(args.max_calls, budget)))
+            api = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=main_call_limit(args.max_calls, budget),
                           monthly_cap=args.monthly_cap, refresh=args.refresh)
             rpc = wallet.Rpc(args.rpc, cache_dir=args.cache_dir)
             modename = "live"
@@ -1570,17 +1620,17 @@ def main(argv=None):
     if modename == "demo" and os.path.exists(args.pairs_fixture):
         with open(args.pairs_fixture, encoding="utf-8") as f:
             pairs_data = json.load(f)
-    elif modename == "live" and args.pairs and pairs_call_budget(api.calls_this_run, args.pairs_max_calls) <= 0:
+    elif modename == "live" and args.pairs and pairs_call_budget(api.calls_this_run, args.pairs_max_calls, budget) <= 0:
         print("Best pair: skipped, the combined daily CoinGecko budget of %d calls is used up by the main run (%d calls); the last pairs snapshot is carried forward."
-              % (DAILY_COINGECKO_BUDGET, api.calls_this_run))
+              % (budget, api.calls_this_run))
     elif modename == "live" and args.pairs:
         import pairs as pairs_mod       # imported here: pairs.py imports pvp
-        pairs_budget = pairs_call_budget(api.calls_this_run, args.pairs_max_calls)
+        pairs_budget = pairs_call_budget(api.calls_this_run, args.pairs_max_calls, budget)
         if pairs_budget < args.pairs_max_calls:
             print("Best pair: CoinGecko cap lowered from %d to %d so that the main run (%d calls) and the Best pair run stay within the combined daily budget of %d."
-                  % (args.pairs_max_calls, pairs_budget, api.calls_this_run, DAILY_COINGECKO_BUDGET))
+                  % (args.pairs_max_calls, pairs_budget, api.calls_this_run, budget))
         papi = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=pairs_budget,
-                       monthly_cap=args.monthly_cap, refresh=False)
+                       monthly_cap=args.monthly_cap, refresh=False, role="pairs")
         try:
             with open(pairs_store, encoding="utf-8") as f:     # the previous snapshot: the pool fees it holds are reused while fresh
                 prior_pairs = json.load(f)
@@ -1591,7 +1641,8 @@ def main(argv=None):
                                        jupiter=not args.no_pairs_jupiter, cache_dir=os.path.join(args.cache_dir, "pairs_jupiter"),
                                        fees=not args.no_pairs_fees, prior=prior_pairs, rpc_url=args.rpc)
         except Exception as e:  # noqa: BLE001 - the Best pair tab is optional: the daily page is still written, with the last pairs snapshot
-            print("Best pair: the pairs run failed (%s); the last pairs snapshot is carried forward." % type(e).__name__)
+            print("Best pair: the pairs run failed (%s) after %d CoinGecko calls; the last pairs snapshot is carried forward."
+                  % (type(e).__name__, papi.calls_this_run))
             pairs_data = None
         pairs_data = choose_pairs_snapshot(pairs_data, prior_pairs, args.pairs_tokens) if pairs_data else None
         if pairs_data:
