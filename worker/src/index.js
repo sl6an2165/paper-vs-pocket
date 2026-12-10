@@ -14,6 +14,7 @@
  * The key never leaves the Worker; responses never echo it. Educational, not investment advice.
  */
 import { trustScore, TRUST_NOT_IN_SNAPSHOT } from "./trustmeter.js";
+import { markedSymbol } from "./marks.js";
 const CG_BASE = "https://api.coingecko.com/api/v3";
 const ACTION_PATH = "/api/actions/liquidity-check";
 const WSOL = "So11111111111111111111111111111111111111112";
@@ -296,7 +297,7 @@ async function tokenAction(env, mint, ctx) {
     src = "live CoinGecko data";
   }
   const h = headline(r);
-  const title = (r.symbol || mint.slice(0, 6)) + ": " + fmtUsd(r.valuation_usd) + " on paper, " + h.pools;
+  const title = markedSymbol(mint, r.symbol, snap.lookalikes[mint] ? (r.looks_like || "a major token") : null, !!snap.lookalikes[mint] && Array.isArray(r.letters) && r.letters.length === 0) + ": " + fmtUsd(r.valuation_usd) + " on paper, " + h.pools;
   const pc = (x) => (x === null || x === undefined ? "n/a" : x.toFixed(2) + "%");
   let desc = h.lead + "Gap " + h.gap + ". Estimated loss selling $1k: " + pc(r.sell_1k_loss_pct_main) + "; selling $10k: " + pc(r.sell_10k_loss_pct_main) + "." + DATA_NOTE + " (" + src + ")";
   const t = snap.trust[mint];

@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
+import lookalike  # noqa: E402
 import pvp  # noqa: E402
 import trustmeter  # noqa: E402
 import wallet  # noqa: E402
@@ -115,7 +116,9 @@ def token_result(mint):
             gap_s = "{:,.0f}x to {:,.0f}x".format(r["gap_min"], r["gap_max"])
     else:
         pools = "%s in pools" % fmt_usd(r.get("token_side_reserve_all_pools_usd"))
-    title = "%s: %s on paper, %s" % (r.get("symbol") or mint[:6], fmt_usd(r.get("valuation_usd")), pools)
+    lk_row = next((x for x in snap.get("lookalikes", []) if x.get("address") == mint), None)
+    shown = lookalike.marked_symbol(mint, r.get("symbol"), (lk_row.get("looks_like") or "a major token") if lk_row else None, same_name=bool(lk_row and lk_row.get("letters") == []))   # only when the snapshot says so; otherwise the broader word
+    title = "%s: %s on paper, %s" % (shown, fmt_usd(r.get("valuation_usd")), pools)
     desc = lead + ("Gap %s. Estimated loss selling $1k: %s; selling $10k: %s.%s (%s)" % (
         gap_s,
         ("%.2f%%" % r["sell_1k_loss_pct_main"]) if r.get("sell_1k_loss_pct_main") is not None else "n/a",

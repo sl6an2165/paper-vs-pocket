@@ -623,7 +623,7 @@ class PresentationCleanup(unittest.TestCase):
         for needle in ("Which letters?", "All details and on-chain checks", "Also checked, no effect on the score", "function tmLegend(",
                        "function estNote(", "var BANDNOTE='Concern here refers to the liquidity data in this snapshot, not to the project",
                        "class=\"mdet\"", "details',undefined,'rowflags'", "Status flags are from the wallet check", "tmini ns", "tmini unck",
-                       "more deduction", "function cardTitle("):
+                       "more deduction", "function titleEl("):   # titleEl (lookalike marks) replaced cardTitle
             self.assertIn(needle, h, needle)
         self.assertNotIn("['flags','Flags'", h)                      # no separate Flags column in Top gaps
         self.assertNotIn("Unstable number: ", h)                      # UNSTABLE is said once per card
@@ -723,7 +723,7 @@ class PageLayout(unittest.TestCase):
                     tog.evaluate("e=>e.open=true")
                 pg.wait_for_timeout(150)
                 for lk in pg.query_selector_all("#lookalike .lkletters"):
-                    cell = lk.evaluate_handle("e=>e.closest('td')")
+                    cell = lk.evaluate_handle("e=>e.closest('td, .wl')")   # the watchlist is cards (.wl) in the makeover
                     lb, cb = lk.bounding_box(), cell.as_element().bounding_box()
                     self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d (%s)" % (w, label))
                 # lookalike table: exactly the expected rows; with none, no empty headers, a plain sentence instead
@@ -742,10 +742,10 @@ class PageLayout(unittest.TestCase):
                     self.assertEqual(pg.evaluate("document.getElementById('lktblw').offsetParent===null"), n_rows == 0, label)
                     self.assertEqual(pg.evaluate("document.getElementById('lkempty').offsetParent===null"), n_rows > 0, label)
                     if n_rows == 0:
-                        self.assertEqual(pg.inner_text("#lkempty"), "No lookalikes this run: none among today\u2019s top 60 by volume.")
+                        self.assertEqual(pg.evaluate("(()=>{var c=document.getElementById('lkempty').cloneNode(true);c.querySelectorAll('[aria-hidden=true]').forEach(x=>x.remove());return c.textContent})()"), "No lookalikes this run: none among today\u2019s top 60 by volume.")
                     self.assertEqual(len(pg.query_selector_all("#lookalike #lktbl .lkletters")), n_rows, label)
                     # the pinned watchlist is shown on both, with its own letter lists
-                    self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr').length"), 3, label)
+                    self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr, #lkwatch .wl').length"), 3, label)   # table rows, or cards in the makeover
                     self.assertEqual(len(pg.query_selector_all("#lkwatch .lkletters")), 2, label)   # 8ru8En (plain USDC) has no lookalike letters
                     wl = pg.inner_text("#lkwatch")
                     self.assertIn("First seen: 5 Dec 2026, 15:57 Dubai time", wl)
@@ -753,8 +753,10 @@ class PageLayout(unittest.TestCase):
                     self.assertIn("through the extra USDT/USDC pool search, outside that run\u2019s top 60", wl)
                     self.assertNotIn(" of 10 published runs", wl)   # no run total: it would go stale on quiet days (the file keeps its bookkeeping)
                 # the trust mini chip never wraps its band name
-                for mini in pg.query_selector_all("#tbl .tmini"):
-                    self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")
+                for mini in pg.query_selector_all("#tbl .tmini"):   # the makeover lets the chip wrap after the score on phone cards; the band name stays whole
+                    self.assertEqual(mini.evaluate("e=>{var b=e.querySelector('.tmbn');return getComputedStyle(b||e).whiteSpace}"), "nowrap")
+                    if w >= 1280:
+                        self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")
                 self.assertEqual(pg.evaluate("document.querySelectorAll('#tbl thead th').length"), 9)   # Flags column merged away
                 pg.close()
             b.close()

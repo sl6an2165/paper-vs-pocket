@@ -191,3 +191,26 @@ test("burn addresses get a plain note, not a dollar value", async () => {
     assert.equal(calls, 0);
   } finally { globalThis.fetch = realFetch; }
 });
+
+import { markedSymbol, OFFICIAL_MINTS } from "../src/marks.js";
+test("Blink text: a lookalike never shows as a bare ticker; the genuine SOL, USDC and USDT say official mint; nothing else is marked", async () => {
+  assert.equal(markedSymbol(M, "USDT", "USDT"), "\u26a0 LOOKALIKE of USDT, not the official Tether (USDT) token: \u201cUSDT\u201d (8dus\u2026DzFv)");
+  assert.equal(markedSymbol(OFFICIAL_MINTS.USDC, "USDC", null), "USDC (\u2713 official mint)");
+  assert.equal(markedSymbol(OFFICIAL_MINTS.SOL, "SOL", null), "SOL (\u2713 official mint)");
+  assert.equal(markedSymbol(TOLY, "BONK", null), "BONK");
+  assert.equal(markedSymbol("8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz", "USDC", "USDC", true), "\u26a0 SAME-NAME COPY of USDC, not the official Circle (USDC) token: \u201cUSDC\u201d (8ru8\u2026Cvxz)");
+  assert.doesNotMatch(markedSymbol(M, "USDT", "USDT"), /scam|fraud|impersonat/i);
+  const env = { SITE_URL: SITE };
+  const row = { address: M, symbol: "USDT", looks_like: "USDT", valuation_usd: 8.3e10, token_side_reserve_all_pools_usd: 6600, gap_ratio: 1.3e7, sell_1k_loss_pct_main: 13, sell_10k_loss_pct_main: 60 };
+  globalThis.fetch = async () => new Response(JSON.stringify({ generated: "2026-12-09 17:23", rows: [], lookalikes: [row], trust: {} }));
+  const j = await (await worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + M, { method: "POST", body: "{}" }), env, {})).json();
+  assert.match(j.links.next.action.title, /^\u26a0 LOOKALIKE of USDT, not the official Tether \(USDT\) token/);
+  const ru = "8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz";
+  globalThis.fetch = async () => new Response(JSON.stringify({ generated: "2026-12-09 17:23", rows: [], lookalikes: [{ ...row, address: ru, symbol: "USDC", looks_like: "USDC", letters: [] }], trust: {} }));
+  const c = await (await worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + ru, { method: "POST", body: "{}" }), env, {})).json();
+  assert.match(c.links.next.action.title, /^\u26a0 SAME-NAME COPY of USDC, not the official Circle \(USDC\) token: \u201cUSDC\u201d \(8ru8\u2026Cvxz\)/);
+  const usdt = OFFICIAL_MINTS.USDT;
+  globalThis.fetch = async () => new Response(JSON.stringify({ generated: "2026-12-09 17:23", rows: [{ ...row, address: usdt, looks_like: undefined }], lookalikes: [], trust: {} }));
+  const k = await (await worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + usdt, { method: "POST", body: "{}" }), env, {})).json();
+  assert.match(k.links.next.action.title, /^USDT \(\u2713 official mint\): /);
+});

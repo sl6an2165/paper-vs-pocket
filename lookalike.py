@@ -33,6 +33,10 @@ FALLBACK_CANONICAL = {
     "SOL": "So11111111111111111111111111111111111111112",
 }
 
+# Who issues each of the three assets the page marks "Official mint" (wording only: the mints themselves are FALLBACK_CANONICAL above,
+# the detection is unchanged). Used for "lookalike, not the official Tether (USDT) token".
+ISSUER = {"USDT": "Tether", "USDC": "Circle", "SOL": "Solana"}
+
 # Lookalike letters -> Latin. Small, hand-checked subset of Unicode confusables.
 CONFUSABLES = {
     # Cyrillic
@@ -128,3 +132,23 @@ def classify(symbol, name, mint, canonical, listed):
         "severity": severity, "letters": odd,
         "coingecko_listing": ("%s (%s)" % (cg[2], cg[0])) if cg else "",
     }
+
+
+def issuer_name(symbol):
+    """"Tether (USDT)" for the three assets with a known issuer, else just the ticker."""
+    return "%s (%s)" % (ISSUER[symbol], symbol) if symbol in ISSUER else symbol
+
+
+def marked_symbol(mint, symbol, looks_like=None, canonical=None, same_name=False):
+    """The ticker as Blink text shows it. Plain text only (a Blink title cannot be styled), so the mark is a word plus a glyph:
+    a lookalike never appears as a bare ticker, and the genuine SOL, USDC and USDT say "official mint".
+    Driven by the detection's own output (`looks_like` is set only for tokens in the lookalike list) and the canonical mints."""
+    canonical = canonical or FALLBACK_CANONICAL
+    sym = symbol or (mint[:6] if mint else "")
+    if looks_like:
+        looks_like = looks_like if isinstance(looks_like, str) else "a major token"
+        word = "SAME-NAME COPY" if same_name else "LOOKALIKE"   # same_name: the ticker is the real one's letters exactly (no lookalike letters)
+        return "\u26a0 %s of %s, not the official %s token: \u201c%s\u201d (%s\u2026%s)" % (word, looks_like, issuer_name(looks_like), sym, mint[:4], mint[-4:])
+    if mint in canonical.values():
+        return "%s (\u2713 official mint)" % sym
+    return sym
