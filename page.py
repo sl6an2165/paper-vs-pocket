@@ -157,6 +157,9 @@ def trust_js():
 
 def render(payload, method_html, disclaimer, generated):
     """The page HTML for an (annotated) payload. Shared by pvp.py and rerender.py."""
+    if "watchlist" not in payload:      # the pinned lookalike watchlist (display only), from lookalike_watchlist.json
+        import watchlist
+        payload = dict(payload, watchlist=watchlist.load())
     return (TEMPLATE.replace("__BURN__", json.dumps(wallet.BURN_ADDRESSES)).replace("__PAIRMATHJS__", pairmath_js()).replace("__REPORT__", REPORT_URL).replace("__DISPUTE__", DISPUTE_URL).replace("__TRUSTJS__", trust_js()).replace("__DISCLAIMER__", html.escape(disclaimer))
             .replace("__ATTR__", ATTRIBUTION_URL).replace("__GT__", GT_URL).replace("__METHOD__", method_html)
             .replace("__GENERATED__", html.escape(generated)).replace("__SITE__", SITE_URL)
@@ -393,6 +396,8 @@ details.lkl{margin:2px 0 0;padding:0;border:0;background:none}details.lkl>summar
 #lktbl td,#lktbl th{padding-left:6px;padding-right:6px}
 #tbl td,#tbl th{padding-left:7px;padding-right:7px}
 #lktbl td.l.w{max-width:210px;white-space:normal}
+/* lookalike watchlist (11 Dec) */
+#lkwatch h3{font-size:15px;margin:14px 0 4px}#lkwatch .sub{margin-top:0}#lkwatch td.l.w{max-width:260px;white-space:normal}#lkwatch small{display:block;color:#475569}.lkempty{font-weight:600;margin:6px 0}
 @media (max-width:700px){#tourbox{display:none}.chiprow{justify-content:flex-start}}
 
 /* outside lists + report link */
@@ -559,7 +564,9 @@ tr.clickable:hover td,tr.clickable:focus-within td{background:#1e293b}
 
 <section class="blk" id="lookalike"><h2>Lookalike alert</h2>
 <p class="sub">Tokens whose ticker reads like a major asset (USDT, USDC, SOL, JUP and others) once lookalike letters are folded to Latin, but whose mint is not the one CoinGecko lists for that asset. Each one gets on-chain red-flag checks: mint and freeze authority, top-holder share, and Pyth. Always compare the mint, not the ticker.</p>
-<div class="tablew"><table id="lktbl" class="rt"><thead></thead><tbody></tbody></table></div>
+<p class="lkempty" id="lkempty" hidden></p>
+<div class="tablew" id="lktblw"><table id="lktbl" class="rt"><thead></thead><tbody></tbody></table></div>
+<div id="lkwatch" hidden></div>
 <p class="note" id="lknote"></p></section>
 
 <section class="blk" id="wallet"><h2>Check a wallet: paper value vs pocket value</h2>
@@ -836,7 +843,7 @@ function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return n
 (function(){var th=document.querySelector('#lktbl thead'),tb=document.querySelector('#lktbl tbody');var tr=el('tr');
  [['Ticker shown','l'],['Mint','l'],['Valuation',''],['Token in pools',''],['Gap',''],['Liquidity trust','l w'],['On-chain red flags','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);
  var list=LK.slice().sort(function(a,b){return (b.severity-a.severity)||((b.valuation_usd||0)-(a.valuation_usd||0));});
- if(!list.length){var r=el('tr');var td=el('td','No lookalikes found in this snapshot.','l');td.colSpan=7;r.appendChild(td);tb.appendChild(r);}
+ if(!list.length){$('lktblw').hidden=true;$('lkempty').hidden=false;$('lkempty').textContent='No lookalikes this run: none among today\u2019s top '+rows.length+' by volume.';}  /* 11 Dec: no empty table headers */
  list.forEach(function(x){var r=el('tr',undefined,'clickable');r.addEventListener('click',function(e){if(e.target.tagName!=='A')openToken(x.address);});
   var c0=el('td',undefined,'l');c0.appendChild(el('b',x.symbol+' → reads as '+x.looks_like));c0.appendChild(el('small',x.level,'lklvl'));
   if(x.letters&&x.letters.length){var ld=el('details',undefined,'lkl');ld.appendChild(el('summary','Which letters?'));ld.appendChild(el('div',x.letters.join(' · '),'lkletters'));ld.addEventListener('click',function(e){e.stopPropagation();});c0.appendChild(ld);}r.appendChild(c0);
@@ -850,6 +857,23 @@ function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return n
   else c5.appendChild(el('small','not checked this run'));r.appendChild(c5);tb.appendChild(r);});
  labelize(document.getElementById('lktbl'));
  $('lknote').textContent='Letters are listed under "Which letters?". Canonical mints come from CoinGecko /coins/list (include_platform=true): '+Object.keys(meta.canonical||{}).map(function(k){return k+' '+short(meta.canonical[k]);}).join(', ')+'. Click a row for the full on-chain checks.';})();
+/* lookalike watchlist (11 Dec): mints the lookalike check flagged on earlier published pages, with when and why, frozen figures;
+   display only (never in LKSET, never scored). Loaded from lookalike_watchlist.json by page.render. */
+(function(){var W=P.watchlist||[];if(!W.length)return;var box=$('lkwatch');box.hidden=false;
+ box.appendChild(el('h3','Watchlist: flagged on earlier pages'));
+ box.appendChild(el('p','Lookalikes this check flagged on earlier published pages, kept here with when and why so they stay visible after they drop out of the day\u2019s top tokens. The figures are from the last page that flagged them, not today; they are not refreshed and do not count toward any score.','sub'));
+ var w=el('div',undefined,'tablew'),t=el('table',undefined,'rt'),th=el('thead'),tb=el('tbody'),tr=el('tr');
+ [['Ticker shown','l'],['Mint','l'],['Flagged','l w'],['Why','l w'],['Last figures','l w']].forEach(function(h){tr.appendChild(el('th',h[0],h[1]));});th.appendChild(tr);t.appendChild(th);t.appendChild(tb);w.appendChild(t);box.appendChild(w);
+ W.forEach(function(x){var R=x.reason||{},C=x.case||{},r=el('tr');
+  var c0=el('td',undefined,'l');c0.appendChild(el('b',(R.symbol||'?')+' \u2192 reads as '+(R.looks_like||'?')));c0.appendChild(el('small',R.level||'','lklvl'));
+  if(R.letters&&R.letters.length){var ld=el('details',undefined,'lkl');ld.appendChild(el('summary','Which letters?'));ld.appendChild(el('div',R.letters.join(' \u00b7 '),'lkletters'));c0.appendChild(ld);}r.appendChild(c0);
+  var c1=el('td',undefined,'l mono');c1.appendChild(vlink(gtToken(x.address),short(x.address)));r.appendChild(c1);
+  var c2=el('td',undefined,'l w');c2.appendChild(el('span','First '+dubai(x.first_flagged_utc)));c2.appendChild(el('small','Last '+dubai(x.last_flagged_utc)+' \u00b7 on '+(x.published_runs_flagged||'?')+' published runs'));c2.appendChild(el('small',LKSET[x.address]?'Flagged again in this run (see the table above)':'Not flagged in this run'));r.appendChild(c2);
+  r.appendChild(el('td',x.why||'','l w'));
+  var c4=el('td',undefined,'l w');c4.appendChild(el('span','Valuation '+usd(C.valuation_usd)+' \u00b7 token in pools '+usd(C.token_side_reserve_all_pools_usd)+' \u00b7 gap '+xx(C.gap_ratio)));
+  c4.appendChild(el('small','Liquidity trust '+C.trust_score+'/100 ('+C.trust_band+')'+((C.red_flags||[]).length?' \u00b7 '+C.red_flags.length+' red flag'+(C.red_flags.length>1?'s':''):'')));c4.appendChild(el('small','As of '+dubai(C.as_of_utc)));r.appendChild(c4);
+  tb.appendChild(r);});
+ labelize(t);})();
 /* gap table */
 var COLS=[['symbol','Token','l',null],['valuation_usd','Valuation',null,usd],['token_side_reserve_all_pools_usd','Token in pools',null,usd],
 ['gap_ratio','Gap',null,xx],['sell_1k_loss_pct_main','Loss $1k',null,pct],['sell_10k_loss_pct_main','Loss $10k',null,pct],

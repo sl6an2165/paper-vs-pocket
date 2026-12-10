@@ -31,6 +31,7 @@ def js_scores(inputs):
     return json.loads(out.stdout)
 
 
+ZERO_SNAPSHOT = os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-10_index.html")     # committed copy of the 10 Dec 2026 page (live main f192291): no lookalike among the top 60
 PINNED_SNAPSHOT = os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html")   # committed copy of the 9 Dec 2026 page: has the 8dusxw and 6FUsoD lookalikes
 
 
@@ -429,9 +430,7 @@ class Integration(unittest.TestCase):
         import pvp
         p = self.payload()
         md = pvp.readme_findings(p)
-        if p["lookalikes"]:   # only a snapshot that has a lookalike carries the 0/100 strings (pinned on a committed snapshot below)
-            self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
-            self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
+        # the lookalike 0/100 strings are checked on the pinned snapshots (PinnedSnapshot below: 2 lookalikes on 9 Dec, 0 on 10 Dec)
         self.assertRegex(md, r"ran on \d+ of \d+ tokens")   # the counts change with every daily run
         self.assertIn("unchecked", md)
         for bad in (" safe", " buy ", "avoid"):
@@ -454,9 +453,7 @@ class Integration(unittest.TestCase):
     def test_headline_scores_on_the_published_snapshot(self):
         p = self.payload()
         s = lambda pre: tm.score_for(p, next(x for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre)))
-        for pre in ("8dusxw", "6FUsoD"):   # looked at only while this lookalike is in the snapshot; the committed snapshot below pins them always
-            if any(x["address"].startswith(pre) for x in p["rows"] + p["lookalikes"]):
-                self.assertEqual((s(pre)["score"], s(pre)["level"]), (0, "red"), pre)
+        # 8dusxw and 6FUsoD are scored 0/red on the pinned 9 Dec snapshot (PinnedSnapshot below), whatever today's page holds
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
         for monero in [x for x in p["rows"] if x["address"].startswith("2HeAfX")]:   # present only while it is among the top tokens
@@ -490,6 +487,15 @@ class PinnedSnapshot(unittest.TestCase):
         self.assertEqual((s("6FUsoD")["score"], s("6FUsoD")["level"]), (0, "red"))
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
+
+    def test_the_10_dec_snapshot_has_no_lookalike_and_no_zero_score(self):
+        import pvp
+        p = payload_of(ZERO_SNAPSHOT)
+        self.assertEqual(len(p["lookalikes"]), 0)
+        self.assertEqual(len(p["rows"]), 60)
+        md = pvp.readme_findings(p)
+        self.assertNotIn("Liquidity trust 0/100", md)
+        self.assertIn("none among this run's top 60 tokens by volume", md)
 
     def test_readme_block_of_the_pinned_snapshot_carries_the_zero_score(self):
         import pvp
@@ -611,20 +617,34 @@ class PresentationCleanup(unittest.TestCase):
 
 @unittest.skipUnless(importlib.util.find_spec("playwright") and os.path.exists("/usr/bin/google-chrome"), "playwright/chrome not installed")
 class PageLayout(unittest.TestCase):
+    def pages(self):
+        """(label, file URL, lookalikes expected or None): the published page as committed, plus the two pinned snapshots re-rendered with
+        today's page code (9 Dec 2026: 2 lookalikes; 10 Dec 2026: none), so the lookalike table, its empty state and the watchlist are
+        always laid out, whatever the daily page holds."""
+        import page, pvp, tempfile
+        out = [("docs", "file://" + os.path.join(ROOT, "docs", "index.html"), None)]
+        d = tempfile.mkdtemp()
+        for label, src, n in (("pinned 9 Dec", PINNED_SNAPSHOT, 2), ("10 Dec, no lookalikes", ZERO_SNAPSHOT, 0)):
+            p = payload_of(src)
+            path = os.path.join(d, os.path.basename(src))
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(page.render(p, pvp.METHOD_HTML, pvp.DISCLAIMER, p["meta"]["generated"]))
+            out.append((label, "file://" + path, n))
+        return out
+
     def test_tables_fit_at_1280_1440_and_390(self):
         from playwright.sync_api import sync_playwright
-        url = "file://" + os.path.join(ROOT, "docs", "index.html")
         errs = []
         with sync_playwright() as pw:
             b = pw.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-            for w in (1280, 1440, 390):
+            for (label, url, n_lk), w in [(pg_, w_) for pg_ in self.pages() for w_ in (1280, 1440, 390)]:
                 pg = b.new_page(viewport={"width": w, "height": 900})
                 pg.on("pageerror", lambda e: errs.append(str(e)))
                 pg.goto(url)
                 pg.wait_for_timeout(400)
                 for sel in ("#lookalike .tablew", "#gaps .tablew"):
-                    sw, cw = pg.evaluate("s=>{var e=document.querySelector(s);return [e.scrollWidth,e.clientWidth]}", sel)
-                    self.assertLessEqual(sw, cw, "%s overflows at %d" % (sel, w))
+                    for sw, cw in pg.evaluate("s=>Array.prototype.map.call(document.querySelectorAll(s),function(e){return [e.scrollWidth,e.clientWidth]})", sel):
+                        self.assertLessEqual(sw, cw, "%s overflows at %d (%s)" % (sel, w, label))
                 self.assertLessEqual(*pg.evaluate("[document.documentElement.scrollWidth,innerWidth]"))
                 # each reason once per card: UNSTABLE / CIRCULAR callouts appear once in visible text
                 for card in pg.query_selector_all("#cases .case"):
@@ -640,9 +660,24 @@ class PageLayout(unittest.TestCase):
                 for lk in pg.query_selector_all("#lookalike .lkletters"):
                     cell = lk.evaluate_handle("e=>e.closest('td')")
                     lb, cb = lk.bounding_box(), cell.as_element().bounding_box()
-                    self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d" % w)
-                if p_lookalikes(url):   # the letter lists exist only when the snapshot has lookalikes
-                    self.assertGreater(len(pg.query_selector_all("#lookalike .lkletters")), 0)
+                    self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d (%s)" % (w, label))
+                # lookalike table: exactly the expected rows; with none, no empty headers, a plain sentence instead
+                n_rows = pg.evaluate("document.querySelectorAll('#lktbl tbody tr').length")
+                if n_lk is None:
+                    # docs/index.html is the page as published, rendered by the code of its day (one message row when it had none)
+                    self.assertEqual(n_rows, p_lookalikes(url) or 1, label)
+                else:
+                    # re-rendered with today's code: exactly the expected rows; with none, no empty headers but a plain sentence
+                    self.assertEqual((n_rows, p_lookalikes(url)), (n_lk, n_lk), label)
+                    self.assertEqual(pg.evaluate("document.getElementById('lktblw').offsetParent===null"), n_rows == 0, label)
+                    self.assertEqual(pg.evaluate("document.getElementById('lkempty').offsetParent===null"), n_rows > 0, label)
+                    if n_rows == 0:
+                        self.assertEqual(pg.inner_text("#lkempty"), "No lookalikes this run: none among today\u2019s top 60 by volume.")
+                    self.assertEqual(len(pg.query_selector_all("#lookalike #lktbl .lkletters")), n_rows, label)
+                    # the pinned watchlist is shown on both, with its own letter lists
+                    self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr').length"), 2, label)
+                    self.assertEqual(len(pg.query_selector_all("#lkwatch .lkletters")), 2, label)
+                    self.assertIn("First 5 Dec 2026, 15:57 Dubai time", pg.inner_text("#lkwatch"))
                 # the trust mini chip never wraps its band name
                 for mini in pg.query_selector_all("#tbl .tmini"):
                     self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")

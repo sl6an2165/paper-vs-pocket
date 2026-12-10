@@ -1,0 +1,117 @@
+{
+ "about": "Pinned lookalike watchlist and case file (display only; see watchlist.py). Only mints the lookalike detection flagged on a published page; figures frozen from the last page that flagged them. Never used for a score.",
+ "entries": [
+  {
+   "address": "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv",
+   "added_utc": "2026-12-11",
+   "first_flagged_utc": "2026-12-05 11:57",
+   "first_flagged_commit": "8509a36",
+   "last_flagged_utc": "2026-12-09 17:23",
+   "last_flagged_commit": "a7e2669",
+   "flagged_on": [
+    "2026-12-05",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "published_runs_flagged": 9,
+   "dropped_out": "2026-12-10 11:42 UTC (f192291): not among the top 60 tokens by volume, so not scanned that day",
+   "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
+   "reason": {
+    "symbol": "ՍЅᎠТ",
+    "looks_like": "USDT",
+    "canonical_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "level": "lookalike letters, not the canonical mint",
+    "letters": [
+     "Ս U+054D ARMENIAN CAPITAL LETTER SEH",
+     "Ѕ U+0405 CYRILLIC CAPITAL LETTER DZE",
+     "Ꭰ U+13A0 CHEROKEE LETTER A",
+     "Т U+0422 CYRILLIC CAPITAL LETTER TE"
+    ]
+   },
+   "case": {
+    "main_dex": "meteora-damm-v2",
+    "main_pool": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+    "main_pool_other_mint": "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
+    "valuation_usd": 99372700000.0,
+    "valuation_basis": "fdv",
+    "token_side_reserve_all_pools_usd": 6637.3,
+    "gap_ratio": 14971800.0,
+    "volume_24h_usd": 951630000.0,
+    "sell_10k_loss_pct_main": 60.1059,
+    "flags": "GAP>100x | EXIT10k>10% | UNUSUAL SYMBOL | SUSPECT TOP POOL | UNSTABLE",
+    "days_seen": 5,
+    "reserve_min": 6587.99,
+    "reserve_max": 769200000.0,
+    "unstable_reasons": [
+     "token-side liquidity ranged $6.6k to $769.2M (116.8k×) over 5 daily runs"
+    ],
+    "circular_reasons": [],
+    "as_of_utc": "2026-12-09 17:23",
+    "trust_score": 0,
+    "trust_band": "Very high concern",
+    "red_flags": [
+     "Top 10 holders own 99.0% of supply across 151 holders (one of them may be a pool)."
+    ]
+   },
+   "source": "fixtures/snapshots/published_2026-12-09_index.html (copy of the page published at a7e2669)"
+  },
+  {
+   "address": "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
+   "added_utc": "2026-12-11",
+   "first_flagged_utc": "2026-12-05 11:57",
+   "first_flagged_commit": "8509a36",
+   "last_flagged_utc": "2026-12-09 17:23",
+   "last_flagged_commit": "a7e2669",
+   "flagged_on": [
+    "2026-12-05",
+    "2026-12-07",
+    "2026-12-08",
+    "2026-12-09"
+   ],
+   "published_runs_flagged": 9,
+   "dropped_out": "2026-12-10 11:42 UTC (f192291): not among the top 60 tokens by volume, so not scanned that day",
+   "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
+   "reason": {
+    "symbol": "ՍЅᎠТ",
+    "looks_like": "USDT",
+    "canonical_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "level": "lookalike letters, not the canonical mint",
+    "letters": [
+     "Ս U+054D ARMENIAN CAPITAL LETTER SEH",
+     "Ѕ U+0405 CYRILLIC CAPITAL LETTER DZE",
+     "Ꭰ U+13A0 CHEROKEE LETTER A",
+     "Т U+0422 CYRILLIC CAPITAL LETTER TE"
+    ]
+   },
+   "case": {
+    "main_dex": "meteora-damm-v2",
+    "main_pool": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+    "main_pool_other_mint": "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv",
+    "valuation_usd": 99001900000.0,
+    "valuation_basis": "fdv",
+    "token_side_reserve_all_pools_usd": 5.50275,
+    "gap_ratio": 17991400000.0,
+    "volume_24h_usd": 951630000.0,
+    "sell_10k_loss_pct_main": 99.945,
+    "flags": "GAP>100x | EXIT10k>10% | UNUSUAL SYMBOL | LIQ DOWN | UNSTABLE | CIRCULAR TVL",
+    "days_seen": 5,
+    "reserve_min": 5.50274,
+    "reserve_max": 1220400000.0,
+    "unstable_reasons": [
+     "token-side liquidity ranged $5.50 to $1.2B (221.8M×) over 5 daily runs"
+    ],
+    "circular_reasons": [
+     "its main pool's $1.1B TVL is almost all the token itself (other side $1.36), so that TVL is priced by the token's own price"
+    ],
+    "as_of_utc": "2026-12-09 17:23",
+    "trust_score": 0,
+    "trust_band": "Very high concern",
+    "red_flags": [
+     "Top 10 holders own 96.1% of supply across 158 holders (one of them may be a pool)."
+    ]
+   },
+   "source": "fixtures/snapshots/published_2026-12-09_index.html (copy of the page published at a7e2669)"
+  }
+ ]
+}

@@ -198,33 +198,46 @@ class ReadmeBlockTests(unittest.TestCase):
             h = f.read()
         return json.loads(h.split('type="application/json">')[1].split("</script>")[0])
 
-    def test_block_uses_payload_figures_and_snapshot_time(self):
-        p = self._payload()
+    def _snap(self, name):
+        with open(os.path.join(ROOT, "fixtures", "snapshots", name), encoding="utf-8") as f:
+            return json.loads(f.read().split('type="application/json">')[1].split("</script>")[0])
+
+    def _check_block(self, p, lookalikes):
+        """The block for payload `p`, after asserting it holds exactly `lookalikes` lookalikes (no silent pass when there are none)."""
+        self.assertEqual(len(p["lookalikes"]), lookalikes)
         md = pvp.readme_findings(p)
         self.assertTrue(md.startswith(pvp.README_START))
         self.assertTrue(md.rstrip().endswith(pvp.README_END))
-        lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))
-        if lk:   # a daily snapshot can have no lookalike (10 Dec 2026 had none): then the tour leads with the first case instead
-            self.assertIn(pvp._usd2(lk[0]["valuation_usd"]), md)
-            self.assertIn(pvp.pools_headline(lk[0])[0], md)
-        elif p.get("cases"):
-            c = p["cases"][0]
-            self.assertIn(pvp._usd2(c.get("valuation_usd")), md)
-            self.assertIn(pvp._usd2(c.get("token_side_reserve_all_pools_usd")), md)
         dub, utc = pvp._dubai(p["meta"]["generated"])
         self.assertIn(dub, md)
         self.assertIn("honest note on unstable numbers", md)
+        return md
+
+    def test_block_on_the_published_page(self):
+        p = self._payload()
+        with open(os.path.join(ROOT, "docs", "blink-data.json"), encoding="utf-8") as f:
+            expected = len(json.load(f)["lookalikes"])          # written by the same run as the page, from the same scan
+        md = self._check_block(p, expected)
+        self.assertIn("lists %d token" % expected if expected else "none among this run's top %d tokens by volume" % len(p["rows"]), md)
 
     def test_pinned_snapshot_block_uses_the_top_lookalike_figures(self):
-        """The lookalike part of the check above, pinned to a committed snapshot (9 Dec 2026, with the 8dusxw and 6FUsoD lookalikes)."""
-        import json
-        with open(os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html"), encoding="utf-8") as f:
-            p = json.loads(f.read().split('type="application/json">')[1].split("</script>")[0])
-        md = pvp.readme_findings(p)
+        """9 Dec 2026, with the 8dusxw and 6FUsoD lookalikes: the tour leads with the top lookalike."""
+        p = self._snap("published_2026-12-09_index.html")
+        md = self._check_block(p, 2)
         lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))
-        self.assertGreater(len(lk), 0)
         self.assertIn(pvp._usd2(lk[0]["valuation_usd"]), md)
         self.assertIn(pvp.pools_headline(lk[0])[0], md)
+        self.assertIn("lists 2 tokens whose ticker reads as a major stablecoin", md)
+
+    def test_snapshot_without_lookalikes_leads_with_the_first_case(self):
+        """10 Dec 2026 (live main f192291) had no lookalike among the top 60: the tour leads with the first case and says what "none" covers."""
+        p = self._snap("published_2026-12-10_index.html")
+        md = self._check_block(p, 0)
+        c = p["cases"][0]
+        self.assertIn(pvp._usd2(c.get("valuation_usd")), md)
+        self.assertIn(pvp._usd2(c.get("token_side_reserve_all_pools_usd")), md)
+        self.assertIn("none among this run's top 60 tokens by volume", md)
+        self.assertIn("keeps a watchlist of 2 mints flagged on earlier pages", md)
 
     def test_unstable_headline_leads_with_lowest_reading_not_latest(self):
         mint = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
@@ -287,11 +300,13 @@ class OtherSideLookalikeTests(unittest.TestCase):
             h = f.read()
         self.assertIn("function otherLk(r)", h)
         self.assertIn("',olk,' with no real value, so a seller would not get that amount.", h)
-        p = json.loads(h.split('type="application/json">')[1].split("</script>")[0])
+        # pinned: the 9 Dec 2026 snapshot has 8dusxw in the case file, paired with the 6FUsoD lookalike
+        with open(os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html"), encoding="utf-8") as f:
+            p = json.loads(f.read().split('type="application/json">')[1].split("</script>")[0])
         case = [c for c in p["cases"] if c["address"] == self.A]
-        if case:  # the 8 Dec snapshot has 8dusxw in the case file, paired with the 6FUsoD lookalike
-            self.assertTrue(case[0]["main_pool_other_is_lookalike"])
-            self.assertEqual(case[0]["main_pool_other_mint"], self.B)
+        self.assertEqual(len(case), 1)
+        self.assertTrue(case[0]["main_pool_other_is_lookalike"])
+        self.assertEqual(case[0]["main_pool_other_mint"], self.B)
 
 
 if __name__ == "__main__":

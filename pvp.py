@@ -1057,8 +1057,14 @@ def readme_findings(payload):
         L.append("%d. **A real wallet, paper vs pocket:** [%s](%s#wallet=%s) holds %s on paper, with about %s estimated if it sold into the pools (saved check, %s). Tick \"Exclude native SOL\" to see the rest." % (
             n, lab, SITE, w["owner"], _usd2(w.get("paper_usd")), _usd2(w.get("pocket_usd")), _dubai(w.get("generated", ""))[0]))
         n += 1
-    L.append("%d. **Fake \"USDT\" tickers:** [the lookalike alert](%s#lookalike) lists %d token%s whose ticker reads as a major stablecoin but whose mint is not the canonical one." % (
-        n, SITE, len(lk), "" if len(lk) == 1 else "s"))
+    if lk:
+        L.append("%d. **Fake \"USDT\" tickers:** [the lookalike alert](%s#lookalike) lists %d token%s whose ticker reads as a major stablecoin but whose mint is not the canonical one." % (
+            n, SITE, len(lk), "" if len(lk) == 1 else "s"))
+    else:       # 11 Dec 2026: say what "none" covers, and point at the pinned watchlist
+        import watchlist as watchlist_mod
+        wl = payload.get("watchlist") if payload.get("watchlist") is not None else watchlist_mod.load()
+        L.append("%d. **Fake \"USDT\" tickers:** none among this run's top %d tokens by volume; [the lookalike alert](%s#lookalike) keeps a watchlist of %d mint%s flagged on earlier pages, with when and why." % (
+            n, len(payload.get("rows") or []), SITE, len(wl), "" if len(wl) == 1 else "s"))
     L += ["", "## What it found (live page snapshot %s)" % stamp, "",
           "The page is rebuilt from a live CoinGecko run each day, and this block is rewritten from the same data. Every number on the page links to GeckoTerminal so you can check it.", "",
           "| Case | On paper | Token held in all its pools | What else the data shows |", "|---|---|---|---|"]
