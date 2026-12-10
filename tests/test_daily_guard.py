@@ -718,6 +718,34 @@ class WorkflowMatch(Base):
         self.assertEqual(run(["workflow-match", "--running", self.p("none.yml"), "--reviewed", os.path.join(HERE, "ci", "daily.yml")])[0], 1)
 
 
+class DerivedBeforeTests(unittest.TestCase):
+    """f11: the pre-run tests check that the committed README findings block and docs/blink-data.json are what today's code derives from
+    the committed page. A merge that changes that code (wording, fields) would fail them on the next scheduled run, so the workflow
+    rebuilds both (rerender.py --derived, no network, page untouched) right before the pre-run `make test`, after the watchlist rebuild."""
+
+    def test_rerender_derived_runs_before_the_pre_run_tests(self):
+        with open(os.path.join(HERE, "ci", "daily.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        step = wf[wf.index("- name: Code checks and tests"):]
+        step = step[:step.index("\n      - name:")]
+        derived = step.index("python3 rerender.py --derived docs/index.html")
+        self.assertLess(derived, step.index("make test"))
+        self.assertLess(wf.index("- name: Rebuild the lookalike watchlist"), wf.index("- name: Code checks and tests"))
+        # and the files it rewrites are among those the run commits
+        commit = wf[wf.index("git add -A --"):].split("\n")[0]
+        for path in ("README.md", "docs"):
+            self.assertIn(" " + path, commit)
+
+
+class GoLiveChecklist(unittest.TestCase):
+    def test_setup_includes_the_worker_redeploy(self):
+        # f11: worker/src changes reach the live Blink only through a deploy; the go-live steps must say so
+        with open(os.path.join(HERE, "SETUP-SECRET.md"), encoding="utf-8") as f:
+            setup = f.read()
+        self.assertIn("## 5. Redeploy the Worker", setup)
+        self.assertIn("npx wrangler deploy", setup)
+
+
 class Paths(Base):
     def setUp(self):
         super().setUp()

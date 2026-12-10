@@ -92,8 +92,10 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
   fails, the committed file is kept and a warning says so.
   - **No watchlist change on a day with no watchlist news.** The generator also rewrites bookkeeping on every published page
     (the `published_runs` list, `other_sources`, each entry's `published_runs_total`, commit ids, `dropped_out` and `top_sizes`).
-    Only `published_runs_total` and `top_sizes` are shown on the page ("on N of T published runs", and the note about shorter
-    earlier lists); they move with the number of published runs, not with detections, so on a quiet day the page's copy lags. After the rebuild the run compares the entries without that bookkeeping; if they are the same, the committed
+    Only `top_sizes` is shown on the page (the note about shorter earlier lists); it moves with the number of published runs,
+    not with detections, so on a quiet day that note can miss a list size first seen since. The page no longer shows
+    `published_runs_total`: "on N of T published runs" went stale the same way, so it now says "N published runs over D days",
+    and both figures change only with a detection. After the rebuild the run compares the entries without that bookkeeping; if they are the same, the committed
     file is put back, so the daily commit doesn't touch the watchlist. The file changes only for a new mint or a mint detected again
     (its last-detected date, days, top-60 run counts `in_top_runs` and `outside_top_runs`, and frozen figures). The bookkeeping then catches up in that same change.
 - **Timeout.** The job stops after 40 minutes: room for a slow run plus the Pages check, which waits up to 15.

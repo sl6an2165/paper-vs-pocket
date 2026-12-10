@@ -153,6 +153,10 @@ jobs:
           make_cmd="$(make -n live PVP_FLAGS="--max-calls ${MAIN_MAX_CALLS} --daily-budget ${LEFT} --calls-ledger x")"
           python3 ci/daily_guard.py preflight --budget "$DAILY_BUDGET" --main-max-calls "$MAIN_MAX_CALLS" \
             --allowed "$LEFT" --make-cmd "$make_cmd"
+          # The README findings block and docs/blink-data.json are derived from the committed page by the current code; rebuild them first,
+          # so a code change merged since the last run (new wording, new fields) cannot fail the pre-run tests. The page itself is untouched,
+          # no network, no key; make live rewrites both files again from today's data anyway.
+          python3 rerender.py --derived docs/index.html
           make test
           python3 tests/test_daily_guard.py
           make check-secrets

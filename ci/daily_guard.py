@@ -581,9 +581,10 @@ def watchlist_content(doc):
     page even when nothing was detected: the published_runs list, other_sources, and each entry's published_runs_total,
     commit ids (first/last_flagged_commit, source) and dropped_out (which names the next published run, so it appears the day
     after a mint stops being detected). top_sizes is the set of list sizes over all published runs, so a later run with a new
-    size (say 57 instead of 56 or 60) adds to it even when no lookalike was detected. published_runs_total and top_sizes are
-    shown on the page ("on N of T published runs"; the note about shorter earlier lists), but they move with the number of
-    published runs, not with detections, so a quiet day keeps the committed file and the page's copy of it lags by those runs.
+    size (say 57 instead of 56 or 60) adds to it even when no lookalike was detected. Of these only top_sizes is shown on the
+    page (the note about shorter earlier lists); it moves with the published runs, not with detections, so a quiet day keeps
+    the committed file and that note can miss a size first seen since. The page no longer shows published_runs_total (it
+    said "on N of T published runs" and went stale the same way); it shows N runs over D days, which are content.
     in_top_runs and outside_top_runs count only the runs that detected the mint, so they change only with a new detection and
     stay content."""
     out = {k: v for k, v in doc.items() if k not in BOOKKEEPING_TOP}

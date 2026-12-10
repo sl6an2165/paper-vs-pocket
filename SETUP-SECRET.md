@@ -10,6 +10,8 @@ workflows, and no bot ever handles the key. Reasons and limits are in [AUTOMATIO
 - **Best time:** after today's snapshot is on the live page (its "Last updated" shows today's date in Dubai time), and
   before 04:00 Dubai. The CoinGecko budget day is the **UTC day, which runs 04:00 to 04:00 Dubai time**.
 - **Terms note:** see "Terms note" at the end.
+- **Worker redeploy:** this release changes `worker/src/` (lookalike marks in Blink titles, the burn-address answer), and the
+  Worker does not update itself from GitHub. Redeploy it once, right after the release is on `main`: step 5 below.
 
 ## 0. Strategy Bot pauses its daily routine (you confirm in chat)
 
@@ -98,6 +100,32 @@ warnings show as yellow notes on the run page. Look at the run page once a day f
 that the detection catches is also a warning, so you see it there.
 
 **To turn it off:** open **Actions**, then **Daily snapshot**, then the **…** menu, then **Disable workflow**.
+
+## 5. Redeploy the Worker (once, after the release is on `main`)
+
+The daily run only refreshes data files (`docs/blink-data.json` is read by the Worker at request time), so the code in
+`worker/src/` reaches the live Blink only through a deploy. This release changes it, so redeploy once, after the merge
+is pushed and GitHub Pages shows the new page (the new Worker reads the new `blink-data.json` fields; the old Worker simply
+ignores them, so there is no bad moment in between). From `worker/`, signed in to the same Cloudflare account
+(details in [DEPLOY.md](DEPLOY.md#exact-commands-redeploy)):
+
+```bash
+cd worker
+npm install
+npm test             # all Worker tests pass before deploying
+npx wrangler deploy  # code only: the secrets already set stay as they are, nothing is re-entered or printed
+```
+
+Check (0 CoinGecko calls):
+
+```bash
+W=https://paper-vs-pocket.paper-vs-pocket.workers.dev
+curl -s $W/health    # {"ok":true,"key_configured":true,"rpc_configured":true}
+curl -s -X POST "$W/api/actions/liquidity-check?wallet=me" -d '{"account":"11111111111111111111111111111111"}'
+# new code: "Burn address: no wallet value" (the old Worker would start a wallet check instead)
+```
+
+If anything looks wrong, `npx wrangler rollback` returns to the previous version.
 
 ## Terms note
 
