@@ -7,7 +7,7 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 - **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
 - **Demo video (under 3 minutes):** VIDEO LINK: pending upload
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
-- **New (local branch, not yet live):** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, CoinGecko's coin list; information only, never part of a score), a **Report a fake** form (tokens, not people; reviewed by hand) and a dispute form. See [METHODOLOGY.md](METHODOLOGY.md).
+- **Also on the page:** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, CoinGecko's coin list; information only, never part of a score), a **Report a fake** form (tokens, not people; reviewed by hand) and a dispute form. See [METHODOLOGY.md](METHODOLOGY.md).
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
 
 ![Case file](preview/1-case-file.png)
@@ -70,7 +70,7 @@ git clone https://github.com/sl6an2165/paper-vs-pocket.git
 cd paper-vs-pocket
 
 make demo        # no key, no network: rebuilds report/index.html from recorded real responses
-make test        # 313 Python unit tests (a few skip without node, playwright or gitleaks) + synthetic test mode (cd worker && npm test: 17 more)
+make test        # 317 Python unit tests (a few skip without node, Playwright with Chrome, or gitleaks) + synthetic test mode (cd worker && npm test: 17 more)
 ```
 
 For live data you need your own free CoinGecko Demo key ([get one here](https://www.coingecko.com/en/api/pricing)). Put it in your shell, not in a file:
@@ -94,7 +94,7 @@ Windows: run the `python3 pvp.py ...` commands from the Makefile directly (`pyth
 
 **CoinGecko calls per day.** The daily run without the Best pair tab: about 23 to 32 (23 on 9 Dec, 32 on 10 Dec). With the Best pair tab (now the default): the same plus at most 25 = at most about 57. Both are far inside the Demo plan's 10,000 a month and our own 3,000 cap. A pairs run on 10 Dec with a warm cache made 21 calls. The pool-fee calls (about 6) and Jupiter quotes go to other services, not CoinGecko. **Combined daily budget: 57 calls, a hard limit** (`DAILY_COINGECKO_BUDGET` in `pvp.py`, the only place the number is written). The main run keeps its own limit of 40. The Best pair run gets min(25, 57 − calls the main run already made): 25 on a normal day (the main run used 32 on 10 Dec), 17 when the main run uses all 40. If nothing is left (0 or less) the Best pair run is skipped and the last pairs snapshot is carried forward, with its own timestamp; the page still marks it old after 48 hours and hides it after 7 days. Retries after an error are requests too, so they respect the same limits. Cache hits cost nothing.
 
-**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there (live runs so far: 5, 6 and 7 Dec 2026).
+**Daily run.** A scheduled job runs `make live` once a day and commits `docs/`, `history/` and `snapshots/`. `make live` passes the public Worker URL (`PVP_PROXY_URL`, defaulted in the Makefile) so the published page keeps the keyless wallet check. The page shows "Last updated … Dubai time" and a history chart that fills in from there.
 
 ## Keys and plans
 

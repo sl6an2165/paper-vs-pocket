@@ -597,7 +597,7 @@ tr.clickable:hover td,tr.clickable:focus-within td{background:#1e293b}
 <p class="note tmcov"></p>
 <div class="controls"><input type="text" id="q" aria-label="Search symbol, name or mint" placeholder="Search symbol, name or mint">
 <label class="note">Min main-pool TVL $ <input type="number" id="minTvl" aria-label="Minimum main-pool TVL in dollars" value="0" min="0" step="1000" style="width:110px"></label>
-<label class="note"><input type="checkbox" id="onlyFlag" aria-label="Show flagged tokens only"> Flagged only</label><span id="count" class="note"></span></div>
+<label class="note"><input type="checkbox" id="onlyFlag" aria-label="Show tokens with red flags only"> Red flags only</label><span id="count" class="note"></span></div>
 <div class="tablew"><table id="tbl" class="rt"><thead></thead><tbody></tbody></table></div>
 <p class="attr">On-chain data provided by <a href="__GT__" target="_blank" rel="noopener">GeckoTerminal</a> via the <a href="__ATTR__" target="_blank" rel="noopener">CoinGecko API</a>.</p></section>
 
@@ -684,7 +684,7 @@ function rangeNote(r,box){if(!r)return;if((r.days_seen||0)>=2){var t='Over '+r.d
  box.appendChild(el('div',(r.unstable?'UNSTABLE: ':'')+t,'range'));}if(r.circular_tvl&&(r.circular_reasons||[]).length){var cd=el('div',undefined,'range');cd.appendChild(el('span','\u26a0 Circular TVL','pill b-high'));cd.appendChild(document.createTextNode(' \u00b7 '+r.circular_reasons[0].split(' TVL is')[0].replace('its main pool\'s','Main pool')+'; other side '+r.circular_reasons[0].split('other side ')[1].split(')')[0]+circEnd(r)));var ch=el('details',undefined,'how');ch.appendChild(el('summary','How we worked this out'));r.circular_reasons.forEach(function(x){ch.appendChild(el('p',x.charAt(0).toUpperCase()+x.slice(1)+'.'));});cd.appendChild(ch);box.appendChild(cd);}}
 /* header + banner */
 $('updated').textContent=(meta.mode==='live'?'Last updated ':'Snapshot ')+dubai(meta.generated);
-$('snap').textContent=[(sum.tokens||0)+' tokens',DAYS.length?DAYS.length+' daily run'+(DAYS.length>1?'s':'')+' ('+dshort(DAYS[0])+(DAYS.length>1?' – '+dshort(DAYS[DAYS.length-1]):'')+')':'',meta.mode==='test'?'synthetic sample':'',meta.calls_note].filter(Boolean).join(' · ');
+$('snap').textContent=[(sum.tokens||0)+' tokens',DAYS.length?DAYS.length+' day'+(DAYS.length>1?'s':'')+' of snapshots ('+dshort(DAYS[0])+(DAYS.length>1?' – '+dshort(DAYS[DAYS.length-1]):'')+')':'',meta.mode==='test'?'synthetic sample':'',meta.calls_note].filter(Boolean).join(' · ');
 if(meta.mode==='test'){$('modebanner').appendChild(el('div','TEST MODE: SYNTHETIC sample data, not real market data. Do not quote these numbers.','testb'));}
 if(meta.mode==='demo'){$('modebanner').appendChild(el('div','DEMO MODE: rebuilt offline from recorded real CoinGecko responses (snapshot '+dubai(meta.source_snapshot)+'). Values are not live.','testb'));}
 /* 30-second tour */
@@ -857,8 +857,10 @@ function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return n
   else c5.appendChild(el('small','not checked this run'));r.appendChild(c5);tb.appendChild(r);});
  labelize(document.getElementById('lktbl'));
  $('lknote').textContent='Letters are listed under "Which letters?". Canonical mints come from CoinGecko /coins/list (include_platform=true): '+Object.keys(meta.canonical||{}).map(function(k){return k+' '+short(meta.canonical[k]);}).join(', ')+'. Click a row for the full on-chain checks.';})();
-/* lookalike watchlist (11 Dec): mints the lookalike check flagged on earlier published pages, with when and why, frozen figures;
+/* lookalike watchlist (11 Dec): mints the lookalike check detected on earlier published pages, with when and why, frozen figures;
    display only (never in LKSET, never scored). Loaded from lookalike_watchlist.json by page.render. */
+/* "9 published runs over 4 days (5 – 9 Dec)": both numbers are frozen with the entry and change only when the detection catches the mint again */
+function wlRuns(n,days){var t=n+' published run'+(n===1?'':'s'),d=(days||[]).length;if(d>1)t+=' over '+d+' days ('+dshort(days[0])+' \u2013 '+dshort(days[d-1])+')';else if(d===1&&n>1)t+=' on '+dshort(days[0]);return t;}
 (function(){var W=P.watchlist||[];if(!W.length)return;var box=$('lkwatch');box.hidden=false;
  box.appendChild(el('h3','Watchlist: detected as lookalikes on earlier runs'));
  box.appendChild(el('p','Lookalikes detected on earlier published runs, kept here with when and why so they stay visible after they drop out of the top 60. The figures are from the last published page that detected them, not today; they are not refreshed and do not count toward any score.','sub'));
@@ -868,10 +870,10 @@ function outChips(m,open){var o=OUT[m];if(!o||!o.chips||!o.chips.length)return n
   var c0=el('td',undefined,'l');c0.appendChild(el('b',(R.symbol||'?')+' \u2192 reads as '+(R.looks_like||'?')));c0.appendChild(el('small',R.level||'','lklvl'));
   if(R.letters&&R.letters.length){var ld=el('details',undefined,'lkl');ld.appendChild(el('summary','Which letters?'));ld.appendChild(el('div',R.letters.join(' \u00b7 '),'lkletters'));c0.appendChild(ld);}r.appendChild(c0);
   var c1=el('td',undefined,'l mono');c1.appendChild(vlink(gtToken(x.address),short(x.address)));r.appendChild(c1);
-  var c2=el('td',undefined,'l w'),n=x.published_runs_flagged||0,tot=x.published_runs_total||'?',inTop=(x.in_top_runs===undefined?n:x.in_top_runs),out=(x.outside_top_runs||[]);
-  if(out.length){c2.appendChild(el('span','Detected as a lookalike in the top 60 on '+inTop+' of '+tot+' published runs'));
+  var c2=el('td',undefined,'l w'),n=x.published_runs_flagged||0,inTop=(x.in_top_runs===undefined?n:x.in_top_runs),out=(x.outside_top_runs||[]);
+  if(out.length){if(inTop>0)c2.appendChild(el('span','Detected as a lookalike in the top 60 on '+wlRuns(inTop,null)));
    out.forEach(function(g){var d=new Date(String(g).replace(' ','T')+':00Z');c2.appendChild(el('small','Detected as a lookalike on '+d.getUTCDate()+' '+MON[d.getUTCMonth()]+' through the extra USDT/USDC pool search, outside that run\u2019s top 60'));});}
-  else{c2.appendChild(el('span','In the top 60 on '+n+' of '+tot+' published runs, detected as a lookalike each time'));}
+  else{c2.appendChild(el('span','In the top 60 on '+wlRuns(n,x.flagged_on)+', detected as a lookalike each time'));}
   c2.appendChild(el('small','First seen: '+dubai(x.first_flagged_utc)));c2.appendChild(el('small','Last seen: '+dubai(x.last_flagged_utc)));
   c2.appendChild(el('small',LKSET[x.address]?'Detected as a lookalike again in this run (see the table above)':'Not detected as a lookalike in this run'));r.appendChild(c2);
   r.appendChild(el('td',x.why||'','l w'));
@@ -1121,6 +1123,16 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
   c2.appendChild(el('span',nz(p.dev_pct)?'Price: not compared (small pool or no median)':'Price '+(p.dev_pct>=0?'+':'\u2212')+Math.abs(p.dev_pct).toFixed(2)+'% vs median'));d.appendChild(c2);
   var c3=el('div');c3.appendChild(sbar(slipOf(p,size)));c3.appendChild(lossLine(p,size));var fl=el('div',undefined,'pflags');if(isBest)fl.appendChild(el('span','\u2713 cheapest pool at '+sizeTxt(size),'pf bestchip'));if(!p.eligible)fl.appendChild(el('span','not counted for cheapest pool','pf'));(p.flags||[]).forEach(function(f){fl.appendChild(flagChip(f,c3));});if(fl.children.length)c3.appendChild(fl);d.appendChild(c3);return d;}
  function groupBest(pools,size){var out={};GROUPS.forEach(function(g){var ps=pools.filter(function(p){return p.group===g;});var b=pmBest(ps,size);if(b)out[g]={pool:b,pct:pmSlip(size,b.side,b.fee_pct)};});return out;}
+ /* why the Best pair list is short, from what the run recorded: every candidate token is listed, skipped (no eligible pool, with its reason),
+    not answered by CoinGecko, or not asked after the run stopped asking (call limit or repeated failures). Candidates are today's top tokens by
+    24h volume without lookalikes, bonding curves, same-asset pools and repeated tickers (at most 20 + 12 backfill). */
+ function shortListText(P){var T=P.target||20,tk=(P.tokens||[]).length,sk=(P.skipped||[]).length,nf=(P.not_fetched||[]).length,na=Math.min(nf,P.not_asked||0),fa=nf-na,parts=[];
+  if(sk)parts.push(sk+' had no eligible pool ('+(P.skipped||[]).map(function(x){return (x.symbol||short(x.address))+': '+x.reason;}).join('; ')+')');
+  if(fa)parts.push(fa+' got no answer from CoinGecko');
+  if(na)parts.push(na+(na===1?' was':' were')+' not asked');
+  var head=tk+' of '+T+' tokens this time. ',lst=parts.length?parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0]:'';
+  if(P.stopped)return head+'The run stopped asking CoinGecko for pool lists ('+P.stopped+')'+(lst?': '+lst:'')+'.';
+  var c=tk+sk+nf;return head+(c===tk?'Only '+c+' tokens qualified as candidates':'All '+c+' candidates were tried: '+[tk+' listed'].concat(parts).join(', ')+'; none were left to fill the list')+' (candidates are today\u2019s top tokens by 24h volume, without lookalikes, bonding curves, same-asset pools or repeated tickers).';}
  function reason(t,size,best,gb){if(!best)return 'No pool qualifies at this size: every pool is flagged or has no usable liquidity.';var o=Object.keys(gb).filter(function(g){return g!==best.group;}).sort(function(a,b){return gb[a].pct-gb[b].pct;});
   var s='The '+best.group+' pool on '+(best.dex||'its DEX')+' loses about '+pc(pmSlip(size,best.side,best.fee_pct))+'.';if(o.length){s+=' The cheapest '+o[0]+' pool loses about '+pc(gb[o[0]].pct)+'.';}return s;}
  /* fix 1 (11 Dec): like for like. Both figures are the price impact against a $100 sale, fees left out: the single pool from its own liquidity
@@ -1170,7 +1182,7 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
   $('pairsum').textContent='If sold into one pool at '+sizeTxt(SZ)+', the cheapest eligible pool is paired with: '+GROUPS.map(function(g){return g+' for '+(counts[g]||0);}).join(', ')+' of '+T.length+' tokens ('+one+' with only one pool). These are estimates.';}
  var sn=$('pairsnap');sn.appendChild(el('span','Snapshot: ','klabel'));sn.appendChild(document.createTextNode(dubai(PAIRS.generated)+' \u00b7 refreshed daily when the budget allows'));if(FRESH==='stale'){sn.appendChild(document.createElement('br'));sn.appendChild(el('span','\u23f1 Old data','pill b-moderate'));sn.appendChild(document.createTextNode(' Older than '+(PAIRS.stale_hours||48)+' hours; figures may no longer hold.'));}
  /* fix 2 (11 Dec): a run that came back with fewer tokens than it aims for says so */
- var PTARGET=PAIRS.target||20,PN=(PAIRS.tokens||[]).length;if(PN<PTARGET){sn.appendChild(document.createElement('br'));sn.appendChild(el('span','Short list: ','klabel'));sn.appendChild(document.createTextNode(PN+' of '+PTARGET+' tokens this time'+(PAIRS.not_fetched&&PAIRS.not_fetched.length?' (CoinGecko did not answer for '+PAIRS.not_fetched.length+')':'')+'.'));}
+ var PTARGET=PAIRS.target||20,PN=(PAIRS.tokens||[]).length;if(PN<PTARGET){sn.appendChild(document.createElement('br'));sn.appendChild(el('span','Short list: ','klabel'));sn.appendChild(document.createTextNode(shortListText(PAIRS)));}
  var kb=$('bandkey');kb.appendChild(el('b','Estimated loss selling the size above: '));[['low','Low: under 1%'],['moderate','Moderate: 1 to 3%'],['high','High: 3 to 10%'],['very-high','Very high: 10% or more']].forEach(function(b){var s=el('span');var i=el('i');s.className='b-'+b[0];s.appendChild(i);s.appendChild(document.createTextNode(b[1]));kb.appendChild(s);});
  var ool=[];T.forEach(function(t){(t.pools||[]).forEach(function(p){if((p.flags||[]).indexOf('OUT OF LINE')>=0)ool.push([t,p]);});});
  var ob=$('pairool');if(ool.length){var bx=el('div',undefined,'oolbox');bx.appendChild(el('b','Price out of line (more than '+PAIRS.out_of_line_pct+'% from the liquidity-weighted median of the token\u2019s pools)'));ool.forEach(function(x){var p=x[1];var l=el('div');var fl=(p.flags||[]).filter(function(f){return /SUSPECT|UNKNOWN|LOOKALIKE|NEW/.test(f);});l.appendChild(document.createTextNode(x[0].symbol+': '+(p.name||'pool')+' on '+(p.dex||'?')+' is priced '+Math.abs(p.dev_pct).toFixed(2)+'% '+(p.dev_pct<0?'below':'above')+' the median'+(fl.length?' ('+fl.join(', ').toLowerCase()+')':'')+'. '));l.appendChild(vlink(gtPool(p.address),'Check the pool'));bx.appendChild(l);});ob.appendChild(bx);}else ob.appendChild(el('p','No pool in this run is priced more than '+PAIRS.out_of_line_pct+'% from its token\u2019s median.','note'));

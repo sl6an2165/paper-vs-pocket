@@ -111,7 +111,7 @@ Bands: 80–100 Lower concern; 50–79 Mixed; 25–49 High concern; 0–24 Very 
 Only the largest valuation-gap tier and the largest exit-cost tier apply, and only when pool liquidity is credited (see below). Bands are neutral descriptions of how many data-quality flags a token has, not instructions.
 
 **Hard cap.** A lookalike or impostor mint (ticker reads as a major asset, mint is not the one CoinGecko lists) can never score above 24, which is inside the red band, however much liquidity it shows.
-Only **12 canonical tickers are checked for lookalikes**: USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP and PUMP. A scam that imitates any other token is not flagged as a lookalike here; the other rules still apply to it.
+Only **12 canonical tickers are checked for lookalikes**: USDT, USDC, SOL, JUP, BONK, WIF, JTO, PYTH, RAY, PYUSD, TRUMP and PUMP. A token that imitates any other ticker is not detected as a lookalike here; the other rules still apply to it.
 
 **Unchecked tokens are capped at 79 (Mixed).** Mint authority, freeze authority and top-holder concentration are read on-chain only for every lookalike and the biggest flagged gaps (up to 15 per run), not for all tokens.
 A token without those reads is marked **unchecked** (a visible chip next to the score) and can never score above 79, so pool numbers alone cannot put it in the top band. Each run states how many tokens were checked (for example "15 of 60").

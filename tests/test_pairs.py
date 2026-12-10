@@ -876,6 +876,7 @@ class Breaker(Run):
         self.assertEqual([t["symbol"] for t in out["tokens"]], ["SOL"])
         self.assertEqual(out["stopped"], "3 failures in a row")
         self.assertEqual(out["not_fetched"], ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7"])
+        self.assertEqual(out["not_asked"], 5)                   # T3..T7 were never asked; T0..T2 got no answer
         self.assertFalse(out["complete"])
         self.assertEqual(out["target"], pr.TOP_TOKENS)
 
@@ -888,6 +889,8 @@ class Breaker(Run):
         self.assertIsNone(out["stopped"])
         self.assertEqual(len(out["tokens"]), 4)
         self.assertEqual(out["target"], 7)
+        self.assertEqual(out["not_asked"], 0)
+        self.assertEqual(len(out["tokens"]) + len(out["skipped"]) + len(out["not_fetched"]), 7)   # every candidate accounted for (SOL + T0..T5)
 
 
 class ShortList(unittest.TestCase):
@@ -916,6 +919,33 @@ class ShortList(unittest.TestCase):
     def test_page_says_short_list(self):
         src = open(os.path.join(ROOT, "page.py")).read()
         self.assertIn("Short list: ", src)
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_short_list_note_accounts_for_every_missing_token(self):
+        """The note names a reason for every candidate that is not listed (11 Dec: "14 of 20 (CoinGecko did not answer for 3)" left 3 unexplained)."""
+        import re
+        src = open(os.path.join(ROOT, "page.py"), encoding="utf-8").read()
+        fn = re.search(r"function shortListText\(P\)\{.*?\n function ", src, re.S).group(0)[:-len("\n function ")]
+        tok = lambda n: [{"symbol": "T%d" % i} for i in range(n)]
+        cases = [
+            {"tokens": tok(14), "target": 20, "skipped": [], "not_fetched": ["a", "b", "c"]},
+            {"tokens": tok(14), "target": 20, "skipped": [{"symbol": "X", "reason": "no pool above the dust bar"}] * 9, "not_fetched": ["a", "b", "c"]},
+            {"tokens": tok(17), "target": 20, "skipped": [], "not_fetched": []},
+            {"tokens": tok(1), "target": 20, "skipped": [], "not_fetched": ["a", "b", "c", "d", "e"], "stopped": "3 failures in a row", "not_asked": 2},
+            {"tokens": tok(1), "target": 20, "skipped": [], "not_fetched": ["a", "b"], "stopped": "call limit"},
+        ]
+        js = "function short(a){return String(a).slice(0,4);}\n" + fn + "\nconsole.log(JSON.stringify(%s.map(shortListText)));" % json.dumps(cases)
+        got = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        tail = " (candidates are today\u2019s top tokens by 24h volume, without lookalikes, bonding curves, same-asset pools or repeated tickers)."
+        self.assertEqual(got[0], "14 of 20 tokens this time. All 17 candidates were tried: 14 listed, 3 got no answer from CoinGecko; none were left to fill the list" + tail)
+        self.assertEqual(got[1], "14 of 20 tokens this time. All 26 candidates were tried: 14 listed, 9 had no eligible pool (" +
+                         "; ".join(["X: no pool above the dust bar"] * 9) + "), 3 got no answer from CoinGecko; none were left to fill the list" + tail)
+        self.assertEqual(got[2], "17 of 20 tokens this time. Only 17 tokens qualified as candidates" + tail)
+        self.assertEqual(got[3], "1 of 20 tokens this time. The run stopped asking CoinGecko for pool lists (3 failures in a row): 3 got no answer from CoinGecko and 2 were not asked.")
+        self.assertEqual(got[4], "1 of 20 tokens this time. The run stopped asking CoinGecko for pool lists (call limit): 2 got no answer from CoinGecko.")
+        for g, c in zip(got, cases):
+            self.assertNotIn("undefined", g)
+            self.assertNotIn("NaN", g)
 
 
 if __name__ == "__main__":

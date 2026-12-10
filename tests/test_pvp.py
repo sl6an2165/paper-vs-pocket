@@ -294,25 +294,33 @@ class ApiTests(unittest.TestCase):
                 self.assertNotIn(FAKE_KEY, open(os.path.join(root, f), encoding="utf-8").read())
 
 
-class ReadmeTestCount(unittest.TestCase):
-    @unittest.skipIf(os.environ.get("PVP_COUNTING_TESTS") == "1", "already counting")
-    def test_readme_states_the_number_of_python_unit_tests(self):
-        """The README's "make test" line gives the total of the unittest files that `make test` runs (10 Dec 2026: it said 211 when there were 308)."""
-        import re, subprocess
-        mk = open(os.path.join(ROOT, "Makefile")).read()
-        block = mk.split("\ntest:", 1)[1].split("\n\n", 1)[0]
-        files = re.findall(r"tests/test_\w+\.py", block)
-        self.assertTrue(files)
-        n = 0
-        for f in files:
-            out = subprocess.run([sys.executable, "-m", "unittest", f[:-3].replace("/", ".")], cwd=ROOT, capture_output=True, text=True,
-                                 env=dict(os.environ, PVP_COUNTING_TESTS="1")).stderr
-            n += int(re.search(r"^Ran (\d+) tests?", out, re.M).group(1))
-        rd = open(os.path.join(ROOT, "README.md")).read()
-        m = re.search(r"(\d+) Python unit tests", rd)
-        self.assertIsNotNone(m)
-        self.assertEqual(int(m.group(1)), n, "README says %s Python unit tests; make test runs %d" % (m.group(1), n))
+class ReadmeCounts(unittest.TestCase):
+    """The README's test counts are the real ones: every Python test file `make test` runs (10 Dec 2026: it said 211 when there were 308),
+    and the Worker's `npm test`. Counted without running anything (TestLoader.countTestCases includes tests that skip on a machine without
+    node, Playwright or gitleaks)."""
 
+    def test_readme_states_the_real_test_counts(self):
+        import re
+        with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as f:
+            readme = f.read()
+        with open(os.path.join(ROOT, "Makefile"), encoding="utf-8") as f:
+            mk = f.read()
+        block = mk[mk.index("\ntest:"):]
+        block = block[:block.index("\n\n")]
+        files = list(dict.fromkeys(re.findall(r"tests/(test_\w+\.py)", block)))
+        total = sum(unittest.TestLoader().discover(HERE, pattern=f, top_level_dir=HERE).countTestCases() for f in files)
+        m = re.search(r"# (\d+) Python unit tests", readme)
+        self.assertIsNotNone(m)
+        self.assertEqual(int(m.group(1)), total, "README 'Python unit tests' is out of date: make test has %d" % total)
+        wdir = os.path.join(ROOT, "worker", "test")
+        worker = 0
+        for f in sorted(os.listdir(wdir)):
+            if f.endswith(".test.js"):
+                with open(os.path.join(wdir, f), encoding="utf-8") as fh:
+                    worker += len(re.findall(r"^test\(", fh.read(), re.M))
+        w = re.search(r"cd worker && npm test: (\d+) more", readme)
+        self.assertIsNotNone(w)
+        self.assertEqual(int(w.group(1)), worker, "README Worker test count is out of date: worker/test has %d" % worker)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

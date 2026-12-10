@@ -296,8 +296,8 @@ class OtherSideLookalikeTests(unittest.TestCase):
         self.assertFalse(payload["rows"][0].get("main_pool_other_is_lookalike"))
 
     def test_page_wording_drops_seller_claim_for_lookalike_other_side(self):
-        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
-            h = f.read()
+        import rerender   # the committed page's payload rendered with today's template (the committed page may be an older template)
+        h = rerender.render_html(rerender.payload_of(os.path.join(ROOT, "docs", "index.html")))
         self.assertIn("function otherLk(r)", h)
         self.assertIn("',olk,' with no real value, so a seller would not get that amount.", h)
         # pinned: the 9 Dec 2026 snapshot has 8dusxw in the case file, paired with the 6FUsoD lookalike

@@ -617,6 +617,7 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
     picks = pick_tokens(rows, looks, top, BACKFILL_EXTRA if backfill else 0)
     lookalikes = [x["address"] for x in looks]
     out, failed, skipped, start = [], [], [], api.calls_this_run
+    not_asked = 0                       # candidates never asked for (the run stopped asking): part of `failed`, counted apart for the page
     in_a_row, stopped = 0, None
     hits0 = getattr(api, "cache_hits", 0)
     real_cap = api.max_calls
@@ -635,7 +636,9 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
                 elif in_a_row >= POOL_LIST_BREAKER:
                     stopped = "%d failures in a row" % in_a_row
                 if stopped:
-                    failed += [x["symbol"] for x in picks[i + 1:] if x["symbol"] not in failed]
+                    rest = [x["symbol"] for x in picks[i + 1:] if x["symbol"] not in failed]
+                    failed += rest
+                    not_asked = len(rest) + (1 if stopped == "call limit" else 0)   # a call-limit refusal never reached CoinGecko
                     log("Best pair: stopped asking for pool lists (%s)." % stopped)
                     break
                 continue
@@ -673,6 +676,6 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
             "flag_help": FLAG_HELP, "stale_hours": PAIRS_STALE_HOURS, "hide_days": PAIRS_HIDE_DAYS, "default_fee_pct": DEFAULT_FEE_PCT, "wash_ratio": WASH_VOLUME_RATIO,
             "routed_gap_pct": ROUTED_GAP_PCT, "routed_ratio": ROUTED_RATIO,
             "bands": [[b[0] if b[0] != float("inf") else None, b[1], b[2]] for b in BANDS], "tokens": out, "skipped": skipped, "not_fetched": failed, "fees": fee_cov,
-            "target": top, "complete": len(out) >= top, "stopped": stopped,
+            "target": top, "complete": len(out) >= top, "stopped": stopped, "not_asked": not_asked,
             "calls": {"coingecko": api.calls_this_run - start, "pool_lists": lists, "verification": used, "from_cache": cached, "pool_fees": (fee_cov or {}).get("calls", 0), "jupiter": jst.get("calls", 0)},
             "jupiter": jst}

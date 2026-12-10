@@ -761,7 +761,7 @@ The bands describe the liquidity data in this snapshot, not the project.</p>
 deduction that is never smaller than what those checks could cost) when the mint is a lookalike, when the other side of its main pool is another lookalike, when that pool's TVL is circular,
 when the pool is under __YOUNG__ days old or thin (under $__THINUSD__), or when the other side is not a real asset while that pool holds at least half of the token's liquidity.</li>
 <li><b>What counts as a real other side:</b> wrapped SOL, USDC or USDT, or a Solana token CoinGecko lists with a market value of at least $__MCAP__. For a partner token we already analyse that is the snapshot valuation (the Solana-mint FDV when available, otherwise market cap); for any other partner it is CoinGecko's market cap from one <code>/coins/markets</code> call per run. A listed token with no known value does not count. The threshold is an arbitrary starting point like the other thresholds: low enough that major listed tokens pass, high enough that a token a few hundred thousand dollars can move does not.</li>
-<li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A scam that imitates any other token is not flagged as a lookalike; it is judged by the other rules only.</li>
+<li><b>Lookalikes are only checked against 12 canonical tickers</b> (__TICKERS__). A token that imitates any other ticker is not detected as a lookalike; it is judged by the other rules only.</li>
 <li><b>Established assets are scored on their main pool like any other token.</b> Their main pool is the pool with the most real liquidity (above). A concentrated-liquidity main pool costs 5 points, so USDC and SOL can show 95 while USDT, whose main pool has no such flag, shows 100. If the lookup fails in a run and a fake top pool stays, a further &minus;10 (top pool is mostly the other token) can apply. It describes that pool's data, not the asset.</li>
 <li>A token whose pool partner is unknown, or with nothing measurable, is shown as <i>Not scored</i>, never as 100. <i>Not scored</i> (not in the snapshot) and <i>unchecked</i> (scored, but on-chain checks not run) are different things.</li>
 </ul>
@@ -1645,7 +1645,7 @@ def main(argv=None):
     if trust_res:
         nf = sum(1 for v in trust_res.values() if v.get("red_flags"))
         print("Trust signals: %d tokens checked on-chain, %d with red flags" % (len(trust_res), nf))
-    print("Tokens analysed: %d | lookalikes flagged: %d | wallets: %d | API calls this run: %d | cache hits: %d | "
+    print("Tokens analysed: %d | lookalikes detected: %d | wallets: %d | API calls this run: %d | cache hits: %d | "
           "calls this month: %d (plan limit 10,000)" % (len(rows), len(looks), len(wallets_list), api.calls_this_run,
                                                        api.cache_hits, api.month_calls()))
     print("Wrote %s and %s" % (os.path.join(args.out, "results.csv"), ", ".join(targets)))

@@ -1,6 +1,6 @@
 """Liquidity trust meter: rules, the lookalike cap, the liquidity-credit rule, and Python/JS parity.
 Run: python3 tests/test_trustmeter.py (no key, no network; the parity tests need node)"""
-import importlib.util, itertools, json, os, shutil, subprocess, sys, unittest
+import importlib.util, itertools, json, os, re, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
@@ -512,8 +512,66 @@ class PresentationCleanup(unittest.TestCase):
         return Integration.payload(self)
 
     def html(self):
-        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
-            return f.read()
+        """The committed page's payload rendered with TODAY's page code. The template checks below are about the code, so they must not read
+        the committed docs/index.html, which may have been rendered by an older template (main's last daily commit before a merge)."""
+        import rerender
+        return rerender.render_html(rerender.payload_of(os.path.join(ROOT, "docs", "index.html")))
+
+    def test_structure_checks_use_a_fresh_render_not_the_committed_page(self):
+        import rerender
+        stale = "<html><body>an older template</body></html>"
+        d = tempfile.mkdtemp()
+        f = os.path.join(d, "index.html")
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as src, open(f, "w", encoding="utf-8") as out:
+            m = re.search(r'<script id="payload" type="application/json">.*?</script>', src.read(), re.S)
+            out.write(stale.replace("</body>", m.group(0) + "</body>"))
+        h = rerender.render_html(rerender.payload_of(f))   # same payload, any template: the fresh render is what the checks read
+        self.assertIn("function tmLegend(", h)
+        self.assertNotIn("an older template", h)
+
+    def test_derived_files_are_rebuilt_from_the_committed_page(self):
+        """rerender.py --derived (run by the daily workflow before its pre-run tests) rewrites a README findings block and a blink-data.json
+        written by an older generator, and leaves docs/index.html byte for byte as it was."""
+        import pvp
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "docs"))
+        shutil.copy(os.path.join(ROOT, "docs", "index.html"), os.path.join(d, "docs", "index.html"))
+        with open(os.path.join(d, "docs", "blink-data.json"), "w") as f:
+            f.write('{"rows": [], "stale": true}')
+        with open(os.path.join(d, "README.md"), "w", encoding="utf-8") as f:
+            f.write("intro\n%s\nan old block\n%s\noutro\n" % (pvp.README_START, pvp.README_END))
+        before = open(os.path.join(d, "docs", "index.html"), "rb").read()
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "rerender.py"), "--derived", os.path.join(d, "docs", "index.html")],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(open(os.path.join(d, "docs", "index.html"), "rb").read(), before)
+        p = payload_of(os.path.join(d, "docs", "index.html"))
+        readme = open(os.path.join(d, "README.md"), encoding="utf-8").read()
+        self.assertIn(pvp.readme_findings(p), readme)
+        self.assertTrue(readme.startswith("intro\n") and readme.endswith("\noutro\n"))
+        self.assertNotIn("an old block", readme)
+        b = json.load(open(os.path.join(d, "docs", "blink-data.json")))
+        self.assertNotIn("stale", b)
+        self.assertEqual(len(b["rows"]), len(p["rows"]))
+        # idempotent: a second run changes nothing
+        snap = (open(os.path.join(d, "README.md"), "rb").read(), open(os.path.join(d, "docs", "blink-data.json"), "rb").read())
+        subprocess.run([sys.executable, os.path.join(ROOT, "rerender.py"), "--derived", os.path.join(d, "docs", "index.html")], capture_output=True, timeout=60, check=True)
+        self.assertEqual((open(os.path.join(d, "README.md"), "rb").read(), open(os.path.join(d, "docs", "blink-data.json"), "rb").read()), snap)
+
+    def test_lookalike_wording_says_detected_not_flagged(self):
+        import pvp
+        with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
+            md = f.read()
+        with open(os.path.join(ROOT, "pvp.py"), encoding="utf-8") as f:
+            src = f.read()
+        for text in (pvp.METHOD_HTML, md):
+            self.assertIn("is not detected as a lookalike", text)
+            self.assertNotIn("not flagged as a lookalike", text)
+        self.assertIn("lookalikes detected: %d", src)
+        self.assertNotIn("lookalikes flagged", src)
+        h = self.html()
+        self.assertIn("> Red flags only</label>", h)
+        self.assertNotIn("Flagged only", h)
 
     def test_scores_and_bands_unchanged_from_the_fix_pass(self):
         """Pins the fix-pass scores on the shared fixture cases, not on docs/index.html, so a newer daily snapshot cannot break it.
@@ -677,7 +735,11 @@ class PageLayout(unittest.TestCase):
                     # the pinned watchlist is shown on both, with its own letter lists
                     self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr').length"), 3, label)
                     self.assertEqual(len(pg.query_selector_all("#lkwatch .lkletters")), 2, label)   # 8ru8En (plain USDC) has no lookalike letters
-                    self.assertIn("First 5 Dec 2026, 15:57 Dubai time", pg.inner_text("#lkwatch"))
+                    wl = pg.inner_text("#lkwatch")
+                    self.assertIn("First seen: 5 Dec 2026, 15:57 Dubai time", wl)
+                    self.assertIn("In the top 60 on 9 published runs over 4 days (5 Dec \u2013 9 Dec), detected as a lookalike each time", wl)
+                    self.assertIn("through the extra USDT/USDC pool search, outside that run\u2019s top 60", wl)
+                    self.assertNotIn(" of 10 published runs", wl)   # no run total: it would go stale on quiet days (the file keeps its bookkeeping)
                 # the trust mini chip never wraps its band name
                 for mini in pg.query_selector_all("#tbl .tmini"):
                     self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")
