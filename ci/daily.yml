@@ -130,7 +130,7 @@ jobs:
         if: steps.gate.outputs.mode == 'run'
         run: |
           # watchlist.py --build regenerates lookalike_watchlist.json from every page published on origin/main, so the file is never edited by
-          # hand and a lookalike flagged on an earlier published page is pinned before today's page is built. No network, no key.
+          # hand and a lookalike detected on an earlier published page is pinned before today's page is built. No network, no key.
           # A failure here only skips the update: the watchlist is display only and must not block the day's data.
           cp lookalike_watchlist.json "$RUNNER_TEMP/watchlist-before.json"
           # It also never shrinks the list: a rebuild that would drop a pinned mint is discarded.

@@ -421,7 +421,7 @@ class WatchlistNews(Base):
         rc, out = run(["watchlist-news", "--before", self.p("before.json"), "--after", self.p("after.json")], self.root,
                       {"GITHUB_ACTIONS": "true", "RUNNER_TEMP": d, "GITHUB_STEP_SUMMARY": summ})
         self.assertEqual(rc, 0)
-        self.assertIn("::warning::A lookalike flagged on a published page was pinned to the watchlist: C (S reads as USDT)", out)
+        self.assertIn("::warning::A lookalike detected on a published page was pinned to the watchlist: C (S reads as USDT)", out)
         self.assertIn("| Lookalike watchlist | 3 entries, 1 new |", slurp(summ))
         shutil.rmtree(d)
 
@@ -501,6 +501,17 @@ class WatchlistKeep(unittest.TestCase):
         got, out = self.keep(b, a)
         self.assertEqual(got, b)
         self.assertIn("bookkeeping", out)
+
+    def test_new_top_sizes_is_bookkeeping_but_top_run_counts_are_content(self):
+        b = self.doc([self.entry("A", top_sizes=[56, 60], in_top_runs=9, outside_top_runs=[])])
+        a = self.doc([self.entry("A", top_sizes=[56, 57, 60], in_top_runs=9, outside_top_runs=[])], runs=11)
+        got, out = self.keep(b, a)
+        self.assertEqual(got, b)
+        for a in (self.doc([self.entry("A", top_sizes=[56, 60], in_top_runs=10, outside_top_runs=[])]),
+                  self.doc([self.entry("A", top_sizes=[56, 60], in_top_runs=9, outside_top_runs=["2026-12-12 05:40"])])):
+            got, out = self.keep(b, a)
+            self.assertEqual(got, a)
+            self.assertIn("content changed", out)
 
     def test_a_reflag_or_a_new_mint_keeps_the_rebuilt_file(self):
         b = self.doc([self.entry("A")])

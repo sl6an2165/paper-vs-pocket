@@ -83,18 +83,19 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
   - Actions are pinned to full commit SHAs ([docs][gh-secure]).
   - No `pull_request_target`.
   - Runs never overlap.
-- **Lookalike watchlist.** A lookalike that the detection flags on a published page is pinned to
-  `lookalike_watchlist.json` by the next daily run, with its first and last time flagged, its reason and its frozen
+- **Lookalike watchlist.** A lookalike that the detection catches on a published page is pinned to
+  `lookalike_watchlist.json` by the next daily run, with its first and last time detected (seen), its reason and its frozen
   figures. The run regenerates the file first thing with `python3 watchlist.py --build`, which reads only the pages
-  published on `origin/main`, and refuses any mint a page did not flag. So there is no manual entry, and the file is never
+  published on `origin/main`, and refuses any mint a page did not detect. So there is no manual entry, and the file is never
   edited by hand. The one-day wait loses nothing: today's lookalike is already in today's table, and its page stays in git
   history. It is display only (no score or flag). A newly pinned mint shows as a warning and a summary row. If the rebuild
   fails, the committed file is kept and a warning says so.
   - **No watchlist change on a day with no watchlist news.** The generator also rewrites bookkeeping on every published page
-    (the `published_runs` list, `other_sources`, each entry's `published_runs_total`, commit ids and `dropped_out`). None of it is
-    shown on the page. After the rebuild the run compares the entries without that bookkeeping; if they are the same, the committed
-    file is put back, so the daily commit doesn't touch the watchlist. The file changes only for a new mint or a mint flagged again
-    (its last-flagged date, days and frozen figures). The bookkeeping then catches up in that same change.
+    (the `published_runs` list, `other_sources`, each entry's `published_runs_total`, commit ids, `dropped_out` and `top_sizes`).
+    Only `published_runs_total` and `top_sizes` are shown on the page ("on N of T published runs", and the note about shorter
+    earlier lists); they move with the number of published runs, not with detections, so on a quiet day the page's copy lags. After the rebuild the run compares the entries without that bookkeeping; if they are the same, the committed
+    file is put back, so the daily commit doesn't touch the watchlist. The file changes only for a new mint or a mint detected again
+    (its last-detected date, days, top-60 run counts `in_top_runs` and `outside_top_runs`, and frozen figures). The bookkeeping then catches up in that same change.
 - **Timeout.** The job stops after 40 minutes: room for a slow run plus the Pages check, which waits up to 15.
 - **Commits.** Commits are made as "Sultan" with the GitHub noreply address, and the message links the Actions run.
   Pushes rebase and never force.

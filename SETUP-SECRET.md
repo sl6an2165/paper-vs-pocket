@@ -95,7 +95,7 @@ run worked. If a run fails, GitHub emails you, and the live site keeps the last 
 
 **Warnings are not emailed.** Every run's summary page has a "Warnings in this run" row (even when it says "none"), and
 warnings show as yellow notes on the run page. Look at the run page once a day for the first week. A new lookalike
-that the detection flags is also a warning, so you see it there.
+that the detection catches is also a warning, so you see it there.
 
 **To turn it off:** open **Actions**, then **Daily snapshot**, then the **…** menu, then **Disable workflow**.
 

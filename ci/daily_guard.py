@@ -567,20 +567,25 @@ def cmd_watchlist_news(a):
     summary("| Lookalike watchlist | %d entries, %d new |" % (len(after), len(new)))
     for e in new:
         r = e.get("reason") or {}
-        warn("A lookalike flagged on a published page was pinned to the watchlist: %s (%s reads as %s), first flagged %s UTC. Check it on the page."
+        warn("A lookalike detected on a published page was pinned to the watchlist: %s (%s reads as %s), first seen %s UTC. Check it on the page."
              % (e.get("address"), r.get("symbol", "?"), r.get("looks_like", "?"), e.get("first_flagged_utc", "?")))
     ok("watchlist rebuilt: %d entries, %d new." % (len(after), len(new)))
 
 
 BOOKKEEPING_TOP = ("published_runs", "other_sources")
-BOOKKEEPING_ENTRY = ("published_runs_total", "last_flagged_commit", "first_flagged_commit", "source", "dropped_out")
+BOOKKEEPING_ENTRY = ("published_runs_total", "last_flagged_commit", "first_flagged_commit", "source", "dropped_out", "top_sizes")
 
 
 def watchlist_content(doc):
     """The part of the watchlist that carries information: everything except the bookkeeping that moves on every published
-    page even when nothing was flagged: the published_runs list, other_sources, and each entry's published_runs_total,
+    page even when nothing was detected: the published_runs list, other_sources, and each entry's published_runs_total,
     commit ids (first/last_flagged_commit, source) and dropped_out (which names the next published run, so it appears the day
-    after a mint stops being flagged). None of these is shown on the page."""
+    after a mint stops being detected). top_sizes is the set of list sizes over all published runs, so a later run with a new
+    size (say 57 instead of 56 or 60) adds to it even when no lookalike was detected. published_runs_total and top_sizes are
+    shown on the page ("on N of T published runs"; the note about shorter earlier lists), but they move with the number of
+    published runs, not with detections, so a quiet day keeps the committed file and the page's copy of it lags by those runs.
+    in_top_runs and outside_top_runs count only the runs that detected the mint, so they change only with a new detection and
+    stay content."""
     out = {k: v for k, v in doc.items() if k not in BOOKKEEPING_TOP}
     out["entries"] = []
     for e in doc.get("entries") or []:
