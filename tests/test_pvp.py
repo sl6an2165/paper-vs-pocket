@@ -270,7 +270,7 @@ class ApiTests(unittest.TestCase):
         pvp.LiveApi.__init__ = patched
         os.environ[pvp.KEY_ENV] = FAKE_KEY
         try:
-            argv = ["--live", "--no-pairs", "--pages", "2", "--out", self.tmp,   # this test is about the main run's cache; the Best pair tab has its own run "--cache-dir", os.path.join(self.tmp, "c"),
+            argv = ["--live", "--no-pairs", "--pages", "2", "--out", self.tmp, "--cache-dir", os.path.join(self.tmp, "c"),   # --no-pairs: this test is about the main run's cache; the Best pair tab has its own run
                     "--snapshots", os.path.join(self.tmp, "s"), "--site", os.path.join(self.tmp, "site"),
                     "--history", os.path.join(self.tmp, "h"), "--wallets-dir", os.path.join(self.tmp, "w"), "--no-trust"]
             self.assertEqual(pvp.main(argv), 0)
