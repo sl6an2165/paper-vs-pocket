@@ -25,9 +25,20 @@ class Config(unittest.TestCase):
     def test_every_default_rule_stays_on(self):
         c = cfg()
         self.assertTrue(c["extend"]["useDefault"])
-        self.assertNotIn("rules", c)                        # no default rule is redefined or switched off
+        # The only added rule is the URL-query API key one (11 Dec 2026); no default rule is redefined or switched off.
+        self.assertEqual([r["id"] for r in c.get("rules", [])], ["url-query-api-key"])
         self.assertNotIn("paths", c["allowlist"])           # no file is skipped as a whole
         self.assertEqual(c["allowlist"]["regexTarget"], "match")
+        self.assertEqual(len(c["allowlist"]["regexes"]), 1)  # the one Solana-address entry, nothing added to hide keys
+
+    def test_the_url_query_api_key_rule_catches_helius_style_urls_and_not_placeholders(self):
+        rx = re.compile([r for r in cfg()["rules"] if r["id"] == "url-query-api-key"][0]["regex"])
+        key = "".join(["01234567", "89abcdef", "0123"])          # made up, assembled at run time
+        q = "?" + "-".join(["api", "key"]) + "="
+        self.assertTrue(rx.search("https://mainnet.helius-rpc.com/" + q + key))
+        self.assertTrue(rx.search("https://x.example/" + q.replace("?", "&") + key))
+        for ok_text in ("https://x.example/" + q + "<your key>", "https://x.example/" + q + "abc", "x-cg-demo-api-key: something", "api-key"):
+            self.assertIsNone(rx.search(ok_text), ok_text)
 
     def test_the_pattern_only_allows_address_fields(self):
         (rx,) = [re.compile(x) for x in cfg()["allowlist"]["regexes"]]

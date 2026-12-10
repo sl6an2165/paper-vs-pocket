@@ -119,10 +119,12 @@ jobs:
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           echo "::add-mask::${auth#AUTHORIZATION: basic }"
           if ! git -c "http.https://github.com/.extraheader=$auth" push --dry-run origin HEAD:main; then
-            echo "::error::git push --dry-run to main failed: the token cannot push. Check the repository's Actions permissions and any branch protection on main. No CoinGecko call was made."
+            echo "::error::git push --dry-run to main failed: the token cannot reach or update main. Check the repository's Actions permissions (contents: write). No CoinGecko call was made."
             exit 1
           fi
-          echo "| Push access | git push --dry-run to main works |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Push access | git push --dry-run to main works (does not test branch protection) |" >> "$GITHUB_STEP_SUMMARY"
+          # Branch protection: read the `protected` flag of main (contents: read is enough). A warning only.
+          python3 ci/daily_guard.py branch-check --repo "$GITHUB_REPOSITORY"
 
       - name: Rebuild the lookalike watchlist from the published pages (detection only)
         if: steps.gate.outputs.mode == 'run'
@@ -133,7 +135,8 @@ jobs:
           cp lookalike_watchlist.json "$RUNNER_TEMP/watchlist-before.json"
           # It also never shrinks the list: a rebuild that would drop a pinned mint is discarded.
           if python3 watchlist.py --build && python3 ci/daily_guard.py watchlist-news --before "$RUNNER_TEMP/watchlist-before.json" --after lookalike_watchlist.json; then
-            :
+            # No watchlist news = no watchlist change in the commit, even if the bookkeeping (published runs, totals) moved.
+            python3 ci/daily_guard.py watchlist-keep --before "$RUNNER_TEMP/watchlist-before.json" --after lookalike_watchlist.json
           else
             git checkout -- lookalike_watchlist.json
             python3 ci/daily_guard.py warn --msg "The lookalike watchlist was not updated (the rebuild failed or would have dropped a pinned mint); the committed one is used."

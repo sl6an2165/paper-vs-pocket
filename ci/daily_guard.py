@@ -31,6 +31,7 @@ import math
 import os
 import re
 import shlex
+import shutil
 import statistics
 import subprocess
 import sys
@@ -571,6 +572,66 @@ def cmd_watchlist_news(a):
     ok("watchlist rebuilt: %d entries, %d new." % (len(after), len(new)))
 
 
+BOOKKEEPING_TOP = ("published_runs", "other_sources")
+BOOKKEEPING_ENTRY = ("published_runs_total", "last_flagged_commit", "first_flagged_commit", "source", "dropped_out")
+
+
+def watchlist_content(doc):
+    """The part of the watchlist that carries information: everything except the bookkeeping that moves on every published
+    page even when nothing was flagged: the published_runs list, other_sources, and each entry's published_runs_total,
+    commit ids (first/last_flagged_commit, source) and dropped_out (which names the next published run, so it appears the day
+    after a mint stops being flagged). None of these is shown on the page."""
+    out = {k: v for k, v in doc.items() if k not in BOOKKEEPING_TOP}
+    out["entries"] = []
+    for e in doc.get("entries") or []:
+        e = {k: v for k, v in e.items() if k not in BOOKKEEPING_ENTRY}
+        out["entries"].append(e)
+    return out
+
+
+def cmd_watchlist_keep(a):
+    """After the rebuild: put the committed file back when only bookkeeping changed, so a day with no watchlist news commits none."""
+    before, after = read_json(a.before), read_json(a.after)
+    if watchlist_content(before) == watchlist_content(after):
+        if before != after:
+            shutil.copyfile(a.before, a.after)
+            print("Only watchlist bookkeeping changed (published runs, totals); the committed file is kept, so the daily commit has no watchlist change.")
+        else:
+            print("Watchlist unchanged.")
+        return
+    print("Watchlist content changed; the rebuilt file is kept.")
+
+
+def branch_protection(repo, token, api):
+    """GET /repos/{repo}/branches/main -> ('protected'|'unprotected'|'unknown', message). The `protected` boolean is readable
+    with contents: read; the detailed rules need admin, so this only says whether main is protected at all."""
+    url = "%s/repos/%s/branches/main" % (api, repo)
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json", "User-Agent": "paper-vs-pocket-daily",
+                                               "Authorization": "Bearer " + token})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            data = json.loads(r.read().decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return "unknown", "Could not read whether main is protected (%s). git push --dry-run does not test branch protection either." % type(e).__name__
+    flag = (data or {}).get("protected")
+    if flag is True:
+        return "protected", ("main is protected. A dry run does not test branch protection, so the push at the end may still be refused "
+                             "if a rule (required reviews, required checks, restricted pushers) applies to GitHub Actions. If that happens, "
+                             "allow GitHub Actions to push to main, or turn the protection off for it.")
+    if flag is False:
+        return "unprotected", "main is not protected."
+    return "unknown", "The branch answer had no `protected` field, so it is unknown whether main is protected."
+
+
+def cmd_branch_check(a):
+    state, msg = branch_protection(a.repo, os.environ.get("GH_TOKEN", ""), os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    summary("| Branch protection on main | %s |" % state)
+    if state == "unprotected":
+        ok(msg)
+    else:
+        warn(msg)          # never fails the run: protection may allow GitHub Actions, and the push itself is the real test
+
+
 def cmd_warn(a):
     warn(a.msg)
 
@@ -639,6 +700,8 @@ def main(argv=None):
     p = sub.add_parser("scan-secrets"); p.add_argument("--root", default="."); p.add_argument("--also", nargs="*", default=[])
     p = sub.add_parser("pages-check"); p.add_argument("--repo", required=True)
     p = sub.add_parser("warn"); p.add_argument("--msg", required=True)
+    p = sub.add_parser("watchlist-keep"); p.add_argument("--before", required=True); p.add_argument("--after", required=True)
+    p = sub.add_parser("branch-check"); p.add_argument("--repo", required=True)
     p = sub.add_parser("watchlist-news"); p.add_argument("--before", required=True); p.add_argument("--after", required=True)
     sub.add_parser("paths"); sub.add_parser("stamp"); sub.add_parser("warnings-summary")
     a = ap.parse_args(argv)
@@ -647,7 +710,7 @@ def main(argv=None):
     {"ledger-init": cmd_ledger_init, "budget-read": cmd_budget_read, "ping": cmd_ping, "live-start": cmd_live_start,
      "ledger-final": cmd_ledger_final, "calls": cmd_calls, "preflight": cmd_preflight, "validate": cmd_validate,
      "sanity": cmd_sanity, "paths": cmd_paths, "stamp": cmd_stamp, "workflow-match": cmd_workflow_match,
-     "scan-secrets": cmd_scan_secrets, "pages-check": cmd_pages_check, "warn": cmd_warn, "watchlist-news": cmd_watchlist_news, "warnings-summary": cmd_warnings_summary}[a.cmd](a)
+     "scan-secrets": cmd_scan_secrets, "pages-check": cmd_pages_check, "warn": cmd_warn, "watchlist-keep": cmd_watchlist_keep, "branch-check": cmd_branch_check, "watchlist-news": cmd_watchlist_news, "warnings-summary": cmd_warnings_summary}[a.cmd](a)
 
 
 if __name__ == "__main__":

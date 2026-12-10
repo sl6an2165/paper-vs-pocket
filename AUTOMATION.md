@@ -49,6 +49,10 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
 - **Access checks, no CoinGecko call.** Before the key check, `git push --dry-run` must work and GitHub Pages must be set to
   serve `main` `/docs` (`GET /repos/{owner}/{repo}/pages`). A run that couldn't publish stops before it spends anything.
   These also run in ping and dry-run modes.
+  - **Branch protection is not tested by the dry run.** The run also reads the `protected` flag of `main`
+    (`GET /repos/{owner}/{repo}/branches/main`, readable with contents: read). If it is true, or can't be read, a warning says so;
+    the run continues, and the push at the end is the real test. The detailed rules need admin rights, so the check only says
+    whether `main` is protected at all.
 - **Nothing broken is published.** Nothing is committed unless all of these pass:
   - `make live` succeeds.
   - Today's snapshot, history CSV and page exist, parse, hold at least 40 tokens, and come from a live run with today's date.
@@ -82,6 +86,11 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
   edited by hand. The one-day wait loses nothing: today's lookalike is already in today's table, and its page stays in git
   history. It is display only (no score or flag). A newly pinned mint shows as a warning and a summary row. If the rebuild
   fails, the committed file is kept and a warning says so.
+  - **No watchlist change on a day with no watchlist news.** The generator also rewrites bookkeeping on every published page
+    (the `published_runs` list, `other_sources`, each entry's `published_runs_total`, commit ids and `dropped_out`). None of it is
+    shown on the page. After the rebuild the run compares the entries without that bookkeeping; if they are the same, the committed
+    file is put back, so the daily commit doesn't touch the watchlist. The file changes only for a new mint or a mint flagged again
+    (its last-flagged date, days and frozen figures). The bookkeeping then catches up in that same change.
 - **Timeout.** The job stops after 40 minutes: room for a slow run plus the Pages check, which waits up to 15.
 - **Commits.** Commits are made as "Sultan" with the GitHub noreply address, and the message links the Actions run.
   Pushes rebase and never force.

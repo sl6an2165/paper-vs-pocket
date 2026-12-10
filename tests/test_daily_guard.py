@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -436,6 +437,102 @@ class WatchlistNews(Base):
         rc, out = run(["watchlist-news", "--before", self.p("before.json"), "--after", self.p("before.json")], self.root)
         self.assertEqual(rc, 0)
         self.assertNotIn("WARN", out)
+
+
+class BranchCheck(unittest.TestCase):
+    def check(self, body=None, exc=None):
+        import io as _io
+        class R(_io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *e): return False
+        def fake(req, timeout=None):
+            if exc:
+                raise exc
+            return R(json.dumps(body).encode())
+        with mock.patch.object(guard.urllib.request, "urlopen", side_effect=fake):
+            return guard.branch_protection("o/r", "t", "https://api.example.invalid")
+
+    def test_protected_is_a_warning_not_a_failure(self):
+        state, msg = self.check({"protected": True})
+        self.assertEqual(state, "protected")
+        self.assertIn("dry run does not test branch protection", msg)
+        d = tempfile.mkdtemp()
+        with mock.patch.object(guard, "branch_protection", return_value=(state, msg)), mock.patch("sys.stdout", new=io.StringIO()) as out:
+            guard.cmd_branch_check(mock.Mock(repo="o/r"))          # no SystemExit
+        self.assertIn("WARN", out.getvalue())
+        shutil.rmtree(d)
+
+    def test_unprotected_and_unknown(self):
+        self.assertEqual(self.check({"protected": False})[0], "unprotected")
+        self.assertEqual(self.check({})[0], "unknown")
+        self.assertEqual(self.check(exc=urllib.error.URLError("down"))[0], "unknown")
+
+
+class WatchlistKeep(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.before, self.after = os.path.join(self.d, "b.json"), os.path.join(self.d, "a.json")
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def doc(self, entries, runs=10):
+        return {"about": "x", "published_runs": [{"generated": "g%d" % i} for i in range(runs)], "other_sources": {"n": runs}, "entries": entries}
+
+    def entry(self, addr, **kw):
+        e = {"address": addr, "last_flagged_utc": "2026-12-09 17:23", "flagged_on": ["2026-12-09"], "published_runs_flagged": 9,
+             "published_runs_total": 10, "last_flagged_commit": "a7e2669", "source": "s", "dropped_out": None, "why": "w"}
+        e.update(kw)
+        return e
+
+    def keep(self, before, after):
+        for p, d in ((self.before, before), (self.after, after)):
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(d, f, indent=1)
+        with mock.patch("sys.stdout", new=io.StringIO()) as out:
+            guard.cmd_watchlist_keep(mock.Mock(before=self.before, after=self.after))
+        with open(self.after, encoding="utf-8") as f:
+            return json.load(f), out.getvalue()
+
+    def test_bookkeeping_only_change_restores_the_committed_file(self):
+        b = self.doc([self.entry("A")])
+        a = self.doc([self.entry("A", published_runs_total=12, last_flagged_commit="ffffff0", source="docs/index.html at ffffff0",
+                                 dropped_out="2026-12-11 05:40 UTC (ffffff0): not among the top 60 tokens by volume")], runs=12)
+        got, out = self.keep(b, a)
+        self.assertEqual(got, b)
+        self.assertIn("bookkeeping", out)
+
+    def test_a_reflag_or_a_new_mint_keeps_the_rebuilt_file(self):
+        b = self.doc([self.entry("A")])
+        for a in (self.doc([self.entry("A", last_flagged_utc="2026-12-12 05:40", flagged_on=["2026-12-09", "2026-12-12"])]),
+                  self.doc([self.entry("A"), self.entry("B")])):
+            got, out = self.keep(b, a)
+            self.assertEqual(got, a)
+            self.assertIn("content changed", out)
+
+
+class ReadmeCounts(unittest.TestCase):
+    """The README states how many tests there are; this keeps the stated numbers equal to the real ones."""
+
+    def count(self, path):
+        loader = unittest.TestLoader()
+        suite = loader.discover(os.path.dirname(path), pattern=os.path.basename(path))
+        return suite.countTestCases()
+
+    def test_readme_states_the_real_test_counts(self):
+        with open(os.path.join(HERE, "README.md"), encoding="utf-8") as f:
+            readme = f.read()
+        mk = open(os.path.join(HERE, "Makefile"), encoding="utf-8").read()
+        block = mk[mk.index("\ntest:"):]
+        block = block[:block.index("\n\n")]
+        files = re.findall(r"tests/(test_\w+\.py)", block)
+        total = sum(self.count(os.path.join(HERE, "tests", f)) for f in files)
+        guard = self.count(os.path.join(HERE, "tests", "test_daily_guard.py"))
+        m = re.search(r"# (\d+) Python unit tests", readme)
+        g = re.search(r"the (\d+) tests of ci/daily_guard\.py", readme)
+        self.assertIsNotNone(m); self.assertIsNotNone(g)
+        self.assertEqual(int(m.group(1)), total, "README 'Python unit tests' is out of date")
+        self.assertEqual(int(g.group(1)), guard, "README guard test count is out of date")
 
 
 class Calls(Base):
