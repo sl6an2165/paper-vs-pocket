@@ -636,6 +636,43 @@ def cmd_warn(a):
     warn(a.msg)
 
 
+FEE_RPC_RE = re.compile(r"Pool fees: (\d+) Solana RPC calls")
+PAIRS_RPC_RE = re.compile(r"pool fee Solana RPC calls: (\d+)")
+PAIRS_OFF_RE = re.compile(r"Best pair: (the pairs run failed|skipped|left out|switched off)")
+FEE_RPC_CAP = 8            # poolfees.FEE_MAX_CALLS (checked against the code in the tests)
+
+
+def fee_rpc_calls(log_text):
+    """-> (calls, note). The pool-fee reads are Solana RPC calls (getMultipleAccounts), never CoinGecko calls."""
+    text = log_text or ""
+    hits = FEE_RPC_RE.findall(text)
+    if hits:
+        return int(hits[-1]), None
+    hits = PAIRS_RPC_RE.findall(text)   # the Best pair summary line; 0 when --no-pairs-fees skipped the fee reads
+    if hits:
+        n = int(hits[-1])
+        return n, ("no fee read was made" if n == 0 else None)
+    if PAIRS_OFF_RE.search(text):
+        return 0, "the Best pair run was skipped or failed before the fee reads"
+    return None, None
+
+
+def cmd_fee_rpc(a):
+    text = ""
+    if a.log and os.path.exists(a.log):
+        with open(a.log, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    n, note = fee_rpc_calls(text)
+    if n is None:
+        row = "not recorded (no live run in this run, or the Best pair run did not get to the fee reads)"
+    else:
+        row = "%d (getMultipleAccounts, cap %d per run; not counted in the CoinGecko budget)%s" % (n, FEE_RPC_CAP, "; " + note if note else "")
+        if n > FEE_RPC_CAP:
+            warn("The pool-fee reads made %d Solana RPC calls, above the cap of %d." % (n, FEE_RPC_CAP))
+    summary("| Pool-fee Solana RPC calls by this run | %s |" % row)
+    print("Pool-fee Solana RPC calls by this run: %s" % ("unknown" if n is None else n))
+
+
 def cmd_warnings_summary(a):
     path = warnings_file()
     lines = []
@@ -703,6 +740,7 @@ def main(argv=None):
     p = sub.add_parser("watchlist-keep"); p.add_argument("--before", required=True); p.add_argument("--after", required=True)
     p = sub.add_parser("branch-check"); p.add_argument("--repo", required=True)
     p = sub.add_parser("watchlist-news"); p.add_argument("--before", required=True); p.add_argument("--after", required=True)
+    p = sub.add_parser("fee-rpc"); p.add_argument("--log", default=None)
     sub.add_parser("paths"); sub.add_parser("stamp"); sub.add_parser("warnings-summary")
     a = ap.parse_args(argv)
     if a.cmd == "preflight" and a.allowed is None:
@@ -710,7 +748,7 @@ def main(argv=None):
     {"ledger-init": cmd_ledger_init, "budget-read": cmd_budget_read, "ping": cmd_ping, "live-start": cmd_live_start,
      "ledger-final": cmd_ledger_final, "calls": cmd_calls, "preflight": cmd_preflight, "validate": cmd_validate,
      "sanity": cmd_sanity, "paths": cmd_paths, "stamp": cmd_stamp, "workflow-match": cmd_workflow_match,
-     "scan-secrets": cmd_scan_secrets, "pages-check": cmd_pages_check, "warn": cmd_warn, "watchlist-keep": cmd_watchlist_keep, "branch-check": cmd_branch_check, "watchlist-news": cmd_watchlist_news, "warnings-summary": cmd_warnings_summary}[a.cmd](a)
+     "scan-secrets": cmd_scan_secrets, "pages-check": cmd_pages_check, "warn": cmd_warn, "watchlist-keep": cmd_watchlist_keep, "branch-check": cmd_branch_check, "fee-rpc": cmd_fee_rpc, "watchlist-news": cmd_watchlist_news, "warnings-summary": cmd_warnings_summary}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ workflows, and no bot ever handles the key. Reasons and limits are in [AUTOMATIO
   Check that <https://github.com/sl6an2165/paper-vs-pocket/blob/main/ci/daily.yml> opens.
 - **Best time:** after today's snapshot is on the live page (its "Last updated" shows today's date in Dubai time), and
   before 04:00 Dubai. The CoinGecko budget day is the **UTC day, which runs 04:00 to 04:00 Dubai time**.
-- **Read the data terms once** (see "Terms to read before go-live" at the end).
+- **Terms note:** see "Terms note" at the end.
 
 ## 0. Strategy Bot pauses its daily routine (you confirm in chat)
 
@@ -58,7 +58,7 @@ Source: GitHub, "Creating secrets for a repository",
 
 ### 3b. Optional: a private Solana RPC (`SOLANA_RPC_URL`)
 
-The on-chain checks (mint authority, top holders) use the public Solana RPC by default. That server is known to refuse
+The on-chain checks (mint authority, top holders) and the Best pair pool-fee reads (the pools' own accounts, about 3 Solana RPC calls a run) use the public Solana RPC by default. The same `--rpc` setting serves both. That server is known to refuse
 some cloud addresses (it refuses Cloudflare Workers, see [DEPLOY.md](DEPLOY.md)), and it has not been tested from a
 GitHub runner. **Skip this at first.** If the first runs show the warning "trust checks hit HTTP 429" or "Trust checks fell
 from X to Y", add it:
@@ -99,17 +99,16 @@ that the detection flags is also a warning, so you see it there.
 
 **To turn it off:** open **Actions**, then **Daily snapshot**, then the **…** menu, then **Disable workflow**.
 
-## Terms to read before go-live
+## Terms note
 
-Each daily run asks the public APIs of Orca, Raydium and Meteora for pool fees (about 6 requests a day in all, no key) and
-Jupiter for quotes. Read these once; none grants an explicit data licence (Orca's Terms of Use have no clause about API use). Summary from [OUTSIDE-LISTS.md](OUTSIDE-LISTS.md), read 10 Dec 2026:
-- **Raydium** (`api-v3.raydium.io`): anonymous, progressive per-IP limits (HTTP 429). The licence page says the REST APIs
-  run under implicit terms: reasonable use, no abuse, no warranty, and heavy commercial use should be coordinated with the
-  team.
-- **Meteora** (`dlmm.datapi.meteora.ag`): its Terms of Service (docs.meteora.ag/resources/legal/terms-of-service) forbid
-  automated access to "the App" and say nothing about the published Data API. No data licence or attribution clause found.
+Pool fees for the Best pair tab come from **public on-chain data only**: each Orca, Raydium and Meteora DLMM pool's own
+account on Solana, read with `getMultipleAccounts` through the Solana RPC the run already uses. No Orca, Raydium or Meteora
+website or API is called. Summary from [OUTSIDE-LISTS.md](OUTSIDE-LISTS.md), read 10 Dec 2026:
+- **Meteora:** its Terms of Service (docs.meteora.ag/resources/legal/terms-of-service) define the "App" as the Site (meteora.ag
+  and its subdomains) **and the Smart Contracts**, and ban automated access to the App. Reading a pool's account through a
+  Solana RPC sends nothing to Meteora (no transaction, no Meteora host), so it is arguably not "use" of the App, but the wording
+  is broad and has not been tested. Sultan decided on 10 Dec 2026 to keep the on-chain fee reads for all three DEXes, Meteora
+  included. `--no-pairs-fees` is the zero-exposure switch: it turns the fee reads off, and every fee is then the one in the
+  pool name or the assumed 0.25%.
 - **Jupiter:** the SDK and API Licence Agreement and Terms of Use are general; "Powered by Jupiter" is shown as the
   licence asks.
-
-If you prefer not to use one of them, tell Strategy Bot before go-live; the card then falls back to the fee in the pool
-name or an assumed 0.25%.

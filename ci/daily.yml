@@ -9,12 +9,12 @@
 #   3. access checks, no CoinGecko call: `git push --dry-run` works, and GitHub Pages serves main /docs
 #   4. rebuild the lookalike watchlist from the published pages; code checks and tests (no network, no key)
 #   5. CoinGecko step (the only step with the secrets): check the secrets' format, /ping to test the key, then `make live`
-#      within what is left today (CoinGecko key; optional SOLANA_RPC_URL for the on-chain checks)
+#      within what is left today (CoinGecko key; optional SOLANA_RPC_URL for the on-chain checks and the pool-fee reads)
 #   6. budget, output and day-over-day checks; tests and secrets check again
 #   7. commit as COMMIT_NAME/COMMIT_EMAIL with this run's URL, rebase, push without force
 #   8. ask GitHub Pages to rebuild and confirm the live page shows today's stamp
 #   always: list this run's warnings in the step summary; record this run's CoinGecko calls as an artifact, so later runs
-#   today can count them
+#   today can count them (and show this run's pool-fee Solana RPC calls in the summary, separately from CoinGecko)
 name: Daily snapshot
 
 on:
@@ -285,6 +285,8 @@ jobs:
           [[ "$total" =~ ^[0-9]+$ ]] || total=unknown
           echo "This run's CoinGecko calls: $total"
           echo "| CoinGecko calls by this run | $total |" >> "$GITHUB_STEP_SUMMARY"
+          # Solana RPC calls of the pool-fee reads, separately from CoinGecko (read from the live log; always, even after a failure).
+          if [[ -f ci/daily_guard.py ]]; then python3 ci/daily_guard.py fee-rpc --log "$RUNNER_TEMP/live.log" || true; fi
           echo "name=cg-calls-${day}-a${GITHUB_RUN_ATTEMPT}-n${total}" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/cg-calls"
           printf '{"date":"%s","calls":"%s","run":"%s","attempt":"%s"}\n' "$day" "$total" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \

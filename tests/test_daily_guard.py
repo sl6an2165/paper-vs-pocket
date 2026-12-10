@@ -511,6 +511,48 @@ class WatchlistKeep(unittest.TestCase):
             self.assertIn("content changed", out)
 
 
+class FeeRpc(unittest.TestCase):
+    def test_reads_the_count_from_the_log_and_writes_its_own_row(self):
+        d = tempfile.mkdtemp()
+        log, summ = os.path.join(d, "live.log"), os.path.join(d, "s.md")
+        with open(log, "w") as f:
+            f.write("Best pair: 20 tokens\nPool fees: 3 Solana RPC calls (getMultipleAccounts; not CoinGecko calls)\n")
+        rc, out = run(["fee-rpc", "--log", log], env_extra={"GITHUB_STEP_SUMMARY": summ})
+        self.assertEqual(rc, 0)
+        self.assertIn("Pool-fee Solana RPC calls by this run: 3", out)
+        self.assertIn("| Pool-fee Solana RPC calls by this run | 3 (getMultipleAccounts, cap 8 per run; not counted in the CoinGecko budget) |", slurp(summ))
+        shutil.rmtree(d)
+
+    def test_no_log_is_not_recorded_and_never_fails(self):
+        rc, out = run(["fee-rpc", "--log", "/nonexistent/live.log"])
+        self.assertEqual(rc, 0)
+        self.assertIn("unknown", out)
+
+    def test_best_pair_summary_line_and_skipped_pairs(self):
+        self.assertEqual(guard.fee_rpc_calls("Best pair: 20 tokens (0 left out for lack of an eligible pool), 20 CoinGecko calls made, pool fee Solana RPC calls: 0, Jupiter quotes: 20\n"),
+                         (0, "no fee read was made"))
+        self.assertEqual(guard.fee_rpc_calls("Best pair: 20 tokens (0 left out ...), pool fee Solana RPC calls: 3, Jupiter quotes: 20\n"), (3, None))
+        n, note = guard.fee_rpc_calls("Best pair: skipped, the combined daily CoinGecko budget of 57 calls is used up\n")
+        self.assertEqual(n, 0)
+        self.assertIn("skipped or failed", note)
+        self.assertEqual(guard.fee_rpc_calls("Pool fees: 2 Solana RPC calls\nPool fees: 3 Solana RPC calls\n"), (3, None))
+
+    def test_above_the_cap_is_a_warning(self):
+        d = tempfile.mkdtemp()
+        log = os.path.join(d, "live.log")
+        with open(log, "w") as f:
+            f.write("Pool fees: 9 Solana RPC calls (getMultipleAccounts; not CoinGecko calls)\n")
+        rc, out = run(["fee-rpc", "--log", log])
+        self.assertEqual(rc, 0)
+        self.assertIn("above the cap of 8", out)
+        shutil.rmtree(d)
+
+    def test_the_cap_matches_poolfees(self):
+        sys.path.insert(0, HERE)
+        import poolfees
+        self.assertEqual(guard.FEE_RPC_CAP, poolfees.FEE_MAX_CALLS)
+
+
 class ReadmeCounts(unittest.TestCase):
     """The README states how many tests there are; this keeps the stated numbers equal to the real ones."""
 

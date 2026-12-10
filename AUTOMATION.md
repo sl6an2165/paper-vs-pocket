@@ -42,6 +42,10 @@ If timing ever matters more, a Cloudflare cron could trigger this workflow's man
     checks a month.
   - Past that, the daily run would fail red on CoinGecko's own refusal; it never spends more than its 57.
   - The old bot routine is paused before go-live for the same reason: its calls would be on the same key and not counted.
+- **Pool-fee reads are Solana RPC calls, not CoinGecko calls,** so they are outside the 57. The Best pair tab reads the pool
+  accounts on-chain with `getMultipleAccounts`: about 3 calls a run, capped at 8. The run summary shows them in their own row,
+  "Pool-fee Solana RPC calls by this run". They go to the same RPC as the trust checks (the optional `SOLANA_RPC_URL`, else the
+  public RPC).
 - **Key check.** Every run that will call CoinGecko, and every manual run, first checks the secret's format and then
   tests the key with one `/ping`. The ping counts toward the 57.
   - A secret with a space or newline (or under 16 characters) stops the run **before any call**. The leak scan never

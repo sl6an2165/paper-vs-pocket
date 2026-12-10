@@ -102,6 +102,32 @@ class PrivateRpc(unittest.TestCase):
         with mock.patch.dict(os.environ, {"SOLANA_RPC_URL": self.URL + "\n"}):
             self.assertEqual(pvp.default_rpc(), self.URL)
 
+    def test_the_pairs_fee_reads_use_the_same_rpc(self):
+        """The Best pair fee reads (poolfees.py, getMultipleAccounts) get pvp.py's --rpc, whose default is SOLANA_RPC_URL or the public RPC."""
+        import argparse
+        import inspect
+        import poolfees
+        import wallet
+        src = inspect.getsource(pvp)
+        self.assertIn('ap.add_argument("--rpc", default=default_rpc()', src)
+        self.assertIn("rpc_url=args.rpc)", src)
+        sent = []
+
+        def opener(req, timeout=None):
+            sent.append(req.full_url)
+            raise urllib.error.URLError("connection to %s refused" % req.full_url)
+        for env, want in (({"SOLANA_RPC_URL": self.URL}, self.URL), ({"SOLANA_RPC_URL": ""}, wallet.DEFAULT_RPC)):
+            with mock.patch.dict(os.environ, env):
+                ap = argparse.ArgumentParser()
+                ap.add_argument("--rpc", default=pvp.default_rpc())
+                args = ap.parse_args([])
+                sent.clear()
+                lines = []
+                fees, st = poolfees.fetch_fees({"Pool1111111111111111111111111111111111111111": "orca"}, None, 0,
+                                               poolfees.rpc_caller(args.rpc, opener=opener), lambda s: None, log=lines.append)
+                self.assertEqual(sent, [want])
+                self.assertFalse(any(self.KEY_PART[:16] in x for x in lines), lines)
+
     def test_the_url_is_not_in_an_rpc_error(self):
         import wallet
 
