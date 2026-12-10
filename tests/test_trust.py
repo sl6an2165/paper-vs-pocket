@@ -203,12 +203,28 @@ class ReadmeBlockTests(unittest.TestCase):
         md = pvp.readme_findings(p)
         self.assertTrue(md.startswith(pvp.README_START))
         self.assertTrue(md.rstrip().endswith(pvp.README_END))
-        lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))[0]
-        self.assertIn(pvp._usd2(lk["valuation_usd"]), md)
-        self.assertIn(pvp.pools_headline(lk)[0], md)
+        lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))
+        if lk:   # a daily snapshot can have no lookalike (10 Dec 2026 had none): then the tour leads with the first case instead
+            self.assertIn(pvp._usd2(lk[0]["valuation_usd"]), md)
+            self.assertIn(pvp.pools_headline(lk[0])[0], md)
+        elif p.get("cases"):
+            c = p["cases"][0]
+            self.assertIn(pvp._usd2(c.get("valuation_usd")), md)
+            self.assertIn(pvp._usd2(c.get("token_side_reserve_all_pools_usd")), md)
         dub, utc = pvp._dubai(p["meta"]["generated"])
         self.assertIn(dub, md)
         self.assertIn("honest note on unstable numbers", md)
+
+    def test_pinned_snapshot_block_uses_the_top_lookalike_figures(self):
+        """The lookalike part of the check above, pinned to a committed snapshot (9 Dec 2026, with the 8dusxw and 6FUsoD lookalikes)."""
+        import json
+        with open(os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html"), encoding="utf-8") as f:
+            p = json.loads(f.read().split('type="application/json">')[1].split("</script>")[0])
+        md = pvp.readme_findings(p)
+        lk = sorted(p["lookalikes"], key=lambda x: (-(x.get("severity") or 0), -(x.get("valuation_usd") or 0)))
+        self.assertGreater(len(lk), 0)
+        self.assertIn(pvp._usd2(lk[0]["valuation_usd"]), md)
+        self.assertIn(pvp.pools_headline(lk[0])[0], md)
 
     def test_unstable_headline_leads_with_lowest_reading_not_latest(self):
         mint = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"

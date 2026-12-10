@@ -31,6 +31,20 @@ def js_scores(inputs):
     return json.loads(out.stdout)
 
 
+PINNED_SNAPSHOT = os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html")   # committed copy of the 9 Dec 2026 page: has the 8dusxw and 6FUsoD lookalikes
+
+
+def payload_of(path):
+    import re
+    with open(path, encoding="utf-8") as f:
+        return json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', f.read(), re.S).group(1))
+
+
+def p_lookalikes(url):
+    """How many lookalikes the page at this file:// URL embeds."""
+    return len(payload_of(url[len("file://"):] if url.startswith("file://") else url)["lookalikes"])
+
+
 class Rules(unittest.TestCase):
     def test_fixture_matches_python(self):
         with open(FIXTURE) as f:
@@ -415,8 +429,9 @@ class Integration(unittest.TestCase):
         import pvp
         p = self.payload()
         md = pvp.readme_findings(p)
-        self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
-        self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
+        if p["lookalikes"]:   # only a snapshot that has a lookalike carries the 0/100 strings (pinned on a committed snapshot below)
+            self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
+            self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
         self.assertRegex(md, r"ran on \d+ of \d+ tokens")   # the counts change with every daily run
         self.assertIn("unchecked", md)
         for bad in (" safe", " buy ", "avoid"):
@@ -439,8 +454,9 @@ class Integration(unittest.TestCase):
     def test_headline_scores_on_the_published_snapshot(self):
         p = self.payload()
         s = lambda pre: tm.score_for(p, next(x for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre)))
-        self.assertEqual((s("8dusxw")["score"], s("8dusxw")["level"]), (0, "red"))
-        self.assertEqual((s("6FUsoD")["score"], s("6FUsoD")["level"]), (0, "red"))
+        for pre in ("8dusxw", "6FUsoD"):   # looked at only while this lookalike is in the snapshot; the committed snapshot below pins them always
+            if any(x["address"].startswith(pre) for x in p["rows"] + p["lookalikes"]):
+                self.assertEqual((s(pre)["score"], s(pre)["level"]), (0, "red"), pre)
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
         for monero in [x for x in p["rows"] if x["address"].startswith("2HeAfX")]:   # present only while it is among the top tokens
@@ -457,6 +473,30 @@ class Integration(unittest.TestCase):
         unchecked = [x for x, s_ in zip(p["rows"], scores) if s_["unchecked"]]
         self.assertGreater(len(unchecked), 0)                         # the count moves with each daily run
         self.assertTrue(all(s_["score"] <= tm.UNCHECKED_CAP for s_ in scores if s_["unchecked"]))
+
+
+class PinnedSnapshot(unittest.TestCase):
+    """The lookalike checks that used to read docs/index.html, pinned to a committed snapshot (9 Dec 2026, with the 8dusxw and 6FUsoD
+    lookalikes) so they run whatever today's daily snapshot holds. The same checks still run on docs/index.html when it has lookalikes."""
+
+    def test_the_fixture_has_the_two_lookalikes(self):
+        p = payload_of(PINNED_SNAPSHOT)
+        self.assertEqual(sorted(x["address"][:6] for x in p["lookalikes"]), ["6FUsoD", "8dusxw"])
+
+    def test_headline_scores_of_the_pinned_lookalikes(self):
+        p = payload_of(PINNED_SNAPSHOT)
+        s = lambda pre: tm.score_for(p, next(x for x in p["rows"] + p["lookalikes"] if x["address"].startswith(pre)))
+        self.assertEqual((s("8dusxw")["score"], s("8dusxw")["level"]), (0, "red"))
+        self.assertEqual((s("6FUsoD")["score"], s("6FUsoD")["level"]), (0, "red"))
+        for x in p["lookalikes"]:
+            self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
+
+    def test_readme_block_of_the_pinned_snapshot_carries_the_zero_score(self):
+        import pvp
+        md = pvp.readme_findings(payload_of(PINNED_SNAPSHOT))
+        self.assertIn("Liquidity trust 0/100 (Very high concern)", md)
+        self.assertIn("Liquidity trust meter (0/100, Very high concern)", md)
+
 
 
 class PresentationCleanup(unittest.TestCase):
@@ -601,7 +641,8 @@ class PageLayout(unittest.TestCase):
                     cell = lk.evaluate_handle("e=>e.closest('td')")
                     lb, cb = lk.bounding_box(), cell.as_element().bounding_box()
                     self.assertLessEqual(lb["x"] + lb["width"], cb["x"] + cb["width"] + 1, "letter list runs past its cell at %d" % w)
-                self.assertGreater(len(pg.query_selector_all("#lookalike .lkletters")), 0)
+                if p_lookalikes(url):   # the letter lists exist only when the snapshot has lookalikes
+                    self.assertGreater(len(pg.query_selector_all("#lookalike .lkletters")), 0)
                 # the trust mini chip never wraps its band name
                 for mini in pg.query_selector_all("#tbl .tmini"):
                     self.assertEqual(mini.evaluate("e=>getComputedStyle(e).whiteSpace"), "nowrap")
