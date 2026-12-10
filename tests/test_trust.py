@@ -237,7 +237,7 @@ class ReadmeBlockTests(unittest.TestCase):
         self.assertIn(pvp._usd2(c.get("valuation_usd")), md)
         self.assertIn(pvp._usd2(c.get("token_side_reserve_all_pools_usd")), md)
         self.assertIn("none among this run's top 60 tokens by volume", md)
-        self.assertIn("keeps a watchlist of 2 mints flagged on earlier pages", md)
+        self.assertIn("keeps a watchlist of 3 mints flagged on earlier pages", md)
 
     def test_unstable_headline_leads_with_lowest_reading_not_latest(self):
         mint = "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"

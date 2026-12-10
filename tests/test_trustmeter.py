@@ -675,8 +675,8 @@ class PageLayout(unittest.TestCase):
                         self.assertEqual(pg.inner_text("#lkempty"), "No lookalikes this run: none among today\u2019s top 60 by volume.")
                     self.assertEqual(len(pg.query_selector_all("#lookalike #lktbl .lkletters")), n_rows, label)
                     # the pinned watchlist is shown on both, with its own letter lists
-                    self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr').length"), 2, label)
-                    self.assertEqual(len(pg.query_selector_all("#lkwatch .lkletters")), 2, label)
+                    self.assertEqual(pg.evaluate("document.querySelectorAll('#lkwatch tbody tr').length"), 3, label)
+                    self.assertEqual(len(pg.query_selector_all("#lkwatch .lkletters")), 2, label)   # 8ru8En (plain USDC) has no lookalike letters
                     self.assertIn("First 5 Dec 2026, 15:57 Dubai time", pg.inner_text("#lkwatch"))
                 # the trust mini chip never wraps its band name
                 for mini in pg.query_selector_all("#tbl .tmini"):
