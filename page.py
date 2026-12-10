@@ -397,7 +397,7 @@ details.lkl{margin:2px 0 0;padding:0;border:0;background:none}details.lkl>summar
 #tbl td,#tbl th{padding-left:7px;padding-right:7px}
 #lktbl td.l.w{max-width:210px;white-space:normal}
 /* lookalike watchlist (11 Dec) */
-#lkwatch h3{font-size:15px;margin:14px 0 4px}#lkwatch .sub{margin-top:0}#lkwatch td.l.w{max-width:260px;white-space:normal}#lkwatch small{display:block;color:#475569}.lkempty{font-weight:600;margin:6px 0}
+#lkwatch h3{font-size:15px;margin:14px 0 4px}#lkwatch .sub{margin-top:0}#lkwatch td.l.w{max-width:260px;white-space:normal}#lkwatch td>small{display:block}.lkempty{font-weight:600;margin:6px 0}
 @media (max-width:700px){#tourbox{display:none}.chiprow{justify-content:flex-start}}
 
 /* outside lists + report link */
