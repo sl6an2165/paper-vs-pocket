@@ -1,0 +1,312 @@
+# Daily snapshot + Best pair refresh for Paper vs Pocket, with no bot involved.
+# Why GitHub Actions (not a Cloudflare Cron Trigger): AUTOMATION.md. One-time setup: SETUP-SECRET.md.
+# The reviewed copy lives at ci/daily.yml; Sultan pastes it into .github/workflows/daily.yml himself in the GitHub web UI,
+# so no bot token ever needs the Workflows permission. Every run checks that the two files match.
+#
+# Order (any failure stops the job, turns it red and emails the workflow's owner; nothing is committed):
+#   1. read how many CoinGecko calls today's earlier runs made (per-day budget of 57; fail safe if unreadable)
+#   2. decide: a scheduled run on a day that is already on main stops here with 0 calls
+#   3. access checks, no CoinGecko call: `git push --dry-run` works, and GitHub Pages serves main /docs
+#   4. rebuild the lookalike watchlist from the published pages; code checks and tests (no network, no key)
+#   5. CoinGecko step (the only step with the secrets): check the secrets' format, /ping to test the key, then `make live`
+#      within what is left today (CoinGecko key; optional SOLANA_RPC_URL for the on-chain checks and the pool-fee reads)
+#   6. budget, output and day-over-day checks; tests and secrets check again
+#   7. commit as COMMIT_NAME/COMMIT_EMAIL with this run's URL, rebase, push without force
+#   8. ask GitHub Pages to rebuild and confirm the live page shows today's stamp
+#   always: list this run's warnings in the step summary; record this run's CoinGecko calls as an artifact, so later runs
+#   today can count them (and show this run's pool-fee Solana RPC calls in the summary, separately from CoinGecko)
+name: Daily snapshot
+
+on:
+  schedule:
+    # UTC. 05:37 UTC = 09:37 Dubai, off the top of the hour (GitHub's docs: delays and drops are likeliest on the hour).
+    - cron: "37 5 * * *"
+    # Backup if the 05:37 run was dropped or failed: 07:47 UTC = 11:47 Dubai. 0 calls if today is already on main.
+    - cron: "47 7 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Run even if today's snapshot is already on main (within what is left of today's 57 calls)"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Everything except commit and push. On a day already on main, tick force too, or only the key is tested"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: daily-snapshot
+  cancel-in-progress: false   # never two runs at once; a queued run waits instead of cancelling the running one
+
+env:
+  # Commit identity in ONE place (Sultan, 10 Dec: "Keep the daily updates under my name, Sultan, with the no-reply email").
+  # Repository variables PVP_COMMIT_NAME / PVP_COMMIT_EMAIL would override it without a code change.
+  COMMIT_NAME: ${{ vars.PVP_COMMIT_NAME || 'Sultan' }}
+  COMMIT_EMAIL: ${{ vars.PVP_COMMIT_EMAIL || '365179854+sl6an2165@users.noreply.github.com' }}
+  DAILY_BUDGET: "57"      # CoinGecko calls per UTC day across ALL runs of this workflow (pvp.py DAILY_COINGECKO_BUDGET)
+  MAIN_MAX_CALLS: "40"    # main-run clamp (pvp.py main_call_limit also holds it to what is left today)
+  MIN_LIVE_CALLS: "35"    # do not start a live run with fewer calls left: the largest main run seen was 32 (10 Dec 2026)
+  MIN_TOKENS: "40"        # fewer tokens than this in today's outputs = partial run, nothing is committed
+  PAGES_URL: https://sl6an2165.github.io/paper-vs-pocket/
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  snapshot:
+    name: Daily snapshot and Best pair refresh
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: write # commit and push the daily snapshot to main
+      pages: write # request a Pages build: "Commits pushed by a GitHub Actions workflow that uses the GITHUB_TOKEN do not trigger a GitHub Pages build" (GitHub Pages docs)
+      actions: read # list today's runs of this workflow and their call-count artifacts (per-day budget)
+    defaults:
+      run:
+        shell: bash   # GitHub runs bash steps with -e -o pipefail
+    steps:
+      - name: Check out main (no stored credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main                  # the tip of main now, not the commit the schedule fired on
+          fetch-depth: 0             # full history so the later rebase works
+          persist-credentials: false # the token is not written to .git/config; only the push step gets it
+
+      - name: Start this run's CoinGecko call ledger
+        id: day
+        run: |
+          today="$(date -u +%F)"
+          echo "today=$today" >> "$GITHUB_OUTPUT"
+          python3 ci/daily_guard.py ledger-init --ledger "$RUNNER_TEMP/cg-ledger.json" --date "$today"
+          printf '### Daily snapshot %s\n| | |\n|---|---|\n' "$today" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Read today's CoinGecko calls (fail safe)
+        id: budget
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TODAY: ${{ steps.day.outputs.today }}
+        run: |
+          python3 ci/daily_guard.py budget-read --date "$TODAY" --repo "$GITHUB_REPOSITORY" --workflow daily.yml \
+            --run-id "$GITHUB_RUN_ID" --budget "$DAILY_BUDGET"
+
+      - name: Decide what this run does
+        id: gate
+        env:
+          TODAY: ${{ steps.day.outputs.today }}
+          EVENT: ${{ github.event_name }}
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+        run: |
+          done_today=false
+          [[ -f "snapshots/$TODAY.json" ]] && done_today=true
+          if [[ "$done_today" == true && "$EVENT" == schedule ]]; then
+            mode=skip       # backup run on a finished day: 0 CoinGecko calls
+            echo "| Result | today's snapshot is already on main; nothing to do (0 calls) |" >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$done_today" == true && "$FORCE" != true ]]; then
+            mode=ping       # manual run on a finished day without force: test the key only (1 call)
+          else
+            mode=run
+          fi
+          echo "Mode: $mode"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Access checks (no CoinGecko call)
+        if: steps.gate.outputs.mode != 'skip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Fail here, before any CoinGecko call, if the run could not publish its result.
+          python3 ci/daily_guard.py pages-check --repo "$GITHUB_REPOSITORY"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::${auth#AUTHORIZATION: basic }"
+          if ! git -c "http.https://github.com/.extraheader=$auth" push --dry-run origin HEAD:main; then
+            echo "::error::git push --dry-run to main failed: the token cannot reach or update main. Check the repository's Actions permissions (contents: write). No CoinGecko call was made."
+            exit 1
+          fi
+          echo "| Push access | git push --dry-run to main works (does not test branch protection) |" >> "$GITHUB_STEP_SUMMARY"
+          # Branch protection: read the `protected` flag of main (contents: read is enough). A warning only.
+          python3 ci/daily_guard.py branch-check --repo "$GITHUB_REPOSITORY"
+
+      - name: Rebuild the lookalike watchlist from the published pages (detection only)
+        if: steps.gate.outputs.mode == 'run'
+        run: |
+          # watchlist.py --build regenerates lookalike_watchlist.json from every page published on origin/main, so the file is never edited by
+          # hand and a lookalike detected on an earlier published page is pinned before today's page is built. No network, no key.
+          # A failure here only skips the update: the watchlist is display only and must not block the day's data.
+          cp lookalike_watchlist.json "$RUNNER_TEMP/watchlist-before.json"
+          # It also never shrinks the list: a rebuild that would drop a pinned mint is discarded.
+          if python3 watchlist.py --build && python3 ci/daily_guard.py watchlist-news --before "$RUNNER_TEMP/watchlist-before.json" --after lookalike_watchlist.json; then
+            # No watchlist news = no watchlist change in the commit, even if the bookkeeping (published runs, totals) moved.
+            python3 ci/daily_guard.py watchlist-keep --before "$RUNNER_TEMP/watchlist-before.json" --after lookalike_watchlist.json
+          else
+            git checkout -- lookalike_watchlist.json
+            python3 ci/daily_guard.py warn --msg "The lookalike watchlist was not updated (the rebuild failed or would have dropped a pinned mint); the committed one is used."
+          fi
+
+      - name: Code checks and tests (no network, no key)
+        if: steps.gate.outputs.mode == 'run'
+        env:
+          LEFT: ${{ steps.budget.outputs.left }}
+        run: |
+          python3 --version
+          # What runs must be the reviewed file: .github/workflows/daily.yml has to match ci/daily.yml.
+          python3 ci/daily_guard.py workflow-match --running .github/workflows/daily.yml --reviewed ci/daily.yml
+          make_cmd="$(make -n live PVP_FLAGS="--max-calls ${MAIN_MAX_CALLS} --daily-budget ${LEFT} --calls-ledger x")"
+          python3 ci/daily_guard.py preflight --budget "$DAILY_BUDGET" --main-max-calls "$MAIN_MAX_CALLS" \
+            --allowed "$LEFT" --make-cmd "$make_cmd"
+          # The README findings block and docs/blink-data.json are derived from the committed page by the current code; rebuild them first,
+          # so a code change merged since the last run (new wording, new fields) cannot fail the pre-run tests. The page itself is untouched,
+          # no network, no key; make live rewrites both files again from today's data anyway.
+          python3 rerender.py --derived docs/index.html
+          make test
+          python3 tests/test_daily_guard.py
+          make check-secrets
+
+      - name: CoinGecko (test the key, then make live)
+        id: cg
+        if: steps.gate.outputs.mode != 'skip'
+        env:
+          # The only step that gets the secrets. GitHub masks secrets in logs; pvp.py redacts the key from errors; no `set -x`.
+          COINGECKO_DEMO_API_KEY: ${{ secrets.COINGECKO_DEMO_API_KEY }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}   # optional; empty when not set, and then the public RPC is used
+          MODE: ${{ steps.gate.outputs.mode }}
+          LEFT: ${{ steps.budget.outputs.left }}
+        run: |
+          ledger="$RUNNER_TEMP/cg-ledger.json"
+          live_left=$((LEFT - 1))   # after the 1-call key check
+          if [[ "$MODE" == run ]] && (( live_left < MIN_LIVE_CALLS )); then
+            # Checked BEFORE the key check, so a run that cannot finish spends nothing.
+            echo "::error::Only $LEFT of today's $DAILY_BUDGET CoinGecko calls are left (earlier runs used the rest); a live run needs 1 for the key check and up to $MAIN_MAX_CALLS for the main part. Skipped with 0 calls to stay within the daily budget; tomorrow's run starts fresh."
+            exit 1
+          fi
+          python3 ci/daily_guard.py ping --ledger "$ledger" --left "$LEFT"
+          if [[ "$MODE" == ping ]]; then
+            echo "| Result | key works; today's snapshot is already on main. Tick **force** (and dry_run) to run it again |" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 ci/daily_guard.py live-start --ledger "$ledger" --allowed "$live_left"
+          echo "allowed=$live_left" >> "$GITHUB_OUTPUT"
+          make live PVP_FLAGS="--max-calls ${MAIN_MAX_CALLS} --daily-budget ${live_left} --calls-ledger ${RUNNER_TEMP}/pvp-calls.json" \
+            2>&1 | tee "$RUNNER_TEMP/live.log"
+          # Neither secret may appear in any file of the working tree or in the log (prints no secret; refuses an empty or short one).
+          python3 ci/daily_guard.py scan-secrets --root . --also "$RUNNER_TEMP/live.log"
+
+      - name: Check the budget, today's outputs and the day-over-day change
+        if: steps.gate.outputs.mode == 'run'
+        env:
+          TODAY: ${{ steps.day.outputs.today }}
+          USED: ${{ steps.budget.outputs.used }}
+          ALLOWED: ${{ steps.cg.outputs.allowed }}
+          RPC_MODE: ${{ steps.cg.outputs.rpc }}
+        run: |
+          python3 ci/daily_guard.py calls --pvp-ledger "$RUNNER_TEMP/pvp-calls.json" --used "$USED" --ping 1 \
+            --allowed "$ALLOWED" --budget "$DAILY_BUDGET"
+          python3 ci/daily_guard.py validate --date "$TODAY" --min-tokens "$MIN_TOKENS"
+          python3 ci/daily_guard.py sanity --date "$TODAY" --log "$RUNNER_TEMP/live.log"
+          python3 ci/daily_guard.py paths
+
+      - name: Tests and secrets check on the new outputs
+        if: steps.gate.outputs.mode == 'run'
+        run: |
+          make test
+          make check-secrets
+
+      - name: Commit and push (no force, with retry)
+        id: push
+        if: steps.gate.outputs.mode == 'run' && !inputs.dry_run
+        env:
+          TODAY: ${{ steps.day.outputs.today }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          git config user.name "$COMMIT_NAME"
+          git config user.email "$COMMIT_EMAIL"
+          git add -A -- README.md docs history snapshots wallets lookalike_watchlist.json
+          if git diff --cached --quiet; then
+            echo "::error::The live run produced no changes, which never happens on a good day (each day adds a dated snapshot)."
+            exit 1
+          fi
+          git commit -q -m "Daily snapshot $TODAY" -m "Automated by GitHub Actions: $run_url (attempt ${GITHUB_RUN_ATTEMPT})"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::${auth#AUTHORIZATION: basic }"
+          g() { git -c "http.https://github.com/.extraheader=$auth" "$@"; }
+          for attempt in 1 2 3 4; do
+            if g push origin HEAD:main; then
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "| Commit | $(git rev-parse --short HEAD) |" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Push attempt $attempt was rejected (main moved); rebasing and retrying."
+            sleep $((attempt * 15))
+            if ! g pull --rebase --no-autostash origin main; then
+              git rebase --abort || true
+              echo "::error::Rebase onto main hit a conflict. Nothing was force-pushed; resolve by hand or run again."
+              exit 1
+            fi
+          done
+          echo "::error::Push failed after 4 attempts."
+          exit 1
+
+      - name: Rebuild GitHub Pages and confirm the live page updated
+        if: steps.push.outputs.sha != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.push.outputs.sha }}
+        run: |
+          stamp="$(python3 ci/daily_guard.py stamp)"
+          # A GITHUB_TOKEN push does not start a Pages build by itself, so ask for one (needs pages: write).
+          if ! curl -fsS -o /dev/null -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds"; then
+            python3 ci/daily_guard.py warn --msg "The Pages build request was refused; checking whether the push started a build anyway."
+          fi
+          for _ in $(seq 1 30); do
+            # Download first, then search: `curl | grep -q` can fail under pipefail when grep exits early.
+            if live="$(curl -fsS "${PAGES_URL}?v=${SHA}")" && grep -qF "\"generated\": \"$stamp\"" <<<"$live"; then
+              echo "Live page shows $stamp."
+              echo "| Live page | updated, stamped $stamp UTC |" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::The commit is on main but the live page did not show $stamp within 15 minutes. Check Actions > pages-build-deployment."
+          exit 1
+
+      # ---- always: record this run's CoinGecko calls so later runs today stay within the daily budget ----
+      - name: Record this run's CoinGecko calls
+        id: ledger
+        if: always()
+        run: |
+          ledger="$RUNNER_TEMP/cg-ledger.json"
+          day="$(date -u +%F)"
+          if [[ ! -f "$ledger" ]]; then
+            total=0          # the ledger is written before any CoinGecko step, so no ledger = no call
+          elif [[ -f ci/daily_guard.py ]]; then
+            day="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["date"])' "$ledger" || echo "$day")"
+            total="$(python3 ci/daily_guard.py ledger-final --ledger "$ledger" --pvp-ledger "$RUNNER_TEMP/pvp-calls.json" | tail -n 1)"
+          else
+            total=unknown
+          fi
+          [[ "$total" =~ ^[0-9]+$ ]] || total=unknown
+          echo "This run's CoinGecko calls: $total"
+          echo "| CoinGecko calls by this run | $total |" >> "$GITHUB_STEP_SUMMARY"
+          # Solana RPC calls of the pool-fee reads, separately from CoinGecko (read from the live log; always, even after a failure).
+          if [[ -f ci/daily_guard.py ]]; then python3 ci/daily_guard.py fee-rpc --log "$RUNNER_TEMP/live.log" || true; fi
+          echo "name=cg-calls-${day}-a${GITHUB_RUN_ATTEMPT}-n${total}" >> "$GITHUB_OUTPUT"
+          mkdir -p "$RUNNER_TEMP/cg-calls"
+          printf '{"date":"%s","calls":"%s","run":"%s","attempt":"%s"}\n' "$day" "$total" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+            > "$RUNNER_TEMP/cg-calls/calls.json"
+
+      - name: List this run's warnings in the summary
+        if: always()
+        run: |
+          # Every run, clean or not, gets a "Warnings" row, so a quiet run is visibly quiet.
+          if [[ -f ci/daily_guard.py ]]; then python3 ci/daily_guard.py warnings-summary; else echo "| Warnings in this run | unknown (code not checked out) |" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the call count
+        if: always() && steps.ledger.outputs.name != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.ledger.outputs.name }}
+          path: ${{ runner.temp }}/cg-calls/calls.json
+          retention-days: 3
+          if-no-files-found: error
