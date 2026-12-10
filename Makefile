@@ -18,6 +18,7 @@ test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) tests/test_outside.py
 	$(PY) tests/test_pairs.py
 	$(PY) tests/test_poolfees.py
+	$(PY) tests/test_budget.py
 	$(PY) tests/test_burn.py
 	$(PY) pvp.py --test --out report-test
 

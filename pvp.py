@@ -70,11 +70,18 @@ DEFAULT_CACHE_TTL_S = 6 * 3600
 DEFAULT_MAX_CALLS_PER_RUN = 40
 DEFAULT_MONTHLY_CAP = 3000      # our own safety cap, far below the 10,000 plan limit
 THROTTLE_S = 2.5                # about 24 calls a minute, far below the 100/minute limit
+DAILY_COINGECKO_BUDGET = 57     # combined CoinGecko calls of one daily run: the main run (own limit 40) plus the Best pair run
 
 DISCLAIMER = ("Educational use only. Not investment advice. Nothing here is a recommendation "
               "to buy, sell or hold any token. Figures are estimates from public data and may be wrong.")
 ATTRIBUTION_URL = "https://www.coingecko.com/en/api"
 
+
+
+def pairs_call_budget(main_calls, pairs_cap=25, daily_budget=DAILY_COINGECKO_BUDGET):
+    """CoinGecko calls the Best pair run may make: min(its own cap, what is left of the combined daily budget after the main run).
+    0 or less means the Best pair run is skipped and the last pairs snapshot is carried forward."""
+    return max(0, min(pairs_cap, daily_budget - main_calls))
 
 class PvpError(Exception):
     pass
@@ -217,6 +224,8 @@ class LiveApi:
     def _fetch(self, url):
         last_err = None
         for attempt in range(3):
+            if attempt and self.calls_this_run >= self.max_calls:   # a retry is a new request: it must respect this run's call limit too
+                break
             if self.calls_this_run:
                 self.sleep(self.throttle)
             req = urllib.request.Request(url, headers={KEY_HEADER: self.key, "accept": "application/json",
@@ -1525,9 +1534,16 @@ def main(argv=None):
     if modename == "demo" and os.path.exists(args.pairs_fixture):
         with open(args.pairs_fixture, encoding="utf-8") as f:
             pairs_data = json.load(f)
+    elif modename == "live" and args.pairs and pairs_call_budget(api.calls_this_run, args.pairs_max_calls) <= 0:
+        print("Best pair: skipped, the combined daily CoinGecko budget of %d calls is used up by the main run (%d calls); the last pairs snapshot is carried forward."
+              % (DAILY_COINGECKO_BUDGET, api.calls_this_run))
     elif modename == "live" and args.pairs:
         import pairs as pairs_mod       # imported here: pairs.py imports pvp
-        papi = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=args.pairs_max_calls,
+        pairs_budget = pairs_call_budget(api.calls_this_run, args.pairs_max_calls)
+        if pairs_budget < args.pairs_max_calls:
+            print("Best pair: CoinGecko cap lowered from %d to %d so that the main run (%d calls) and the Best pair run stay within the combined daily budget of %d."
+                  % (args.pairs_max_calls, pairs_budget, api.calls_this_run, DAILY_COINGECKO_BUDGET))
+        papi = LiveApi(key, args.cache_dir, ttl=args.cache_hours * 3600, max_calls=pairs_budget,
                        monthly_cap=args.monthly_cap, refresh=False)
         try:
             with open(pairs_store, encoding="utf-8") as f:     # the previous snapshot: the pool fees it holds are reused while fresh
