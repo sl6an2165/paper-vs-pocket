@@ -109,7 +109,7 @@ class Rpc:
                 self.sleep(2 * (attempt + 1))
                 continue
             except (urllib.error.URLError, OSError, ValueError) as e:
-                last = repr(e)
+                last = repr(e).replace(self.url, "<rpc url>")     # the URL may carry a private key (SOLANA_RPC_URL): never in an error text
                 self.sleep(2 * (attempt + 1))
                 continue
             if "error" in body:

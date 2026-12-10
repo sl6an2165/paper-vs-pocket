@@ -23,8 +23,10 @@ FROZEN = ("main_dex", "main_pool", "main_pool_other_mint", "valuation_usd", "val
           "gap_ratio", "volume_24h_usd", "sell_10k_loss_pct_main", "flags", "days_seen", "reserve_min", "reserve_max", "unstable_reasons", "circular_reasons")
 
 
-def load(path=WATCHLIST_PATH):
-    """-> the list of watchlist entries ([] when the file is missing or unreadable: the page then simply has no watchlist)."""
+def load(path=None):
+    """-> the list of watchlist entries ([] when the file is missing or unreadable: the page then simply has no watchlist).
+    PVP_WATCHLIST_FILE (tests only) points at a pinned copy, so a mint the daily run adds cannot change a test's expectations."""
+    path = path or os.environ.get("PVP_WATCHLIST_FILE") or WATCHLIST_PATH
     try:
         with open(path, encoding="utf-8") as f:
             d = json.load(f)

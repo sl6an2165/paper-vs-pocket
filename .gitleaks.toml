@@ -21,3 +21,14 @@ useDefault = true
 description = "Solana addresses (base58, at most 44 characters) in pubkey JSON fields of recorded RPC fixtures"
 regexTarget = "match"
 regexes = ['''^(?:pub)?key":"[1-9A-HJ-NP-Za-km-z]{1,44}"?$''']
+
+# Added 11 Dec 2026: an API key passed in a URL query, as Helius and QuickNode RPC URLs do
+# (https://mainnet.helius-rpc.com/?api-key=<uuid>). The default rules do not know this shape. It matches `?api-key=` or
+# `&api-key=` (also `api_key` and `apikey`) followed by 16 or more letters, digits or dashes; a placeholder such as <your key> or a
+# short word is not matched. Test placeholders are assembled at run time, so no such string is committed.
+[[rules]]
+id = "url-query-api-key"
+description = "API key in a URL query string (?api-key=...)"
+regex = '''(?i)[?&]api[-_]?key=([a-z0-9][a-z0-9_-]{15,})'''
+secretGroup = 1
+keywords = ["api-key=", "api_key=", "apikey="]   # gitleaks only runs a rule on text holding one of its keywords: without apikey= a ?apikey=... URL was never checked

@@ -25,9 +25,26 @@ class Config(unittest.TestCase):
     def test_every_default_rule_stays_on(self):
         c = cfg()
         self.assertTrue(c["extend"]["useDefault"])
-        self.assertNotIn("rules", c)                        # no default rule is redefined or switched off
+        # The only added rule is the URL-query API key one (11 Dec 2026); no default rule is redefined or switched off.
+        self.assertEqual([r["id"] for r in c.get("rules", [])], ["url-query-api-key"])
         self.assertNotIn("paths", c["allowlist"])           # no file is skipped as a whole
         self.assertEqual(c["allowlist"]["regexTarget"], "match")
+        self.assertEqual(len(c["allowlist"]["regexes"]), 1)  # the one Solana-address entry, nothing added to hide keys
+
+    def test_every_spelling_the_regex_matches_is_a_keyword(self):
+        # gitleaks runs a rule only on text that contains one of its keywords, so a spelling missing here is never checked (f11: apikey=)
+        (rule,) = [r for r in cfg()["rules"] if r["id"] == "url-query-api-key"]
+        self.assertEqual(sorted(rule["keywords"]), sorted("api" + sep + "key=" for sep in ("-", "_", "")))
+
+    def test_the_url_query_api_key_rule_catches_helius_style_urls_and_not_placeholders(self):
+        rx = re.compile([r for r in cfg()["rules"] if r["id"] == "url-query-api-key"][0]["regex"])
+        key = "".join(["01234567", "89abcdef", "0123"])          # made up, assembled at run time
+        q = "?" + "-".join(["api", "key"]) + "="
+        self.assertTrue(rx.search("https://mainnet.helius-rpc.com/" + q + key))
+        self.assertTrue(rx.search("https://x.example/" + q.replace("?", "&") + key))
+        self.assertTrue(rx.search("https://x.example/" + q.replace("-", "") + key))   # ?apikey=
+        for ok_text in ("https://x.example/" + q + "<your key>", "https://x.example/" + q + "abc", "x-cg-demo-api-key: something", "api-key"):
+            self.assertIsNone(rx.search(ok_text), ok_text)
 
     def test_the_pattern_only_allows_address_fields(self):
         (rx,) = [re.compile(x) for x in cfg()["allowlist"]["regexes"]]
@@ -75,6 +92,16 @@ class Scan(unittest.TestCase):
         self.assertEqual(got.count(("settings.py", "generic-api-key")), 2)
         self.assertIn(("cfg.json", "generic-api-key"), got)
         self.assertIn(("wallet.json", "generic-api-key"), got)
+
+    def test_url_query_keys_are_caught_in_every_spelling(self):
+        d = tempfile.mkdtemp()
+        key = "".join(["01234567", "89abcdef", "0123"])          # made up, assembled at run time
+        for i, sep in enumerate(("-", "_", "")):
+            with open(os.path.join(d, "rpc%d.txt" % i), "w") as fh:
+                fh.write("RPC=https://rpc.example/?api" + sep + "key=" + key + "\n")
+        got = self.scan(d)
+        for i in range(3):
+            self.assertIn(("rpc%d.txt" % i, "url-query-api-key"), got)
 
     def test_the_repo_scans_clean(self):
         # what git would commit: tracked files plus new files not ignored. Ignored local files (cache_data/ with a saved CoinGecko coins
