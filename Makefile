@@ -24,6 +24,7 @@ test:            ## unit tests + synthetic test mode (no key, no network)
 	$(PY) tests/test_watchlist.py
 	$(PY) tests/test_lookalike_marks.py
 	$(PY) tests/test_calls_ledger.py
+	$(PY) tests/test_gap_change.py
 	$(PY) pvp.py --test --out report-test
 
 # Extra pvp.py flags for the daily run. EMPTY by default. The Best pair tab is ON by default in pvp.py; `make live PVP_FLAGS=--no-pairs` leaves it out.

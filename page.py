@@ -1409,8 +1409,13 @@ function spark(series,key){return miniLine(series,key==='gap'?'gap':'reserve',ke
  if(unst.length){var h=el('div',undefined,'honest');h.appendChild(el('b','Honest note on unstable numbers. '));
   h.appendChild(document.createTextNode('CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value comes from the token\u2019s own price. When a token\u2019s pools are priced against another lookalike token, one day\u2019s reading can jump by a factor of a million and drop back the next day. We do not hide those days. We label the number UNSTABLE or CIRCULAR TVL, show the full range, and rank the case file by gaps that held on two or more days. Unstable this run: '));
   h.appendChild(document.createTextNode(unst.slice(0,6).map(function(r){return r.symbol+' '+short(r.address)+' ('+(r.unstable_reasons||[]).join('; ')+')';}).join(' · ')+'.'));box.appendChild(h);}
+ /* the gap's own change since the previous day, from the same two daily runs the liquidity change compares (the last two recorded days):
+    the token's gap in this day's history file vs its gap in the previous day's. Shown only when both readings exist and the previous gap is above 0. */
+ function gapChgTxt(r){if(DAYS.length<2)return '';var hs=HIST[r.address]||[],pd=DAYS[DAYS.length-2],cd=DAYS[DAYS.length-1],pg=null,cg=null;
+  hs.forEach(function(q){if(q.date===pd)pg=q.gap;if(q.date===cd)cg=q.gap;});
+  if(nz(pg)||!(pg>0)||nz(cg))return '';var c=100*(cg-pg)/pg;return '\u00a0('+(c>0?'+':'')+pct(c)+'\u00a0gap)';}
  var movers=rows.filter(function(r){return !nz(r.liq_change_pct_vs_prev_snapshot);}).sort(function(a,b){return a.liq_change_pct_vs_prev_snapshot-b.liq_change_pct_vs_prev_snapshot;}).slice(0,8);
- if(movers.length){box.appendChild(el('h3','Biggest liquidity drops since the previous day'));var ul=el('ul');movers.forEach(function(r){ul.appendChild(el('li',r.symbol+': token-side liquidity '+pct(r.liq_change_pct_vs_prev_snapshot)+', gap now '+xx(r.gap_ratio)+(r.unstable?' (unstable)':'')));});box.appendChild(ul);}
+ if(movers.length){box.appendChild(el('h3','Biggest liquidity drops since the previous day'));var ul=el('ul');movers.forEach(function(r){ul.appendChild(el('li',r.symbol+': token-side liquidity '+pct(r.liq_change_pct_vs_prev_snapshot)+', gap now '+xx(r.gap_ratio)+gapChgTxt(r)+(r.unstable?' (unstable)':'')));});box.appendChild(ul);}
  else{box.appendChild(el('p','Day-over-day changes appear once two daily runs exist. Click any token to see its gap and liquidity trend.','note'));}})();
 /* token drawer */
 function openToken(m){var r=null,i;for(i=0;i<rows.length;i++)if(rows[i].address===m)r=rows[i];var lk=null;for(i=0;i<LK.length;i++)if(LK[i].address===m)lk=LK[i];
