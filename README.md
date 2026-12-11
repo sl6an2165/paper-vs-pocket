@@ -2,15 +2,15 @@
 
 **What Solana tokens are worth on paper, and what you could actually get out of the pools today.**
 
-Wallets and screeners show *price × balance* and *FDV*. Neither tells you what a sale would pay. Paper vs Pocket uses CoinGecko onchain data to compare every token's headline valuation with the token-side liquidity in **all** of its pools, estimates the cost of exiting $1k and $10k, flags tokens whose ticker imitates a major asset (USDT, USDC, SOL, JUP and others), and checks any Solana wallet read-only: *paper value vs pocket value*.
+Wallets and screeners show *price × balance* and *FDV*. Neither tells you what a sale would pay. Paper vs Pocket uses CoinGecko onchain data to compare every token's headline valuation with the token-side liquidity in **all** of its pools, estimates the cost of exiting $1k and $10k, detects tokens whose ticker imitates a major asset (USDT, USDC, SOL, JUP and others), and checks any Solana wallet read-only: *paper value vs pocket value*.
 
 - **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
-- **Demo video (under 3 minutes):** VIDEO LINK: pending upload
+- **Demo video (under 3 minutes):** link coming (placeholder, swap in the video URL)
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
 - **Also on the page:** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, CoinGecko's coin list; information only, never part of a score), a **Report a fake** form (tokens, not people; reviewed by hand) and a dispute form. See [METHODOLOGY.md](METHODOLOGY.md).
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
 
-![Case file](preview/1-case-file.png)
+![Case file: MONERO and Starknet, headline valuation vs the token held in all its pools, with the liquidity trust meter](preview/1-case-file.png)
 
 <!-- AUTO:FINDINGS START (rewritten by `make live` from the published page data; do not edit by hand) -->
 
@@ -55,9 +55,9 @@ These numbers describe public data at one moment. A gap or a red flag is a reaso
 10. **Hosted keyless check, live.** The Cloudflare Worker at https://paper-vs-pocket.paper-vs-pocket.workers.dev proxies CoinGecko with a server-side key (allow-listed paths, edge cache, 30 requests a minute per IP) and relays read-only RPC. The page's wallet box needs no key. See [DEPLOY.md](DEPLOY.md).
 11. **Liquidity trust meter.** A rule-based 0–100 data-quality score on every card, built only from the checks above: start at 100, subtract listed points per flag (CIRCULAR TVL, UNSTABLE, lookalike mint, a lookalike on the other side of the pool, mint/freeze authority, the paper-to-pocket gap, the $10k exit cost). A lookalike is hard-capped inside the red band (24), a token without on-chain mint/freeze/holder reads is marked **unchecked** and capped at 79 (Mixed) except SOL, USDC and USDT, and liquidity earns no credit next to another lookalike, a circular TVL, a thin or under-7-day-old pool or an unknown asset (an asset counts as real if it is SOL, USDC, USDT or listed by CoinGecko with at least a $10M market cap, an arbitrary threshold). Only 12 canonical tickers are checked for lookalikes. The page shows how many tokens got the on-chain checks each run. Bands are Lower concern, Mixed, High concern and Very high concern. The same score appears on the page, in this README, in both Blink implementations and in the wallet check. Points table in [METHODOLOGY.md](METHODOLOGY.md#liquidity-trust-meter). Educational, not investment advice.
 
-| Wallet check | Shareable token card | Mobile |
+| Wallet check (1440 px) | Lookalike alert and watchlist (1280 px) | Watchlist on a phone (390 px) |
 |---|---|---|
-| ![wallet](preview/2-wallet-check.png) | ![token](preview/3-share-token.png) | ![mobile](preview/4-mobile.png) |
+| ![Wallet check: toly.sol, $1.09M on paper vs $167.0k estimated](preview/2-wallet-check.png) | ![Lookalike alert with the watchlist of lookalikes detected on earlier runs](preview/3-share-token.png) | ![Watchlist on a 390 px phone](preview/4-mobile.png) |
 
 ## Setup
 

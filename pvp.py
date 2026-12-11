@@ -769,7 +769,7 @@ shown separately; those rows are flagged MC EXCEEDS FDV when it is 1.5&times; FD
 capped at the cash on the other side of the token's pools (the main pool's other side, scaled to all pools). This stops a pool that is
 "deep" only in the token itself from looking sellable. Tokens with no CoinGecko price count as $0 and are listed.</p>
 <p><b>Lookalike alert.</b> Tickers are folded to Latin (NFKC plus a lookalike-letter map for Cyrillic, Greek, Armenian and Cherokee) and compared with
-the canonical Solana mint CoinGecko lists for that asset in <code>/coins/list?include_platform=true</code>. A flag means "check the mint", not "this is a scam".</p>
+the canonical Solana mint CoinGecko lists for that asset in <code>/coins/list?include_platform=true</code>. A detection means "check the mint", not "this is a scam".</p>
 <p><b>Unstable numbers.</b> A token's token-side liquidity is labelled UNSTABLE when the largest daily reading is 50&times; or more
 the smallest (zero readings ignored) across the daily runs recorded. CIRCULAR TVL is a separate label: it applies when the main pool's TVL
 is at least $100k and its other side is under 0.1% of it (so the pool's dollar value comes from the token's own price), whatever the

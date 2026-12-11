@@ -130,6 +130,27 @@ test("big wallet: SOL and the valuable token deep in account order are priced; b
   assert.ok(cgUrls[0].includes(rich), "the largest balance is in the first batch");
 });
 
+test("Blink wallet answer says it is a live check that can differ from the saved check on the page", async () => {
+  globalThis.fetch = async (u, init) => {
+    u = String(u);
+    if (u.startsWith("https://rpc.test")) {
+      const b = JSON.parse(init.body);
+      const result = b.method === "getBalance" ? { value: 1_000_000_000 } : { value: [] };
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result }));
+    }
+    const asked = new URL(u).pathname.split("/").pop().split(",");
+    const data = asked.map((a) => ({ attributes: { address: a, decimals: 9, price_usd: "100", total_reserve_in_usd: "1000000" }, relationships: { top_pools: { data: [] } } }));
+    return new Response(JSON.stringify({ data, included: [] }));
+  };
+  const env = { COINGECKO_DEMO_API_KEY: "k", SOLANA_RPC_URL: "https://rpc.test/x", SITE_URL: SITE };
+  const r = await worker.fetch(new Request("https://w/api/actions/liquidity-check?wallet=me", { method: "POST", body: JSON.stringify({ account: TOLY }) }), env, {});
+  assert.equal(r.status, 200);
+  const a = (await r.json()).links.next.action;
+  assert.match(a.description, /Live check: balances, CoinGecko prices and pool depth are read now/);
+  assert.match(a.description, /can differ from the saved wallet check on the page/);
+  assert.match(a.description, /Educational, not investment advice\. Data provided by CoinGecko\.$/);
+});
+
 test("Blink freshness: reads docs/blink-data.json first, then the page, then goes live to CoinGecko", async () => {
   const env = { COINGECKO_DEMO_API_KEY: "k", SITE_URL: SITE };
   const call = () => worker.fetch(new Request("https://w/api/actions/liquidity-check?mint=" + M, { method: "POST", body: "{}" }), env, {});

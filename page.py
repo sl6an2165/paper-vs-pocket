@@ -632,6 +632,7 @@ a.reportfake{display:inline-block;font-size:13px;font-weight:600}
 .ptok{background:var(--s2);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;margin:14px 0;box-shadow:var(--hl)}
 .ptok h3{margin:0 0 4px;font-size:17px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;letter-spacing:-.015em}
 .ptok h3 small{font-size:12.5px;color:var(--mut);font-weight:450;letter-spacing:0}
+.ptok h3 small .nb{white-space:nowrap}   /* a short mint such as So11…1112 never breaks after the ellipsis */
 .pbest{margin:10px 0 8px;font-size:14.5px;padding:12px 14px;border-radius:var(--r);background:var(--bg);border:1px solid var(--line)}
 .pbest>div+div{margin-top:2px;color:var(--ink2)}
 .sline{font-size:13px;color:var(--ink2);margin:4px 0 0}
@@ -716,6 +717,7 @@ noscript .disc{display:block;margin:12px 0}
  footer{padding:24px 14px 44px}
  .navin{height:52px;gap:10px}
  .brand span,.nlong{display:none}
+ body.notabs .brand span{display:inline}   /* phones hide the brand text while the tab bar shows it; with no tab bar the brand keeps the name in the header */
  .hg-top{flex-direction:column;gap:8px}
  a.navcta{padding:5px 10px;font-size:12.5px}
  .tabs button{padding:6px 10px;font-size:12.5px;min-height:34px}
@@ -949,7 +951,7 @@ h3 .symw.lkid,h2 .symw.lkid{font-size:inherit}
 <p class="note" id="lknote"></p></section>
 
 <section class="blk" id="wallet"><p class="eyebrow">Wallet check</p><h2>Check a wallet: paper value vs pocket value</h2>
-<p class="sub">Read-only. Holdings come from Solana RPC (both token programs); prices and pool depth from CoinGecko. Nothing is signed and no wallet connection is needed.</p>
+<p class="sub">Read-only. Holdings come from Solana RPC (both token programs); prices and pool depth from CoinGecko. Nothing is signed and no wallet connection is needed. The saved checks below are from the time written on each one. A live check here or in the Blink reads CoinGecko at that moment, so the totals can differ: CoinGecko can start or stop pricing a token, and a price with almost nothing in the pools still counts on paper but gives about $0 in the pocket.</p>
 <div class="tabs" id="wtabs"></div>
 <label class="toggle"><input type="checkbox" id="nosol" aria-label="Exclude native SOL"> Exclude native SOL (see only the long tail)</label>
 <div class="wskel" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div><div id="wout"></div>
@@ -1567,10 +1569,10 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
 /* best pair tab */
 (function(){
  var tab=$('tabpairs');
- if(!PAIRS||!PAIRS.tokens||!PAIRS.tokens.length){tab.style.display='none';return;}
+ if(!PAIRS||!PAIRS.tokens||!PAIRS.tokens.length){tab.style.display='none';$('tabs').style.display='none';document.body.classList.add('notabs');return;}   /* one tab only: no tab bar */
  var FRESH=(typeof pmFresh==='function')?pmFresh(PAIRS.generated,Date.now(),PAIRS.stale_hours||48,PAIRS.hide_days||7):'fresh';
  if(meta.mode!=='live')FRESH='fresh';   /* demo and test pages replay recorded data and say so in their banner */
- if(FRESH==='hidden'){tab.style.display='none';return;}
+ if(FRESH==='hidden'){tab.style.display='none';$('tabs').style.display='none';document.body.classList.add('notabs');return;}   /* pairs older than hide_days: one tab only */
  if(FRESH==='stale')tab.firstChild.textContent='Best pair (old data)';
  var T=PAIRS.tokens,SZ=PAIRS.default_size||10000,PRESETS=[1000,10000,100000],FH=PAIRS.flag_help||{};
  var GROUPS=['USDC','USDT','SOL'];
@@ -1640,7 +1642,7 @@ if(PROXY){var act=PROXY+'/api/actions/liquidity-check';$('blink').style.display=
    if(pmRouted(sp,q.vs_small_pct,PAIRS.routed_gap_pct,PAIRS.routed_ratio,typeof n==='number'?n:0))l.appendChild(el('span','Jupiter splits the sale across pools, so the single-pool figure overstates what a trade through it pays.','why'));}
   else l.appendChild(document.createTextNode(size===1000||size===10000?'no quote':'not recorded at this size'));
   return l;}
- function tokenCard(t,size){var d=el('div',undefined,'ptok');var h=el('h3');if(t.symbol)h.appendChild(symEl(t.address,t.symbol,{real:1}));else h.appendChild(document.createTextNode(short(t.address)));h.appendChild(el('small',(t.name&&t.name!==t.symbol?t.name+' \u00b7 ':'')+short(t.address)+' \u00b7 24h volume '+money(t.volume_24h_usd)+(nz(t.price_usd)?' \u00b7 price '+(t.price_usd<0.01?t.price_usd.toPrecision(3):'$'+t.price_usd.toFixed(t.price_usd<10?4:2)).replace('$$','$'):'')));d.appendChild(h);{var hw=lkHow(t.address,'lookalike');if(hw)d.appendChild(hw);}
+ function tokenCard(t,size){var d=el('div',undefined,'ptok');var h=el('h3');if(t.symbol)h.appendChild(symEl(t.address,t.symbol,{real:1}));else h.appendChild(document.createTextNode(short(t.address)));var sm=el('small');if(t.name&&t.name!==t.symbol)sm.appendChild(document.createTextNode(t.name+' \u00b7 '));sm.appendChild(el('span',short(t.address),'nb'));sm.appendChild(document.createTextNode(' \u00b7 24h volume '+money(t.volume_24h_usd)+(nz(t.price_usd)?' \u00b7 price '+(t.price_usd<0.01?t.price_usd.toPrecision(3):'$'+t.price_usd.toFixed(t.price_usd<10?4:2)).replace('$$','$'):'')));h.appendChild(sm);d.appendChild(h);{var hw=lkHow(t.address,'lookalike');if(hw)d.appendChild(hw);}
   if((t.same_ticker_hidden||[]).length){var tk=el('div',undefined,'ticknote');tk.appendChild(el('span','Same ticker, other mints: ','klabel'));tk.appendChild(document.createTextNode(t.same_ticker_hidden.length+(t.same_ticker_hidden.length>1?' others':' other')+' ('+t.same_ticker_hidden.map(function(x){return short(x.address);}).join(', ')+') not shown.'));tk.appendChild(document.createElement('br'));tk.appendChild(document.createTextNode('Shown: the one with the most money in its pool. Check the mint.'));d.appendChild(tk);}
   if(t.volume_warning){var vw=t.volume_warning,soft=vw.kind==='turnover';var wb=el('div',undefined,'warnbox'+(soft?' soft':''));var w1=el('div');w1.appendChild(el('span',soft?'High turnover':'\u26a0 Volume warning',soft?'pill b-na':'pill b-high'));w1.appendChild(document.createTextNode(' 24h volume '+money(vw.volume)+' on a '+money(vw.pool_value)+' pool ('));w1.appendChild(el('span',(vw.ratio>=1000?'over 1,000':Math.round(vw.ratio))+'\u00d7',soft?'hl':'hl b-high'));w1.appendChild(document.createTextNode(')'));wb.appendChild(w1);wb.appendChild(el('div',soft?'High turnover, typical of market-maker venues'+(vw.dex?' (this pool is on '+vw.dex+')':'')+'. Not by itself a sign of wash trading.':'Possible wash trading. Treat the volume figure as unreliable.'));d.appendChild(wb);}
   var best=pmBest(t.pools,size),gb=groupBest(t.pools,size);var pb=el('div',undefined,'pbest');
