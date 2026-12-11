@@ -5,7 +5,7 @@
 Wallets and screeners show *price × balance* and *FDV*. Neither tells you what a sale would pay. Paper vs Pocket uses CoinGecko onchain data to compare every token's headline valuation with the token-side liquidity in **all** of its pools, estimates the cost of exiting $1k and $10k, detects tokens whose ticker imitates a major asset (USDT, USDC, SOL, JUP and others), and checks any Solana wallet read-only: *paper value vs pocket value*.
 
 - **Live page:** [sl6an2165.github.io/paper-vs-pocket](https://sl6an2165.github.io/paper-vs-pocket/) (GitHub Pages from `docs/`)
-- **Demo video (under 3 minutes):** link coming (placeholder, swap in the video URL)
+- **Demo video (under 3 minutes):** [YouTube](https://youtu.be/0m8jske9L9Y)
 - **Run it without a key in about a second:** `make demo` (or `./demo.sh`) rebuilds the page from recorded real CoinGecko and Solana RPC responses.
 - **Also on the page:** a **Best pair** tab (where is it cheapest to sell a token, USDC, USDT or SOL, with a slippage meter and "price out of line" checks), **outside-list chips** (Jupiter, CoinGecko's coin list; information only, never part of a score), a **Report a fake** form (tokens, not people; reviewed by hand) and a dispute form. See [METHODOLOGY.md](METHODOLOGY.md).
 - Educational, not investment advice. Data provided by [CoinGecko](https://www.coingecko.com/en/api?utm_source=paper-vs-pocket&utm_medium=referral).
