@@ -1,7 +1,8 @@
 """Gap day-over-day change in the History list "Biggest liquidity drops since the previous day".
 Run: python3 tests/test_gap_change.py
 No key, no network. Each line keeps its old text and adds the gap's own change since the previous day, e.g.
-  CASH: token-side liquidity -67.29%, gap now 838.5× (+208.50% gap)
+  CASH: token-side liquidity -67.29%, gap now 838.5× (up 208.50% since the previous run)
+List items carry the lookalike / official-mint mark (symEl), a gap under 0.05× reads "<0.1×", and only real drops are listed.
 The change compares the token's gap in the last two recorded daily runs (the same two runs the liquidity change uses).
 It is left out, not guessed, when the previous day's gap is missing, 0 or below, or this day's gap is missing.
 The rendered-page checks need playwright + Chrome; they are skipped with a reason when those are absent."""
@@ -25,6 +26,31 @@ def payload_of(path):
     return json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', src, re.S).group(1))
 
 
+OPEN = '<script id="payload" type="application/json">'
+
+
+def split_page(src):
+    """(HTML before the payload, parsed payload, HTML after the payload)."""
+    a, rest = src.split(OPEN, 1)
+    blob, c = rest.split("</script>", 1)
+    return a, json.loads(blob), c
+
+
+STAMP = re.compile(r"Generated [^<]*? UTC\.")
+
+
+def content_matches_render(src):
+    """True when `src` has the content the current template renders for its own payload.
+    Compared as content, not bytes: the payload is compared as parsed JSON (so re-serialising it with json.dumps, which adds
+    spaces, changes nothing), and the HTML around it is compared with the visible "Generated ... UTC." stamp masked (a page whose
+    stamp was edited in the payload only is still the same template). Any template difference outside the payload still fails."""
+    _, p, _ = split_page(src)
+    a1, p1, c1 = split_page(src)
+    a2, p2, c2 = split_page(render(p))
+    mask = lambda x: STAMP.sub("Generated <stamp> UTC.", x)
+    return p1 == p2 and mask(a1) == mask(a2) and STAMP.sub("Generated <stamp> UTC.", c1) == STAMP.sub("Generated <stamp> UTC.", c2)
+
+
 def render(payload):
     method = (pvp.METHOD_HTML.replace("__GAP__", str(int(pvp.GAP_FLAG))).replace("__LOSS__", str(int(pvp.LOSS10K_FLAG)))
               .replace("__THIN__", "{:,}".format(int(pvp.THIN_POOL_USD))).replace("__DROP__", str(abs(int(pvp.LIQ_DROP_FLAG)))))
@@ -32,7 +58,8 @@ def render(payload):
 
 
 def movers(p):
-    mv = [r for r in p["rows"] if r.get("liq_change_pct_vs_prev_snapshot") not in (None, "")]
+    """The list as the page builds it: only tokens whose token-side liquidity fell, biggest fall first, at most 8."""
+    mv = [r for r in p["rows"] if r.get("liq_change_pct_vs_prev_snapshot") not in (None, "") and r["liq_change_pct_vs_prev_snapshot"] < 0]
     return sorted(mv, key=lambda r: r["liq_change_pct_vs_prev_snapshot"])[:8]
 
 
@@ -63,13 +90,32 @@ def have_browser():
 
 
 LIST_JS = """()=>{const h=[...document.querySelectorAll('#hist h3')].find(x=>x.textContent.startsWith('Biggest liquidity drops'));
- return h?[...h.nextElementSibling.querySelectorAll('li')].map(li=>li.textContent):null;}"""
+ const vis=e=>{const c=e.cloneNode(true);c.querySelectorAll('.sr').forEach(x=>x.remove());return c.textContent;};
+ const note=[...document.querySelectorAll('#hist .honest')].map(vis);
+ return {items:h?[...h.nextElementSibling.querySelectorAll('li')].map(li=>({t:vis(li),lk:!!li.querySelector('.lkb'),off:!!li.querySelector('.offb')})):null,
+  note:note, noteMarks:document.querySelectorAll('#hist .honest .lkb, #hist .honest .offb').length,
+  after:h?null:[...document.querySelectorAll('#hist p')].map(x=>x.textContent).filter(t=>/liquidity fell|Day-over-day/.test(t))};}"""
 
 
 class TestSource(unittest.TestCase):
     def test_docs_page_is_rendered_by_the_current_template(self):
-        p = payload_of(DOCS)
-        self.assertEqual(read(DOCS), render(p), "docs/index.html is not what the current page.py renders")
+        self.assertTrue(content_matches_render(read(DOCS)), "docs/index.html is not what the current page.py renders")
+
+    def test_a_reserialised_payload_or_edited_stamp_still_passes(self):
+        """Rehearsal and seed scripts rewrite the payload with plain json.dumps and change meta.generated without re-rendering."""
+        src = read(DOCS)
+        a, p, c = split_page(src)
+        self.assertTrue(content_matches_render(a + OPEN + json.dumps(p) + "</script>" + c))
+        p2 = copy.deepcopy(p); p2["meta"]["generated"] = "2026-12-09 12:00"
+        self.assertTrue(content_matches_render(a + OPEN + json.dumps(p2) + "</script>" + c))
+
+    def test_an_older_template_or_an_edited_page_fails(self):
+        src = read(DOCS)
+        old = src.replace("Biggest liquidity drops since the previous day", "Biggest liquidity drops", 1)
+        self.assertNotEqual(old, src)
+        self.assertFalse(content_matches_render(old))
+        a, p, c = split_page(src)
+        self.assertFalse(content_matches_render(a.replace("<title>", "<title>x", 1) + OPEN + json.dumps(p) + "</script>" + c))
 
     def test_no_flagged_wording_in_the_history_list(self):
         src = read(os.path.join(ROOT, "page.py"))
@@ -103,7 +149,8 @@ class TestRenderedList(unittest.TestCase):
         pg.goto(url); pg.wait_for_timeout(500)
         out = pg.evaluate(LIST_JS); pg.close()
         self.assertEqual(errs, [])
-        return out
+        self.last = out
+        return None if out["items"] is None else [x["t"] for x in out["items"]]
 
     def test_every_line_shows_the_gap_change_from_the_last_two_runs(self):
         p = payload_of(DOCS); mv = movers(p)
@@ -115,10 +162,13 @@ class TestRenderedList(unittest.TestCase):
             self.assertTrue(line.startswith(r["symbol"] + ": token-side liquidity "), line)
             c = expected_change(p, r["address"])
             if c is None:
-                self.assertNotIn("gap)", line)
+                self.assertNotIn("previous run)", line)
                 continue
             shown += 1
-            want = NB + "(" + ("+" if c > 0 else "") + pct_js(c) + NB + "gap)"
+            if pct_js(abs(c)) == "0.00%":
+                want = NB + "(unchanged since the previous" + NB + "run)"
+            else:
+                want = NB + "(" + ("up" if c > 0 else "down") + NB + pct_js(abs(c)) + " since the previous" + NB + "run)"
             self.assertIn("gap now ", line)
             self.assertTrue(line.endswith(want + (" (unstable)" if r.get("unstable") else "")), "%r does not end with %r" % (line, want))
         self.assertGreater(shown, 0)
@@ -127,9 +177,38 @@ class TestRenderedList(unittest.TestCase):
         got = [x.replace(NB, " ") for x in self.lines()]
         by = {x.split(":")[0]: x for x in got}
         if "CASH" in by and payload_of(DOCS)["meta"]["days"][-1] == "2026-12-10":
-            self.assertEqual(by["CASH"], "CASH: token-side liquidity -67.29%, gap now 838.5× (+208.50% gap)")
-            self.assertEqual(by["GTA 7 VII"], "GTA 7 VII: token-side liquidity -20.22%, gap now 0.0× (-100.00% gap)")
-            self.assertEqual(by["JLP"], "JLP: token-side liquidity -11.07%, gap now 195.8× (+9.95% gap)")
+            self.assertEqual(by["CASH"], "CASH: token-side liquidity -67.29%, gap now 838.5× (up 208.50% since the previous run)")
+            self.assertEqual(by["GTA 7 VII"], "GTA 7 VII: token-side liquidity -20.22%, gap now <0.1× (down 100.00% since the previous run)")
+            self.assertEqual(by["JLP"], "JLP: token-side liquidity -11.07%, gap now 195.8× (up 9.95% since the previous run)")
+
+    def test_only_real_drops_are_listed(self):
+        p = payload_of(DOCS)
+        got = self.lines() or []
+        for line in got:
+            m = re.search(r"token-side liquidity (-?[\d.]+)%", line)
+            self.assertLess(float(m.group(1)), 0, line)
+        if p["meta"]["days"][-1] == "2026-12-10":
+            self.assertEqual(len(got), 8)
+
+    def test_nine_dec_list_drops_the_two_rises_and_marks_lookalikes(self):
+        pin = os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-09_index.html")
+        p = payload_of(pin)
+        got = self.lines(p)
+        syms = [x.split(":")[0] for x in got]
+        self.assertNotIn("SOL", syms); self.assertNotIn("USDT", syms)
+        self.assertEqual(len(got), 6)
+        first = self.last["items"][0]
+        self.assertTrue(first["lk"], first)
+        self.assertIn("LOOKALIKE", first["t"])
+
+    def test_marks_in_the_list_and_the_unstable_note(self):
+        p = payload_of(DOCS); self.lines()
+        lk = {x["address"] for x in p.get("lookalikes") or []}
+        for r, it in zip(movers(p), self.last["items"]):
+            self.assertEqual(it["lk"], r["address"] in lk, it)
+        unst = [r for r in p["rows"] + (p.get("lookalikes") or []) if r.get("unstable")]
+        if any(r["address"] in lk for r in unst[:6]):
+            self.assertGreater(self.last["noteMarks"], 0, self.last["note"])
 
     def edge(self, mutate):
         p = copy.deepcopy(payload_of(DOCS)); mv = movers(p); self.assertTrue(mv)
@@ -147,28 +226,29 @@ class TestRenderedList(unittest.TestCase):
         def m(p, t):
             for q in self._pt(p, t["address"], p["meta"]["days"][-2]): q["gap"] = 0
         line = self.edge(m)
-        self.assertNotIn("gap)", line); self.assertIn("gap now ", line)
+        self.assertNotIn("previous run)", line); self.assertIn("gap now ", line)
 
     def test_previous_reading_missing_omits_the_change(self):
         def m(p, t):
             pd = p["meta"]["days"][-2]
             p["history"][t["address"]] = [q for q in p["history"][t["address"]] if q["date"] != pd]
-        self.assertNotIn("gap)", self.edge(m))
+        self.assertNotIn("previous run)", self.edge(m))
 
     def test_previous_gap_missing_omits_the_change(self):
         def m(p, t):
             for q in self._pt(p, t["address"], p["meta"]["days"][-2]): q["gap"] = None
-        self.assertNotIn("gap)", self.edge(m))
+        self.assertNotIn("previous run)", self.edge(m))
 
     def test_current_gap_missing_omits_the_change(self):
         def m(p, t):
             for q in self._pt(p, t["address"], p["meta"]["days"][-1]): q["gap"] = None
-        self.assertNotIn("gap)", self.edge(m))
+        self.assertNotIn("previous run)", self.edge(m))
 
     def test_current_gap_zero_shows_minus_100(self):
         def m(p, t):
             for q in self._pt(p, t["address"], p["meta"]["days"][-1]): q["gap"] = 0
-        self.assertTrue(self.edge(m).endswith("(-100.00% gap)") or "(-100.00% gap) (unstable)" in self.edge(m), self.edge(m))
+        line = self.edge(m)
+        self.assertTrue(line.endswith("(down 100.00% since the previous run)") or "(down 100.00% since the previous run) (unstable)" in line, line)
 
     def test_phone_widths_do_not_overflow(self):
         for w in (390, 360, 320):
