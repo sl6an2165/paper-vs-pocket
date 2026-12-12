@@ -388,6 +388,17 @@ class BlinkParity(unittest.TestCase):
         self.assertGreater(scored, 3)
 
 
+def usdt_deductions_ok(row, items):
+    """-> True when USDT's trust-meter deductions are what its main-pool check allows. A checked USDT (real pool kept, or CoinGecko's top pool
+    when nothing triggered the check) has no deduction at all: 100. A USDT whose check could not run that day (main_pool_source lookup_failed:
+    the call budget was spent, 12 Dec 2026) keeps CoinGecko's top pool, which can be the lopsided one, so it can carry exactly the two
+    deductions USDC carries in the same case (SUSPECT -10 and/or CONCENTRATED -5). The daily run must still publish that day."""
+    ded = {i["key"]: i["points"] for i in items if i["points"]}
+    if row.get("main_pool_source") == "lookup_failed":
+        return set(ded) <= {"SUSPECT", "CONCENTRATED"} and all(ded[k] == {"SUSPECT": -10, "CONCENTRATED": -5}[k] for k in ded)
+    return ded == {}
+
+
 class Integration(unittest.TestCase):
     def payload(self):
         import re
@@ -460,7 +471,12 @@ class Integration(unittest.TestCase):
         for monero in [x for x in p["rows"] if x["address"].startswith("2HeAfX")]:   # present only while it is among the top tokens
             self.assertEqual((tm.score_for(p, monero)["score"], tm.score_for(p, monero)["band"]), (15, "Very high concern"))
         self.assertGreaterEqual(s("So1111")["score"], 80)
-        self.assertEqual(s("Es9vMF")["score"], 100)                 # USDT
+        usdt = next(x for x in p["rows"] if x["address"].startswith("Es9vMF"))
+        self.assertTrue(usdt_deductions_ok(usdt, s("Es9vMF")["items"]), s("Es9vMF")["items"])     # USDT: 100 unless its check was skipped for budget that day
+        self.assertEqual(s("Es9vMF")["score"], 100 + sum(i["points"] for i in s("Es9vMF")["items"]))
+        self.assertGreaterEqual(s("Es9vMF")["score"], 85)
+        if usdt.get("main_pool_source") != "lookup_failed":
+            self.assertEqual(s("Es9vMF")["score"], 100)
         self.assertTrue(s("EPjFWd")["scored"])                      # USDC is never "Not scored"
         # USDC's exact deductions are checked against its main_pool_source in tests/test_mainpool.py (EstablishedScores)
         for sym in ("SATINU", "MIM", "Poppy", "SANTAHAT"):         # the audit's young, thin, unchecked pools that lost 32-39% on $10k
@@ -664,7 +680,8 @@ class PresentationCleanup(unittest.TestCase):
         usdt = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDT)
         ded = {i["key"]: i["points"] for i in usdc["items"] if i["points"]}
         self.assertIn(ded, ({"SUSPECT": -10, "CONCENTRATED": -5}, {"CONCENTRATED": -5}))   # exactly 85 (fake top pool kept) or exactly 95 (real main pool)
-        self.assertEqual([i for i in usdt["items"] if i["points"]], [])
+        usdt_row = next(x for x in p["rows"] if x["address"] == tm.USDT)
+        self.assertTrue(usdt_deductions_ok(usdt_row, usdt["items"]), usdt["items"])     # none, or the two lookup_failed ones (see usdt_deductions_ok)
         with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
             md = f.read()
         i = md.index("Why USDC can score below USDT")
@@ -778,6 +795,37 @@ class PayloadParity(unittest.TestCase):
         for r, i, g in zip(rows, inputs, got):
             self.assertEqual(g, json.loads(json.dumps(tm.trust_score(*i))), r["address"])
         self.assertGreater(len(rows), 60)
+
+
+class UsdtCheckSkippedDay(unittest.TestCase):
+    """12 Dec 2026: CoinGecko's top pool for USDT was a lopsided one and the main-pool check was skipped for call budget (main_pool_source
+    lookup_failed), so USDT scored 85 instead of 100 and the post-run "make test" failed, which blocked the commit and left the page a day
+    old. The published-page tests must accept that day; they must still catch a USDT that was NOT left unchecked but carries a deduction."""
+    def usdt(self):
+        import re
+        with open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8") as f:
+            p = json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', f.read(), re.S).group(1))
+        row = dict(next(x for x in p["rows"] if x["address"] == tm.USDT))
+        return p, row
+
+    def test_unchecked_usdt_with_the_lopsided_top_pool_is_accepted(self):
+        p, row = self.usdt()
+        row["main_pool_source"] = "lookup_failed"
+        row["flags"] = (row.get("flags") or "") + " | SUSPECT TOP POOL | CONCENTRATED"
+        res = tm.score_for(p, row)
+        self.assertEqual(res["score"], 85)                                   # the value the 12 Dec run produced
+        self.assertEqual({i["key"]: i["points"] for i in res["items"] if i["points"]}, {"SUSPECT": -10, "CONCENTRATED": -5})
+        self.assertTrue(usdt_deductions_ok(row, res["items"]))
+
+    def test_a_deduction_without_a_skipped_check_is_still_refused(self):
+        p, row = self.usdt()
+        row["main_pool_source"] = "coingecko_top"
+        row["flags"] = (row.get("flags") or "") + " | SUSPECT TOP POOL"
+        self.assertFalse(usdt_deductions_ok(row, tm.score_for(p, row)["items"]))
+
+    def test_the_published_usdt_is_100_or_a_skipped_check(self):
+        p, row = self.usdt()
+        self.assertTrue(usdt_deductions_ok(row, tm.score_for(p, row)["items"]))
 
 
 if __name__ == "__main__":

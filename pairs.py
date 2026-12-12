@@ -22,6 +22,7 @@ decide the answer; the whole run never exceeds the cap (25). Pool fees come from
 RPC (about 3 getMultipleAccounts calls, not CoinGecko's). Optional: a quote from Jupiter's Metis Swap API per size, keyless, 0.5 requests/s, cached, shown beside the best single pool.
 Every external call is capped and cached; a failed one removes its piece, never the run.
 """
+import os
 import re
 import time
 from datetime import datetime, timezone
@@ -84,6 +85,16 @@ FLAG_HELP = {
     "OUT OF LINE": "Its price differs from the liquidity-weighted median price of this token's pools by more than %g%%." % OUT_OF_LINE_PCT,
     "FAR OFF PRICE": "Its price is more than %g%% from the median, so it is left out of the best-pair choice." % FAR_OFF_PCT,
 }
+
+
+def where_failed(e):
+    """'TypeError at pairs.py:481 in verify_composition': the exception's type and where it was raised, never its message (which could echo a URL)."""
+    tb, last = e.__traceback__, None
+    while tb is not None:
+        last, tb = tb, tb.tb_next
+    if last is None:
+        return type(e).__name__
+    return "%s at %s:%d in %s" % (type(e).__name__, os.path.basename(last.tb_frame.f_code.co_filename), last.tb_lineno, last.tb_frame.f_code.co_name)
 
 
 def _f(x):
@@ -478,7 +489,8 @@ def verify_composition(api, token_pools, now, lookalikes, listed, calls_left):
         for t in token_pools:
             picks = [best_pool(t["pools"], s) for s in SIZES]
             cand = [p for p in t["pools"] if p["side"] is not None and not any(b in p["flags"] for b in BLOCKING)]
-            cand.sort(key=lambda p: pool_slip(p, DEFAULT_SIZE))
+            # pool_slip is None for a pool whose half-value side is under $1 (a TVL of $1-$2 with some volume): those sort last, not crash the run
+            cand.sort(key=lambda p: (pool_slip(p, DEFAULT_SIZE) is None, pool_slip(p, DEFAULT_SIZE) or 0.0))
             picks += cand[:VERIFY_PER_TOKEN] + [p for p in t["pools"] if "OUT OF LINE" in p["flags"]]
             for p in picks:
                 if p and p["address"] not in done and p["address"] not in owner:
@@ -653,8 +665,16 @@ def run(api, rows, looks, tokens_by_mint, listed=None, top=TOP_TOKENS, jupiter=T
     if not out:
         log("Best pair: no pool lists could be fetched; the tab is left out of this run.")
         return None
-    fee_cov = attach_fees(out, prior, now, fee_fetch, sleep, log=log, rpc_url=rpc_url) if fees else None
-    used = verify_composition(api, out, now, lookalikes, listed, max(0, api.max_calls - api.calls_this_run))
+    try:
+        fee_cov = attach_fees(out, prior, now, fee_fetch, sleep, log=log, rpc_url=rpc_url) if fees else None
+    except Exception as e:  # noqa: BLE001 - optional: every fee is then the one in the pool's name or the assumption
+        log("Best pair: the pool fee step failed (%s); fees from the pool names or the assumption are used." % where_failed(e))
+        fee_cov = None
+    try:
+        used = verify_composition(api, out, now, lookalikes, listed, max(0, api.max_calls - api.calls_this_run))
+    except Exception as e:  # noqa: BLE001 - optional: the half-of-pool-value figures stay (marked as such on the page)
+        log("Best pair: the composition check failed (%s); the half-of-pool-value figures are kept." % where_failed(e))
+        used = 0
     dec = {}
     for m in picks:
         try:

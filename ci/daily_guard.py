@@ -469,6 +469,11 @@ def cmd_sanity(a):
             warn("Trust signals were skipped for %d token(s) after errors." % nskip, warnings)
         if "the pairs run failed" in log:
             warn("The Best pair run failed today; the last pairs snapshot was kept.", warnings)
+        if "Best pair: the composition check failed" in log or "Best pair: the pool fee step failed" in log:
+            warn("A part of the Best pair run failed today (see the run log); the tab was still built, with the estimates that part would have refined.", warnings)
+        for line in log.splitlines():
+            if line.startswith("Main-pool check skipped for "):   # mainpool.py: not enough call budget left for that token's lookup
+                warn("%s (its main pool is CoinGecko's top pool, which may be a lopsided one)." % line.strip().rstrip("."), warnings)
     summary("| Day-over-day warnings | %s |" % ("; ".join(warnings) if warnings else "none"))
     ok("day-over-day checks done, %d warning(s)." % len(warnings))
 

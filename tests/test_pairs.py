@@ -948,5 +948,105 @@ class ShortList(unittest.TestCase):
             self.assertNotIn("NaN", g)
 
 
+class DustPoolsAndFailedSteps(unittest.TestCase):
+    """12 Dec 2026: "Best pair: the pairs run failed (TypeError)" after 18 CoinGecko calls (the log held only the type). A pool worth $1-$2 with some
+    volume has a token side under $1: side_of keeps it (side not None) but pool_slip is None, and sorting None against a float raised in
+    verify_composition. One odd pool must not cost the whole tab, and an optional step failing must not either."""
+    def dusty(self):
+        return [pool("big", USDC, 2_000_000), pool("dust", USDC, 1.5, vol=5_000), pool("mid", USDT, 900_000)]
+
+    def test_dust_pool_has_a_side_but_no_slippage(self):
+        t = analyse(self.dusty())
+        dust = next(p for p in t["pools"] if p["address"] == "dust")
+        self.assertIsNotNone(dust["side"])
+        self.assertIsNone(pr.pool_slip(dust, pr.DEFAULT_SIZE))
+
+    def test_verify_composition_sorts_a_none_slippage_last(self):
+        t = analyse(self.dusty())
+        comp = {a: pool(a, USDC, tvl, own=tvl / 2) for a, tvl in (("big", 2_000_000), ("mid", 900_000), ("dust", 1.5))}
+        used = pr.verify_composition(FakeApi({}, comp), [t], NOW, [], None, 10)       # raised TypeError before the fix
+        self.assertGreaterEqual(used, 1)
+        self.assertEqual(t["best"]["10000"]["address"], "big")
+
+    def test_run_with_a_dust_pool_builds_the_tab(self):
+        rows = Run().rows(2)
+        lists = {}
+        for r in rows:
+            lists[r["address"]] = [pool("big-" + r["symbol"], USDC, 2_000_000, token=r["address"]),
+                                   pool("dust-" + r["symbol"], USDC, 1.5, vol=5_000, token=r["address"]),
+                                   pool("mid-" + r["symbol"], USDT, 900_000, token=r["address"])]
+        logs = []
+        out = pr.run(FakeApi(lists), rows, [], {}, jupiter=False, now=NOW, log=logs.append)
+        self.assertIsNotNone(out)
+        self.assertEqual(len(out["tokens"]), 3)
+        self.assertFalse([l for l in logs if "failed" in str(l)], logs)
+
+    def test_a_failing_composition_step_keeps_the_tab(self):
+        rows = Run().rows(2)
+        api = Run().api_for(rows)
+        logs, real = [], pr.verify_composition
+        def boom(*a, **k):
+            raise TypeError("boom: https://rpc.example/?api-key=SECRET")
+        pr.verify_composition = boom
+        try:
+            out = pr.run(api, rows, [], {}, jupiter=False, now=NOW, log=logs.append)
+        finally:
+            pr.verify_composition = real
+        self.assertEqual(len(out["tokens"]), 3)
+        self.assertEqual(out["calls"]["verification"], 0)
+        text = " ".join(str(l) for l in logs)
+        self.assertIn("the composition check failed (TypeError at test_pairs.py:", text)
+        self.assertNotIn("SECRET", text)                                    # the message is never logged, only the type and the place
+
+    def test_a_failing_fee_step_keeps_the_tab(self):
+        rows = Run().rows(2)
+        api = Run().api_for(rows)
+        logs, real = [], pr.attach_fees
+        def boom(*a, **k):
+            raise TypeError("x")
+        pr.attach_fees = boom
+        try:
+            out = pr.run(api, rows, [], {}, jupiter=False, now=NOW, log=logs.append)
+        finally:
+            pr.attach_fees = real
+        self.assertEqual(len(out["tokens"]), 3)
+        self.assertIsNone(out["fees"])
+        self.assertTrue(any("the pool fee step failed (TypeError at" in str(l) for l in logs), logs)
+
+    def test_where_failed_names_the_type_and_the_place(self):
+        w = ""
+        try:
+            pr.pool_record({}, TOK, NOW)
+        except Exception as e:  # noqa: BLE001
+            w = pr.where_failed(e)
+        self.assertRegex(w, r"^\w+ at \w+\.py:\d+ in \w+$")
+
+    def test_random_odd_pools_never_break_a_run(self):
+        import random
+        rnd = random.Random(12122026)
+        tvls = [0, 0.4, 1, 1.2, 1.9, 2, 5, 999, 1000, 1500, 25_000, 3e6, 4e9]
+        vols = [0, 1, 999, 1000, 5e4, 1e9]
+        for case in range(250):
+            rows = Run().rows(3)
+            lists, comp = {}, {}
+            for r in rows:
+                ps = []
+                for i in range(rnd.randint(1, 8)):
+                    tvl, vol = rnd.choice(tvls), rnd.choice(vols)
+                    partner = rnd.choice([USDC, USDT, SOL, "Other" + "Z" * 38])
+                    addr = "%s-%d" % (r["symbol"], i)
+                    own = rnd.choice([None, 0, 0.3, 1, tvl / 2, tvl, tvl * 2])
+                    ps.append(pool(addr, partner, tvl, vol=vol, price=rnd.choice([0, 1.0, 1.01, 50]), token=r["address"], own=own,
+                                   dex=rnd.choice(["orca", "raydium", "meteora", "humidifi", "x"]),
+                                   created=rnd.choice([OLD, "2026-12-11T00:00:00Z", None])))
+                    comp[addr] = pool(addr, partner, tvl, vol=vol, token=r["address"], own=rnd.choice([None, 0, 0.3, 1, tvl / 2, tvl]))
+                lists[r["address"]] = ps
+            logs = []
+            out = pr.run(FakeApi(lists, comp), rows, [], {}, jupiter=False, fees=False, now=NOW, log=logs.append)
+            self.assertFalse([l for l in logs if "failed (" in str(l)], (case, logs))
+            if out is not None:
+                json.dumps(out, allow_nan=False)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1, warnings="ignore")

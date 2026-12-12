@@ -1647,7 +1647,7 @@ def _main(argv, state):
                                        fees=not args.no_pairs_fees, prior=prior_pairs, rpc_url=args.rpc)
         except Exception as e:  # noqa: BLE001 - the Best pair tab is optional: the daily page is still written, with the last pairs snapshot
             print("Best pair: the pairs run failed (%s) after %d CoinGecko calls; the last pairs snapshot is carried forward."
-                  % (type(e).__name__, papi.calls_this_run))
+                  % (pairs_mod.where_failed(e), papi.calls_this_run))
             pairs_data = None
         pairs_data = choose_pairs_snapshot(pairs_data, prior_pairs, args.pairs_tokens) if pairs_data else None
         if pairs_data:

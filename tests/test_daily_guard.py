@@ -697,6 +697,16 @@ class Sanity(Base):
         self.assertIn("rate-limited this run 1", out)
         self.assertIn("Best pair run failed", out)
 
+    def test_skipped_main_pool_check_and_failed_best_pair_parts_warn(self):
+        self.write_outputs()
+        self.w("live.log", "Main-pool check skipped for USDT: not enough call budget left.\n"
+                           "Best pair: the composition check failed (TypeError at pairs.py:481 in verify_composition); the half-of-pool-value figures are kept.\n"
+                           "Best pair: the pool fee step failed (TypeError at pairs.py:410 in refinish); fees from the pool names or the assumption are used.\n")
+        rc, out = run(["sanity", "--date", DAY, "--log", self.p("live.log")], self.root)
+        self.assertEqual(rc, 0, out)                                        # a warning, never a failure: the page is still published
+        self.assertIn("Main-pool check skipped for USDT", out)
+        self.assertIn("A part of the Best pair run failed today", out)
+
 
 class WorkflowMatch(Base):
     def test_paste_with_crlf_and_trailing_spaces_matches(self):

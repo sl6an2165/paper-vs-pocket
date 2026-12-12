@@ -28,6 +28,7 @@ OVERRIDE_FACTOR = 2.0              # ... and at least this multiple of CoinGecko
 FRAGMENTED_BELOW = 0.25            # winner under this share of all real liquidity seen -> fragmented, keep CoinGecko's pool
 MAX_LOOKUPS = 3                    # tokens re-checked per run (3 calls each), so at most 9 lookup calls
 CALL_RESERVE = 20                  # calls kept back for everything that runs after the lookups (lookalike search, trust signals, wallets)
+CORE_RESERVE = 12                  # SOL, USDC and USDT may dip into the reserve: after their lookups 12 calls stay back (12 Dec 2026: USDT's check was skipped at 19 calls used)
 CALLS_PER_LOOKUP = 3
 
 # sources written to each row
@@ -164,7 +165,9 @@ def apply_main_pool_overrides(api, tokens, pools, max_lookups=MAX_LOOKUPS, log=p
             sources[addr] = SRC_FAILED
             continue
         cap = getattr(api, "max_calls", None)
-        if cap is not None and cap - getattr(api, "calls_this_run", 0) < CALLS_PER_LOOKUP + CALL_RESERVE:
+        # The three core assets are the ones whose wrong main pool misleads most (USDT shown with a "fake" top pool), so they keep a smaller reserve than the rest.
+        reserve = CORE_RESERVE if addr in CORE else CALL_RESERVE
+        if cap is not None and cap - getattr(api, "calls_this_run", 0) < CALLS_PER_LOOKUP + reserve:
             sources[addr] = SRC_FAILED
             log("Main-pool check skipped for %s: not enough call budget left." % t["attributes"].get("symbol", addr[:6]))
             continue

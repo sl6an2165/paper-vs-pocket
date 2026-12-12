@@ -310,12 +310,53 @@ class BudgetAndPriority(unittest.TestCase):
         self.assertEqual(api.calls_this_run - 12, 6)                      # two lookups, the third would leave 19
         self.assertEqual(sum(1 for t in (SOL, USDC) if src.get(t) == "real_liquidity"), 2)
 
-    def test_no_lookup_when_less_than_23_calls_remain(self):
-        tokens, pools, by_token = self.cohort_with_core_and_fakes()
+    def fakes_only(self, n=5):
+        tokens, pools, by_token = {}, {}, {}
+        for i in range(n):
+            tok = "Fake%d" % i + "1" * 37
+            fake = view("F%d" % i, 1e9, 10, 1e9, "X")
+            real = view("R%d" % i, 400000, 200000, 200000, USDC, "t/usdc", "orca")
+            by_token[tok] = [pool_obj(fake, tok), pool_obj(real, tok)]
+            pools["solana_F%d" % i] = by_token[tok][0]
+            tokens[tok] = token_obj(tok, "FK%d" % i, "solana_F%d" % i, fdv=1e12)
+        return tokens, pools, by_token
+
+    def test_no_lookup_for_other_tokens_when_less_than_23_calls_remain(self):
+        tokens, pools, by_token = self.fakes_only()
         api = FakeApi(by_token, max_calls=40, calls_used=18)
         src = mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
         self.assertEqual(api.calls_this_run, 18)
         self.assertEqual(set(src.values()), {"lookup_failed"})
+
+    def three_core(self):
+        """SOL and USDC as in the fixtures, plus USDT whose CoinGecko top pool is a lopsided one (12 Dec 2026: CoinGecko's USDT top pool changed)."""
+        tokens, pools, by_token = cohort(["SOL", "USDC"])
+        fake = view("FU", 1e9, 10, 1e9, "X")
+        real = view("RU", 400000, 200000, 200000, USDC, "t/usdc", "orca")
+        by_token[mp.USDT] = [pool_obj(fake, mp.USDT), pool_obj(real, mp.USDT)]
+        pools["solana_FU"] = by_token[mp.USDT][0]
+        tokens[mp.USDT] = token_obj(mp.USDT, "USDT", "solana_FU", fdv=1e9)
+        return tokens, pools, by_token
+
+    def test_core_assets_may_use_the_reserve_so_usdt_is_checked_on_12_dec(self):
+        # 12 Dec 2026: SOL and USDC took 6 calls and the discovery before them 12-14, so USDT's turn came at 18-20 calls used.
+        # The old rule (23 left) skipped it, USDT kept the lopsided pool and scored 85. Core assets now need 3 + CORE_RESERVE (15) left.
+        for used in (12, 14, 19):
+            tokens, pools, by_token = self.three_core()
+            api = FakeApi(by_token, max_calls=40, calls_used=used)
+            src = mp.apply_main_pool_overrides(api, tokens, pools, log=lambda *_: None)
+            self.assertEqual([src.get(t) for t in (SOL, USDC, mp.USDT)], ["real_liquidity"] * 3, used)
+            self.assertEqual(api.calls_this_run, used + 9)
+            self.assertGreaterEqual(api.max_calls - api.calls_this_run, mp.CORE_RESERVE)      # what is left after the lookups
+
+    def test_core_reserve_still_holds_back_12_calls(self):
+        tokens, pools, by_token = self.three_core()
+        api = FakeApi(by_token, max_calls=40, calls_used=20)                 # SOL (20), USDC (23) fit; USDT would start at 26 -> 14 left < 15
+        logs = []
+        src = mp.apply_main_pool_overrides(api, tokens, pools, log=logs.append)
+        self.assertEqual([src.get(t) for t in (SOL, USDC, mp.USDT)], ["real_liquidity", "real_liquidity", "lookup_failed"])
+        self.assertGreaterEqual(api.max_calls - api.calls_this_run, mp.CORE_RESERVE)
+        self.assertTrue(any("Main-pool check skipped for USDT" in str(l) for l in logs), logs)
 
 
 class Scores(unittest.TestCase):
@@ -425,7 +466,7 @@ class Docs(unittest.TestCase):
         for text in (md, pvp.METHOD_HTML):
             for needle in ("$10,000", "25%", "main_pool_source", "lookup", "3 tokens"):
                 self.assertIn(needle, text, needle)
-        self.assertEqual((mp.MIN_TRUSTED_USD, mp.OVERRIDE_FACTOR, mp.FRAGMENTED_BELOW, mp.MAX_LOOKUPS, mp.CALL_RESERVE), (10000, 2.0, 0.25, 3, 20))
+        self.assertEqual((mp.MIN_TRUSTED_USD, mp.OVERRIDE_FACTOR, mp.FRAGMENTED_BELOW, mp.MAX_LOOKUPS, mp.CALL_RESERVE, mp.CORE_RESERVE), (10000, 2.0, 0.25, 3, 20, 12))
         # the budget split: 11 calls before the lookups + 9 lookup calls + 20 reserved = the 40-call cap
         self.assertEqual(mp.CALLS_PER_LOOKUP * mp.MAX_LOOKUPS + mp.CALL_RESERVE + 11, pvp.DEFAULT_MAX_CALLS_PER_RUN)
 
