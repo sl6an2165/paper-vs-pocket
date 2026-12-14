@@ -469,7 +469,15 @@ class Integration(unittest.TestCase):
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
         for monero in [x for x in p["rows"] if x["address"].startswith("2HeAfX")]:   # present only while it is among the top tokens
-            self.assertEqual((tm.score_for(p, monero)["score"], tm.score_for(p, monero)["band"]), (15, "Very high concern"))
+            # Not a pinned number: the exact score of this impostor moves with each day's CoinGecko inputs (15 on 13 Dec, 0 on 14 Dec, where the
+            # deductions add up to more than 100 and the score stops at 0). What must hold is the band and the arithmetic; the exact 15 is
+            # pinned on the 13 Dec row in MoneroFloor below.
+            m = tm.score_for(p, monero)
+            self.assertTrue(m["scored"])
+            self.assertEqual(m["band"], "Very high concern")
+            self.assertEqual(m["score"], max(0, 100 + sum(i["points"] for i in m["items"])))   # never negative, never rounded up
+            if monero.get("circular_tvl"):
+                self.assertIn("NOT_CREDITED", [i["key"] for i in m["items"]])                  # circular pool value earns no liquidity credit
         self.assertGreaterEqual(s("So1111")["score"], 80)
         usdt = next(x for x in p["rows"] if x["address"].startswith("Es9vMF"))
         self.assertTrue(usdt_deductions_ok(usdt, s("Es9vMF")["items"]), s("Es9vMF")["items"])     # USDT: 100 unless its check was skipped for budget that day
@@ -487,6 +495,38 @@ class Integration(unittest.TestCase):
         unchecked = [x for x, s_ in zip(p["rows"], scores) if s_["unchecked"]]
         self.assertGreater(len(unchecked), 0)                         # the count moves with each daily run
         self.assertTrue(all(s_["score"] <= tm.UNCHECKED_CAP for s_ in scores if s_["unchecked"]))
+
+
+# MONERO (2HeAfX..., an impostor with a $1.86B "valuation" over a $560k reserve), as the 13 Dec 2026 snapshot held it. Only the fields
+# trust_score reads. The live test above cannot pin its score, because it changes with each day's inputs.
+MONERO_13_DEC = {"address": "2HeAfXbSTiEhbW4ENtScdwYonXzf1CMt3NJQv4ZVtUg7", "symbol": "MONERO", "valuation_usd": 1857060806.31335,
+                 "token_side_reserve_all_pools_usd": 560157.4497552263, "gap_ratio": 3315.247895256656, "gap_max": 3315.247895256656,
+                 "sell_10k_loss_pct_main": 1.7539014888419115, "flags": "GAP>100x | CONCENTRATED | CIRCULAR TVL", "unstable": False,
+                 "circular_tvl": True, "main_pool_other_real": True, "main_pool_other_is_lookalike": False,
+                 "main_pool_token_side_usd": 1847598041.3028688, "pool_age_days": 7.4}
+MONERO_TRUST = {"mint_authority_set": False, "freeze_authority_set": False, "top10_pct": 100.0}
+
+
+class MoneroFloor(unittest.TestCase):
+    """The 14 Dec 2026 daily run failed because the live test pinned MONERO at 15. These pin the rule instead, on a committed row."""
+
+    def test_the_13_dec_row_scores_15(self):
+        res = tm.trust_score(MONERO_13_DEC, MONERO_TRUST)
+        self.assertEqual((res["score"], res["band"]), (15, "Very high concern"))
+        self.assertEqual([(i["key"], i["points"]) for i in res["items"] if i["points"]],
+                         [("NOT_CREDITED", -50), ("CIRCULAR", -20), ("TOP10", -10), ("CONCENTRATED", -5)])
+
+    def test_more_deductions_than_the_score_has_stop_at_zero_and_stay_scored(self):
+        row = dict(MONERO_13_DEC, unstable=True)   # one more deduction (-25) than the 15 left: the sum is -10
+        res = tm.trust_score(row, MONERO_TRUST)
+        self.assertEqual(100 + sum(i["points"] for i in res["items"]), -10)
+        self.assertEqual((res["scored"], res["score"], res["band"], res["level"]), (True, 0, "Very high concern", "red"))
+
+    def test_missing_inputs_are_not_scored_zero(self):
+        row = {k: v for k, v in MONERO_13_DEC.items() if k not in ("main_pool_other_real", "circular_tvl")}
+        row["flags"] = ""
+        res = tm.trust_score(row, MONERO_TRUST)   # no pool-partner fact and no circular flag: "not scored", never 0 and never 100
+        self.assertEqual((res["scored"], res["score"], res["band"]), (False, None, "Not scored"))
 
 
 class PinnedSnapshot(unittest.TestCase):
