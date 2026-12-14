@@ -469,15 +469,17 @@ class Integration(unittest.TestCase):
         for x in p["lookalikes"]:
             self.assertLessEqual(tm.score_for(p, x)["score"], tm.LOOKALIKE_CAP)
         for monero in [x for x in p["rows"] if x["address"].startswith("2HeAfX")]:   # present only while it is among the top tokens
-            # Not a pinned number: the exact score of this impostor moves with each day's CoinGecko inputs (15 on 13 Dec, 0 on 14 Dec, where the
-            # deductions add up to more than 100 and the score stops at 0). What must hold is the band and the arithmetic; the exact 15 is
+            # Not a pinned number or band: the exact score of this impostor moves with each day's CoinGecko inputs (15 on 13 Dec, 0 on 14 Dec,
+            # where the deductions add up to more than 100 and the score stops at 0), and it can rise too. What must hold is that the band
+            # matches the score, that the arithmetic holds, and that a circular pool keeps the score at 30 or less; the exact 15 is
             # pinned on the 13 Dec row in MoneroFloor below.
             m = tm.score_for(p, monero)
             self.assertTrue(m["scored"])
-            self.assertEqual(m["band"], "Very high concern")
+            self.assertEqual(m["band"], tm.band_of(m["score"])[0])                              # the band shown is the one the score maps to
             self.assertEqual(m["score"], max(0, 100 + sum(i["points"] for i in m["items"])))   # never negative, never rounded up
             if monero.get("circular_tvl"):
                 self.assertIn("NOT_CREDITED", [i["key"] for i in m["items"]])                  # circular pool value earns no liquidity credit
+                self.assertLessEqual(m["score"], 30)                                             # circular: NOT_CREDITED -50 and CIRCULAR -20 always apply
         self.assertGreaterEqual(s("So1111")["score"], 80)
         usdt = next(x for x in p["rows"] if x["address"].startswith("Es9vMF"))
         self.assertTrue(usdt_deductions_ok(usdt, s("Es9vMF")["items"]), s("Es9vMF")["items"])     # USDT: 100 unless its check was skipped for budget that day
