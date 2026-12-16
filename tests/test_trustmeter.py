@@ -399,6 +399,33 @@ def usdt_deductions_ok(row, items):
     return ded == {}
 
 
+USDC_ALLOWED_DEDUCTIONS = {
+    "real_liquidity": ({}, {"CONCENTRATED": -5}),
+    "coingecko_top": ({}, {"CONCENTRATED": -5}),
+    "fragmented_kept": ({}, {"CONCENTRATED": -5}),
+    "lookup_failed": ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5}),
+}
+
+
+def usdc_deductions_ok(row, items):
+    """-> True when USDC's trust-meter deductions fit the pool its row was scored on.
+
+    USDC is scored on its main pool like any token. Its deductions can only come from that pool's own flags: CONCENTRATED (-5) when the
+    main pool is a concentrated-liquidity pool, and SUSPECT (-10, "Top pool is mostly the other token") when CoinGecko's fake top pool
+    was kept. So:
+      * main pool replaced by the pool with the most real liquidity (real_liquidity), or CoinGecko's top pool kept because nothing
+        triggered the check (coingecko_top): no deduction at all (100, 16 Dec 2026) or CONCENTRATED only (95, 9-15 Dec 2026);
+      * the check could not run (lookup_failed) and CoinGecko's fake top pool stayed: SUSPECT may be added too (85, before 9 Dec 2026).
+    SUSPECT without a failed lookup, or any other deduction, is refused. The deductions must also agree with the row's own flags, so a
+    score that drops or adds a deduction the flags do not support is caught."""
+    ded = {i["key"]: i["points"] for i in items if i["points"]}
+    flags = set(f for f in (row.get("flags") or "").split(" | ") if f)
+    if ("CONCENTRATED" in ded) != ("CONCENTRATED" in flags) or ("SUSPECT" in ded) != ("SUSPECT TOP POOL" in flags):
+        return False
+    source = row.get("main_pool_source") or "coingecko_top"   # pages before the main-pool check carry no source
+    return ded in USDC_ALLOWED_DEDUCTIONS.get(source, ())
+
+
 class Integration(unittest.TestCase):
     def payload(self):
         import re
@@ -721,7 +748,10 @@ class PresentationCleanup(unittest.TestCase):
         usdc = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDC)
         usdt = next(tm.score_for(p, x) for x in p["rows"] if x["address"] == tm.USDT)
         ded = {i["key"]: i["points"] for i in usdc["items"] if i["points"]}
-        self.assertIn(ded, ({"SUSPECT": -10, "CONCENTRATED": -5}, {"CONCENTRATED": -5}))   # exactly 85 (fake top pool kept) or exactly 95 (real main pool)
+        usdc_row = next(x for x in p["rows"] if x["address"] == tm.USDC)
+        self.assertTrue(usdc["scored"], usdc)
+        self.assertTrue(usdc_deductions_ok(usdc_row, usdc["items"]),   # 100 (clean pool, 16 Dec), 95 (real main pool) or 85 (fake top pool kept)
+                        (usdc_row.get("main_pool_source"), usdc_row.get("flags"), ded))
         usdt_row = next(x for x in p["rows"] if x["address"] == tm.USDT)
         self.assertTrue(usdt_deductions_ok(usdt_row, usdt["items"]), usdt["items"])     # none, or the two lookup_failed ones (see usdt_deductions_ok)
         with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
@@ -731,6 +761,47 @@ class PresentationCleanup(unittest.TestCase):
         for needle in ("85", "95", "100", "\u221210", "5 points", "Top pool is mostly the other token", "Concentrated-liquidity pool"):
             self.assertIn(needle, para)
         self.assertEqual(usdc["score"], 100 + sum(ded.values()))
+        self.check_usdc_cases_on_copies(p, usdc_row)
+
+    def check_usdc_cases_on_copies(self, p, row):
+        """Copies of the published USDC row (16 Dec 2026: USDC had no deductions and scored 100, which the old check refused).
+        A clean USDC must be accepted; the earlier 95 and 85 cases must stay accepted; a wrong or unexpected deduction must be refused.
+        Kept inside this test so the README's test count does not change."""
+        def with_flags(drop=(), add=(), **kw):
+            r = dict(row)
+            r["flags"] = " | ".join([f for f in (row.get("flags") or "").split(" | ") if f and f not in drop] + list(add))
+            r.update(kw)
+            return r
+
+        def result(r):
+            return tm.score_for(p, r)
+
+        def ok(r, items=None):
+            return usdc_deductions_ok(r, result(r)["items"] if items is None else items)
+
+        concentrated = () if "CONCENTRATED" in (row.get("flags") or "") else ("CONCENTRATED",)
+        for source in ("real_liquidity", "coingecko_top", "lookup_failed"):
+            clean = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source=source)
+            res = result(clean)
+            self.assertEqual((res["score"], {i["key"]: i["points"] for i in res["items"] if i["points"]}), (100, {}), source)
+            self.assertTrue(ok(clean), ("clean USDC refused", source))
+        real = with_flags(drop=("SUSPECT TOP POOL",), add=concentrated, main_pool_source="real_liquidity")
+        self.assertEqual(result(real)["score"], 95)                                   # 9-15 Dec 2026
+        self.assertTrue(ok(real), "95 case refused")
+        fake = with_flags(drop=(), add=concentrated + ("SUSPECT TOP POOL",), main_pool_source="lookup_failed")
+        self.assertEqual(result(fake)["score"], 85)                                   # fake top pool kept
+        self.assertTrue(ok(fake), "85 case refused")
+        for source in ("real_liquidity", "coingecko_top"):
+            bad = with_flags(add=("SUSPECT TOP POOL",), main_pool_source=source)
+            self.assertFalse(ok(bad), ("SUSPECT without a failed lookup accepted", source))
+        for flag, kw in (("UNSTABLE", {"unstable": True}), ("CIRCULAR TVL", {"circular_tvl": True}), ("UNUSUAL SYMBOL", {})):
+            bad = with_flags(add=(flag,), main_pool_source="real_liquidity", **kw)
+            self.assertTrue(any(i["points"] for i in result(bad)["items"]), flag)
+            self.assertFalse(ok(bad), ("unexpected deduction accepted", flag))
+        items = result(real)["items"]
+        self.assertFalse(ok(real, [i for i in items if i["key"] != "CONCENTRATED"]), "flag says CONCENTRATED but the -5 is missing: accepted")
+        clean_real = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source="real_liquidity")
+        self.assertFalse(ok(clean_real, items), "no CONCENTRATED flag but a -5 appeared: accepted")
 
 
 @unittest.skipUnless(importlib.util.find_spec("playwright") and os.path.exists("/usr/bin/google-chrome"), "playwright/chrome not installed")
