@@ -399,11 +399,21 @@ def usdt_deductions_ok(row, items):
     return ded == {}
 
 
+USDC_KEPT_POOL_DEDUCTIONS = ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5})
 USDC_ALLOWED_DEDUCTIONS = {
+    # the main pool was replaced by a real-liquidity pool, which is never suspect (mainpool.py: a replacement must pass `not is_suspect`)
     "real_liquidity": ({}, {"CONCENTRATED": -5}),
-    "coingecko_top": ({}, {"CONCENTRATED": -5}),
-    "fragmented_kept": ({}, {"CONCENTRATED": -5}),
-    "lookup_failed": ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5}),
+    # CoinGecko's top pool was kept: either nothing triggered the check (then no SUSPECT), or the check ran, the lookup worked and no
+    # other pool qualified, so CoinGecko's suspect pool stayed (mainpool.py select_main_pool returns SRC_TOP in both cases)
+    "coingecko_top": USDC_KEPT_POOL_DEDUCTIONS,
+    # only for tokens other than SOL, USDC and USDT (mainpool.py: `info["fragmented"] and token not in CORE`), and it keeps
+    # CoinGecko's pool, so it is treated like the other kept-pool sources
+    "fragmented_kept": USDC_KEPT_POOL_DEDUCTIONS,
+    # the check was skipped or the lookup failed: CoinGecko's pool stayed
+    "lookup_failed": USDC_KEPT_POOL_DEDUCTIONS,
+    # pages published before the main-pool check existed (5-8 Dec 2026) carry no source; their USDC kept CoinGecko's top pool,
+    # which was suspect (score 85)
+    None: USDC_KEPT_POOL_DEDUCTIONS,
 }
 
 
@@ -411,19 +421,19 @@ def usdc_deductions_ok(row, items):
     """-> True when USDC's trust-meter deductions fit the pool its row was scored on.
 
     USDC is scored on its main pool like any token. Its deductions can only come from that pool's own flags: CONCENTRATED (-5) when the
-    main pool is a concentrated-liquidity pool, and SUSPECT (-10, "Top pool is mostly the other token") when CoinGecko's fake top pool
+    main pool is a concentrated-liquidity pool, and SUSPECT (-10, "Top pool is mostly the other token") when CoinGecko's suspect top pool
     was kept. So:
-      * main pool replaced by the pool with the most real liquidity (real_liquidity), or CoinGecko's top pool kept because nothing
-        triggered the check (coingecko_top): no deduction at all (100, 16 Dec 2026) or CONCENTRATED only (95, 9-15 Dec 2026);
-      * the check could not run (lookup_failed) and CoinGecko's fake top pool stayed: SUSPECT may be added too (85, before 9 Dec 2026).
-    SUSPECT without a failed lookup, or any other deduction, is refused. The deductions must also agree with the row's own flags, so a
-    score that drops or adds a deduction the flags do not support is caught."""
+      * main pool replaced by the pool with the most real liquidity (real_liquidity): no deduction at all (100) or CONCENTRATED only
+        (95, 9-15 Dec 2026); SUSPECT is refused here;
+      * CoinGecko's top pool kept (coingecko_top, lookup_failed, fragmented_kept, or no source on pages from before the check):
+        nothing (100, 16 Dec 2026), CONCENTRATED only (95), SUSPECT only (90), or SUSPECT + CONCENTRATED (85, 5-8 Dec 2026).
+    Any other deduction is refused. The deductions must also agree with the row's own flags, so a score that drops or adds a deduction
+    the flags do not support is caught. An unknown source is refused."""
     ded = {i["key"]: i["points"] for i in items if i["points"]}
     flags = set(f for f in (row.get("flags") or "").split(" | ") if f)
     if ("CONCENTRATED" in ded) != ("CONCENTRATED" in flags) or ("SUSPECT" in ded) != ("SUSPECT TOP POOL" in flags):
         return False
-    source = row.get("main_pool_source") or "coingecko_top"   # pages before the main-pool check carry no source
-    return ded in USDC_ALLOWED_DEDUCTIONS.get(source, ())
+    return ded in USDC_ALLOWED_DEDUCTIONS.get(row.get("main_pool_source"), ())
 
 
 class Integration(unittest.TestCase):
@@ -765,7 +775,8 @@ class PresentationCleanup(unittest.TestCase):
 
     def check_usdc_cases_on_copies(self, p, row):
         """Copies of the published USDC row (16 Dec 2026: USDC had no deductions and scored 100, which the old check refused).
-        A clean USDC must be accepted; the earlier 95 and 85 cases must stay accepted; a wrong or unexpected deduction must be refused.
+        A clean USDC must be accepted; the earlier 95 and 85 cases must stay accepted, including a day when the check ran and kept
+        CoinGecko's suspect pool (coingecko_top); a wrong or unexpected deduction must be refused.
         Kept inside this test so the README's test count does not change."""
         def with_flags(drop=(), add=(), **kw):
             r = dict(row)
@@ -779,29 +790,57 @@ class PresentationCleanup(unittest.TestCase):
         def ok(r, items=None):
             return usdc_deductions_ok(r, result(r)["items"] if items is None else items)
 
+        def ded(r):
+            return {i["key"]: i["points"] for i in result(r)["items"] if i["points"]}
+
         concentrated = () if "CONCENTRATED" in (row.get("flags") or "") else ("CONCENTRATED",)
-        for source in ("real_liquidity", "coingecko_top", "lookup_failed"):
+        kept_sources = ("coingecko_top", "lookup_failed", "fragmented_kept", None)
+        for source in ("real_liquidity",) + kept_sources:
             clean = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source=source)
             res = result(clean)
-            self.assertEqual((res["score"], {i["key"]: i["points"] for i in res["items"] if i["points"]}), (100, {}), source)
+            self.assertEqual((res["score"], ded(clean)), (100, {}), source)
             self.assertTrue(ok(clean), ("clean USDC refused", source))
         real = with_flags(drop=("SUSPECT TOP POOL",), add=concentrated, main_pool_source="real_liquidity")
         self.assertEqual(result(real)["score"], 95)                                   # 9-15 Dec 2026
         self.assertTrue(ok(real), "95 case refused")
-        fake = with_flags(drop=(), add=concentrated + ("SUSPECT TOP POOL",), main_pool_source="lookup_failed")
-        self.assertEqual(result(fake)["score"], 85)                                   # fake top pool kept
-        self.assertTrue(ok(fake), "85 case refused")
-        for source in ("real_liquidity", "coingecko_top"):
-            bad = with_flags(add=("SUSPECT TOP POOL",), main_pool_source=source)
-            self.assertFalse(ok(bad), ("SUSPECT without a failed lookup accepted", source))
+        for source in kept_sources:                                                  # CoinGecko's suspect pool kept
+            fake = with_flags(drop=(), add=concentrated + ("SUSPECT TOP POOL",), main_pool_source=source)
+            self.assertEqual(result(fake)["score"], 85)
+            self.assertTrue(ok(fake), ("85 case refused", source))
+            suspect_only = with_flags(drop=("CONCENTRATED",), add=("SUSPECT TOP POOL",), main_pool_source=source)
+            self.assertEqual(result(suspect_only)["score"], 90)                       # suspect pool on a non-concentrated DEX
+            self.assertTrue(ok(suspect_only), ("90 case refused", source))
+        for suspect in (("SUSPECT TOP POOL",), concentrated + ("SUSPECT TOP POOL",)):
+            bad = with_flags(add=suspect, main_pool_source="real_liquidity")
+            self.assertIn("SUSPECT", ded(bad))
+            self.assertFalse(ok(bad), ("SUSPECT on a real_liquidity replacement accepted", suspect))
         for flag, kw in (("UNSTABLE", {"unstable": True}), ("CIRCULAR TVL", {"circular_tvl": True}), ("UNUSUAL SYMBOL", {})):
-            bad = with_flags(add=(flag,), main_pool_source="real_liquidity", **kw)
-            self.assertTrue(any(i["points"] for i in result(bad)["items"]), flag)
-            self.assertFalse(ok(bad), ("unexpected deduction accepted", flag))
+            for source in ("real_liquidity", "coingecko_top"):
+                bad = with_flags(add=(flag,), main_pool_source=source, **kw)
+                self.assertTrue(any(i["points"] for i in result(bad)["items"]), flag)
+                self.assertFalse(ok(bad), ("unexpected deduction accepted", flag, source))
+        unknown = with_flags(main_pool_source="something_new")
+        self.assertFalse(ok(unknown), "unknown main_pool_source accepted")
         items = result(real)["items"]
         self.assertFalse(ok(real, [i for i in items if i["key"] != "CONCENTRATED"]), "flag says CONCENTRATED but the -5 is missing: accepted")
         clean_real = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source="real_liquidity")
         self.assertFalse(ok(clean_real, items), "no CONCENTRATED flag but a -5 appeared: accepted")
+
+        # real historical rows: the published 5 Dec 2026 page (before the main-pool check: no main_pool_source), USDC on a suspect
+        # raydium-clmm pool, score 85
+        import re
+        with open(os.path.join(ROOT, "fixtures", "snapshots", "published_2026-12-05_index.html"), encoding="utf-8") as f:
+            old = json.loads(re.search(r'<script id="payload" type="application/json">(.*?)</script>', f.read(), re.S).group(1))
+        old_row = next(x for x in old["rows"] if x["address"] == tm.USDC)
+        self.assertIsNone(old_row.get("main_pool_source"))
+        self.assertIn("SUSPECT TOP POOL", old_row["flags"])
+        old_res = tm.score_for(old, old_row)
+        self.assertEqual((old_res["score"], {i["key"]: i["points"] for i in old_res["items"] if i["points"]}),
+                         (85, {"SUSPECT": -10, "CONCENTRATED": -5}))
+        self.assertTrue(usdc_deductions_ok(old_row, old_res["items"]), "5 Dec USDC (no source, SUSPECT) refused")
+        for source, want in (("coingecko_top", True), ("lookup_failed", True), ("real_liquidity", False)):
+            r = dict(old_row, main_pool_source=source)                                # the same kept-suspect row, as later code labels it
+            self.assertEqual(usdc_deductions_ok(r, tm.score_for(old, r)["items"]), want, ("5 Dec USDC row with source", source))
 
 
 @unittest.skipUnless(importlib.util.find_spec("playwright") and os.path.exists("/usr/bin/google-chrome"), "playwright/chrome not installed")
