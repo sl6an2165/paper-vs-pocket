@@ -388,15 +388,29 @@ class BlinkParity(unittest.TestCase):
         self.assertGreater(scored, 3)
 
 
+USDT_SKIPPED_DEDUCTIONS = ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5})
+USDT_CHECKED_DEDUCTIONS = ({}, {"CONCENTRATED": -5})
+
+
 def usdt_deductions_ok(row, items):
-    """-> True when USDT's trust-meter deductions are what its main-pool check allows. A checked USDT (real pool kept, or CoinGecko's top pool
-    when nothing triggered the check) has no deduction at all: 100. A USDT whose check could not run that day (main_pool_source lookup_failed:
-    the call budget was spent, 12 Dec 2026) keeps CoinGecko's top pool, which can be the lopsided one, so it can carry exactly the two
-    deductions USDC carries in the same case (SUSPECT -10 and/or CONCENTRATED -5). The daily run must still publish that day."""
+    """-> True when USDT's trust-meter deductions fit the pool its row was scored on.
+
+    USDT is scored on its main pool like any token, so a concentrated-liquidity main pool costs it 5 points
+    ("Concentrated-liquidity pool"), exactly as it does for USDC and SOL: 95 instead of 100. On 18 Dec 2026 CoinGecko's top pool
+    for USDT was a concentrated-liquidity pool that was not suspect, so the main-pool check had no reason to replace it and USDT
+    scored 95; the old check demanded 100 and blocked that day's commit.
+      * check skipped or lookup failed (main_pool_source lookup_failed, 12 Dec 2026): CoinGecko's top pool stayed and can be the
+        lopsided one, so SUSPECT (-10) and/or CONCENTRATED (-5) are allowed;
+      * otherwise (coingecko_top, real_liquidity, or no source on older pages): no deduction (100) or CONCENTRATED only (95).
+        SUSPECT is refused here, as before.
+    Any other deduction is refused, and the deductions must agree with the row's own flags, so a score that drops or adds a
+    deduction the flags do not support is caught."""
     ded = {i["key"]: i["points"] for i in items if i["points"]}
-    if row.get("main_pool_source") == "lookup_failed":
-        return set(ded) <= {"SUSPECT", "CONCENTRATED"} and all(ded[k] == {"SUSPECT": -10, "CONCENTRATED": -5}[k] for k in ded)
-    return ded == {}
+    flags = set(f for f in (row.get("flags") or "").split(" | ") if f)
+    if ("CONCENTRATED" in ded) != ("CONCENTRATED" in flags) or ("SUSPECT" in ded) != ("SUSPECT TOP POOL" in flags):
+        return False
+    allowed = USDT_SKIPPED_DEDUCTIONS if row.get("main_pool_source") == "lookup_failed" else USDT_CHECKED_DEDUCTIONS
+    return ded in allowed
 
 
 USDC_KEPT_POOL_DEDUCTIONS = ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5})
@@ -519,11 +533,11 @@ class Integration(unittest.TestCase):
                 self.assertLessEqual(m["score"], 30)                                             # circular: NOT_CREDITED -50 and CIRCULAR -20 always apply
         self.assertGreaterEqual(s("So1111")["score"], 80)
         usdt = next(x for x in p["rows"] if x["address"].startswith("Es9vMF"))
-        self.assertTrue(usdt_deductions_ok(usdt, s("Es9vMF")["items"]), s("Es9vMF")["items"])     # USDT: 100 unless its check was skipped for budget that day
+        self.assertTrue(usdt_deductions_ok(usdt, s("Es9vMF")["items"]), s("Es9vMF")["items"])     # USDT: 100, or 95 on a concentrated-liquidity main pool; SUSPECT only if its check was skipped
         self.assertEqual(s("Es9vMF")["score"], 100 + sum(i["points"] for i in s("Es9vMF")["items"]))
         self.assertGreaterEqual(s("Es9vMF")["score"], 85)
         if usdt.get("main_pool_source") != "lookup_failed":
-            self.assertEqual(s("Es9vMF")["score"], 100)
+            self.assertIn(s("Es9vMF")["score"], (95, 100))    # 95 when USDT's main pool is a concentrated-liquidity pool (18 Dec 2026)
         self.assertTrue(s("EPjFWd")["scored"])                      # USDC is never "Not scored"
         # USDC's exact deductions are checked against its main_pool_source in tests/test_mainpool.py (EstablishedScores)
         for sym in ("SATINU", "MIM", "Poppy", "SANTAHAT"):         # the audit's young, thin, unchecked pools that lost 32-39% on $10k
@@ -763,7 +777,7 @@ class PresentationCleanup(unittest.TestCase):
         self.assertTrue(usdc_deductions_ok(usdc_row, usdc["items"]),   # 100 (clean pool, 16 Dec), 95 (real main pool) or 85 (fake top pool kept)
                         (usdc_row.get("main_pool_source"), usdc_row.get("flags"), ded))
         usdt_row = next(x for x in p["rows"] if x["address"] == tm.USDT)
-        self.assertTrue(usdt_deductions_ok(usdt_row, usdt["items"]), usdt["items"])     # none, or the two lookup_failed ones (see usdt_deductions_ok)
+        self.assertTrue(usdt_deductions_ok(usdt_row, usdt["items"]), usdt["items"])     # none, CONCENTRATED only, or the lookup_failed ones (see usdt_deductions_ok)
         with open(os.path.join(ROOT, "METHODOLOGY.md"), encoding="utf-8") as f:
             md = f.read()
         i = md.index("Why USDC can score below USDT")
@@ -978,6 +992,52 @@ class UsdtCheckSkippedDay(unittest.TestCase):
     def test_the_published_usdt_is_100_or_a_skipped_check(self):
         p, row = self.usdt()
         self.assertTrue(usdt_deductions_ok(row, tm.score_for(p, row)["items"]))
+        self.check_usdt_cases_on_copies(p, row)
+
+    def check_usdt_cases_on_copies(self, p, row):
+        """Copies of the published USDT row. A USDT on a concentrated-liquidity main pool (95, 18 Dec 2026) must be accepted, a clean
+        USDT (100) and the 12 Dec skipped-check cases must stay accepted, and SUSPECT on a checked USDT, any other deduction, and
+        deductions that disagree with the row's flags must still be refused. Kept inside this test so the test count does not change."""
+        def with_flags(drop=(), add=(), **kw):
+            r = dict(row)
+            r["flags"] = " | ".join([f for f in (row.get("flags") or "").split(" | ") if f and f not in drop] + list(add))
+            r.update(kw)
+            return r
+
+        def ded(r):
+            return {i["key"]: i["points"] for i in tm.score_for(p, r)["items"] if i["points"]}
+
+        def ok(r, items=None):
+            return usdt_deductions_ok(r, tm.score_for(p, r)["items"] if items is None else items)
+
+        checked = ("coingecko_top", "real_liquidity", None)
+        for source in checked + ("lookup_failed",):
+            clean = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source=source)
+            self.assertEqual((tm.score_for(p, clean)["score"], ded(clean)), (100, {}), source)
+            self.assertTrue(ok(clean), ("clean USDT refused", source))
+            conc = with_flags(drop=("SUSPECT TOP POOL",), add=("CONCENTRATED",), main_pool_source=source)
+            self.assertEqual((tm.score_for(p, conc)["score"], ded(conc)), (95, {"CONCENTRATED": -5}), source)
+            self.assertTrue(ok(conc), ("USDT on a concentrated-liquidity main pool refused", source))    # 18 Dec 2026
+        for extra, want in ((("SUSPECT TOP POOL",), {"SUSPECT": -10}),
+                            (("SUSPECT TOP POOL", "CONCENTRATED"), {"SUSPECT": -10, "CONCENTRATED": -5})):
+            skipped = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), add=extra, main_pool_source="lookup_failed")
+            self.assertEqual(ded(skipped), want)
+            self.assertTrue(ok(skipped), ("skipped-check USDT refused", extra))
+        for source in checked:                                                  # SUSPECT on a USDT whose check was not skipped
+            for extra in (("SUSPECT TOP POOL",), ("SUSPECT TOP POOL", "CONCENTRATED")):
+                bad = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), add=extra, main_pool_source=source)
+                self.assertIn("SUSPECT", ded(bad))
+                self.assertFalse(ok(bad), ("SUSPECT on a checked USDT accepted", source, extra))
+        for flag, kw in (("UNSTABLE", {"unstable": True}), ("CIRCULAR TVL", {"circular_tvl": True}), ("UNUSUAL SYMBOL", {})):
+            for source in ("coingecko_top", "lookup_failed"):
+                bad = with_flags(add=(flag,), main_pool_source=source, **kw)
+                self.assertTrue(any(i["points"] for i in tm.score_for(p, bad)["items"]), flag)
+                self.assertFalse(ok(bad), ("unexpected deduction accepted", flag, source))
+        conc = with_flags(drop=("SUSPECT TOP POOL",), add=("CONCENTRATED",), main_pool_source="coingecko_top")
+        items = tm.score_for(p, conc)["items"]
+        self.assertFalse(ok(conc, [i for i in items if i["key"] != "CONCENTRATED"]), "flag says CONCENTRATED but the -5 is missing: accepted")
+        clean = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source="coingecko_top")
+        self.assertFalse(ok(clean, items), "no CONCENTRATED flag but a -5 appeared: accepted")
 
 
 if __name__ == "__main__":
