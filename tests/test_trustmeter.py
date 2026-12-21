@@ -388,29 +388,45 @@ class BlinkParity(unittest.TestCase):
         self.assertGreater(scored, 3)
 
 
-USDT_SKIPPED_DEDUCTIONS = ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5})
-USDT_CHECKED_DEDUCTIONS = ({}, {"CONCENTRATED": -5})
+def _young_main_pool(row):
+    """-> True when trustmeter.py's young-main-pool rule applies to `row`: pool_age_days < 7 and the main pool carries
+    at least MATERIAL_POOL_SHARE of the token's liquidity (or that share is unknown)."""
+    age = row.get("pool_age_days")
+    ts, ra = row.get("main_pool_token_side_usd"), row.get("token_side_reserve_all_pools_usd")
+    share = (ts / ra) if (ts is not None and ra is not None and ra > 0) else None
+    matters = share is None or share >= tm.MATERIAL_POOL_SHARE
+    return tm._num(age) and age < tm.YOUNG_POOL_DAYS and matters
 
 
 def usdt_deductions_ok(row, items):
     """-> True when USDT's trust-meter deductions fit the pool its row was scored on.
 
-    USDT is scored on its main pool like any token, so a concentrated-liquidity main pool costs it 5 points
-    ("Concentrated-liquidity pool"), exactly as it does for USDC and SOL: 95 instead of 100. On 18 Dec 2026 CoinGecko's top pool
-    for USDT was a concentrated-liquidity pool that was not suspect, so the main-pool check had no reason to replace it and USDT
-    scored 95; the old check demanded 100 and blocked that day's commit.
-      * check skipped or lookup failed (main_pool_source lookup_failed, 12 Dec 2026): CoinGecko's top pool stayed and can be the
-        lopsided one, so SUSPECT (-10) and/or CONCENTRATED (-5) are allowed;
-      * otherwise (coingecko_top, real_liquidity, or no source on older pages): no deduction (100) or CONCENTRATED only (95).
-        SUSPECT is refused here, as before.
-    Any other deduction is refused, and the deductions must agree with the row's own flags, so a score that drops or adds a
-    deduction the flags do not support is caught."""
+    USDT is scored on its main pool like any token:
+      * CONCENTRATED (-5) applies iff the row carries the CONCENTRATED flag (18 Dec 2026: score 95);
+      * SUSPECT (-10) applies iff the row carries SUSPECT TOP POOL AND the main-pool check was skipped or failed
+        (main_pool_source == "lookup_failed", 12 Dec 2026: score 85); SUSPECT on a checked USDT is refused;
+      * NOT_CREDITED (-50, with detail == REASONS["young"]) and YOUNG (-10) apply iff the main pool is under 7 days old
+        and carries at least half of USDT's liquidity (or that share is unknown) (21 Dec 2026: score 35 with CONCENTRATED,
+        40 without).
+    Any other deduction, any missing or extra deduction, or a NOT_CREDITED for any other reason is refused."""
     ded = {i["key"]: i["points"] for i in items if i["points"]}
     flags = set(f for f in (row.get("flags") or "").split(" | ") if f)
-    if ("CONCENTRATED" in ded) != ("CONCENTRATED" in flags) or ("SUSPECT" in ded) != ("SUSPECT TOP POOL" in flags):
+    young = _young_main_pool(row)
+    expected = {}
+    if "CONCENTRATED" in flags:
+        expected["CONCENTRATED"] = tm.RULE["CONCENTRATED"][2]
+    if "SUSPECT TOP POOL" in flags:
+        if row.get("main_pool_source") != "lookup_failed":
+            return False
+        expected["SUSPECT"] = tm.RULE["SUSPECT"][2]
+    if young:
+        expected["NOT_CREDITED"] = tm.RULE["NOT_CREDITED"][2]
+        expected["YOUNG"] = tm.RULE["YOUNG"][2]
+    if ded != expected:
         return False
-    allowed = USDT_SKIPPED_DEDUCTIONS if row.get("main_pool_source") == "lookup_failed" else USDT_CHECKED_DEDUCTIONS
-    return ded in allowed
+    if young and any(i["key"] == "NOT_CREDITED" and i.get("detail") != tm.REASONS["young"] for i in items):
+        return False
+    return True
 
 
 USDC_KEPT_POOL_DEDUCTIONS = ({}, {"CONCENTRATED": -5}, {"SUSPECT": -10}, {"SUSPECT": -10, "CONCENTRATED": -5})
@@ -533,11 +549,17 @@ class Integration(unittest.TestCase):
                 self.assertLessEqual(m["score"], 30)                                             # circular: NOT_CREDITED -50 and CIRCULAR -20 always apply
         self.assertGreaterEqual(s("So1111")["score"], 80)
         usdt = next(x for x in p["rows"] if x["address"].startswith("Es9vMF"))
-        self.assertTrue(usdt_deductions_ok(usdt, s("Es9vMF")["items"]), s("Es9vMF")["items"])     # USDT: 100, or 95 on a concentrated-liquidity main pool; SUSPECT only if its check was skipped
-        self.assertEqual(s("Es9vMF")["score"], 100 + sum(i["points"] for i in s("Es9vMF")["items"]))
-        self.assertGreaterEqual(s("Es9vMF")["score"], 85)
-        if usdt.get("main_pool_source") != "lookup_failed":
-            self.assertIn(s("Es9vMF")["score"], (95, 100))    # 95 when USDT's main pool is a concentrated-liquidity pool (18 Dec 2026)
+        usdt_res = s("Es9vMF")
+        self.assertTrue(usdt_deductions_ok(usdt, usdt_res["items"]), usdt_res["items"])     # USDT: 100/95 mature, 40/35 young (<7d, >=50% share); SUSPECT only if skipped
+        self.assertEqual(usdt_res["score"], 100 + sum(i["points"] for i in usdt_res["items"]))
+        if _young_main_pool(usdt):
+            self.assertGreaterEqual(usdt_res["score"], 25)
+            if usdt.get("main_pool_source") != "lookup_failed":
+                self.assertIn(usdt_res["score"], (35, 40))    # 35 with CONCENTRATED, 40 without, on a young main pool (21 Dec 2026)
+        else:
+            self.assertGreaterEqual(usdt_res["score"], 85)
+            if usdt.get("main_pool_source") != "lookup_failed":
+                self.assertIn(usdt_res["score"], (95, 100))   # 95 when USDT's main pool is flagged CONCENTRATED (18 Dec 2026)
         self.assertTrue(s("EPjFWd")["scored"])                      # USDC is never "Not scored"
         # USDC's exact deductions are checked against its main_pool_source in tests/test_mainpool.py (EstablishedScores)
         for sym in ("SATINU", "MIM", "Poppy", "SANTAHAT"):         # the audit's young, thin, unchecked pools that lost 32-39% on $10k
@@ -977,6 +999,7 @@ class UsdtCheckSkippedDay(unittest.TestCase):
     def test_unchecked_usdt_with_the_lopsided_top_pool_is_accepted(self):
         p, row = self.usdt()
         row["main_pool_source"] = "lookup_failed"
+        row["pool_age_days"] = 30.0                                          # isolate the 12 Dec lopsided-pool case from a live young-pool day
         row["flags"] = (row.get("flags") or "") + " | SUSPECT TOP POOL | CONCENTRATED"
         res = tm.score_for(p, row)
         self.assertEqual(res["score"], 85)                                   # the value the 12 Dec run produced
@@ -986,6 +1009,7 @@ class UsdtCheckSkippedDay(unittest.TestCase):
     def test_a_deduction_without_a_skipped_check_is_still_refused(self):
         p, row = self.usdt()
         row["main_pool_source"] = "coingecko_top"
+        row["pool_age_days"] = 30.0
         row["flags"] = (row.get("flags") or "") + " | SUSPECT TOP POOL"
         self.assertFalse(usdt_deductions_ok(row, tm.score_for(p, row)["items"]))
 
@@ -995,12 +1019,15 @@ class UsdtCheckSkippedDay(unittest.TestCase):
         self.check_usdt_cases_on_copies(p, row)
 
     def check_usdt_cases_on_copies(self, p, row):
-        """Copies of the published USDT row. A USDT on a concentrated-liquidity main pool (95, 18 Dec 2026) must be accepted, a clean
-        USDT (100) and the 12 Dec skipped-check cases must stay accepted, and SUSPECT on a checked USDT, any other deduction, and
-        deductions that disagree with the row's flags must still be refused. Kept inside this test so the test count does not change."""
+        """Copies of the published USDT row. Mature clean (100), CONCENTRATED (95, 18 Dec 2026), skipped-check (85/90, 12 Dec 2026),
+        and young-main-pool (<7d, >=50% share: 40/35, 21 Dec 2026) cases must be accepted; SUSPECT on a checked USDT, any other
+        deduction, and deductions that disagree with the row's flags or pool age must still be refused.
+        Kept inside this test so the test count does not change."""
+        base = dict(row, pool_age_days=30.0)                                    # mature baseline so copy cases do not depend on today's live pool_age_days
+
         def with_flags(drop=(), add=(), **kw):
-            r = dict(row)
-            r["flags"] = " | ".join([f for f in (row.get("flags") or "").split(" | ") if f and f not in drop] + list(add))
+            r = dict(base)
+            r["flags"] = " | ".join([f for f in (base.get("flags") or "").split(" | ") if f and f not in drop] + list(add))
             r.update(kw)
             return r
 
@@ -1038,6 +1065,43 @@ class UsdtCheckSkippedDay(unittest.TestCase):
         self.assertFalse(ok(conc, [i for i in items if i["key"] != "CONCENTRATED"]), "flag says CONCENTRATED but the -5 is missing: accepted")
         clean = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source="coingecko_top")
         self.assertFalse(ok(clean, items), "no CONCENTRATED flag but a -5 appeared: accepted")
+
+        # Young main pool (<7d, carrying >=50% of liquidity or unknown share: 21 Dec 2026)
+        young_kw = {"pool_age_days": 3.0, "main_pool_token_side_usd": 800000.0, "token_side_reserve_all_pools_usd": 1000000.0}
+        for source in checked + ("lookup_failed",):
+            yc = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source=source, **young_kw)
+            self.assertEqual((tm.score_for(p, yc)["score"], ded(yc)), (40, {"NOT_CREDITED": -50, "YOUNG": -10}), source)
+            self.assertTrue(ok(yc), ("young clean USDT refused", source))
+            yconc = with_flags(drop=("SUSPECT TOP POOL",), add=("CONCENTRATED",), main_pool_source=source, **young_kw)
+            self.assertEqual((tm.score_for(p, yconc)["score"], ded(yconc)),
+                             (35, {"NOT_CREDITED": -50, "YOUNG": -10, "CONCENTRATED": -5}), source)
+            self.assertTrue(ok(yconc), ("young CONCENTRATED USDT refused", source))
+        y_unk = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source="coingecko_top",
+                           pool_age_days=3.0, main_pool_token_side_usd=None, token_side_reserve_all_pools_usd=None)
+        self.assertEqual((tm.score_for(p, y_unk)["score"], ded(y_unk)), (40, {"NOT_CREDITED": -50, "YOUNG": -10}))
+        self.assertTrue(ok(y_unk), "young USDT with unknown share refused")
+        y_skip = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), add=("SUSPECT TOP POOL", "CONCENTRATED"),
+                            main_pool_source="lookup_failed", **young_kw)
+        self.assertEqual(tm.score_for(p, y_skip)["score"], 25)
+        self.assertTrue(ok(y_skip), "young skipped-check USDT refused")
+        for source in checked:                                                  # SUSPECT on a checked young USDT still refused
+            y_bad = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), add=("SUSPECT TOP POOL",),
+                               main_pool_source=source, **young_kw)
+            self.assertFalse(ok(y_bad), ("SUSPECT on checked young USDT accepted", source))
+        # Young pool with <50% share does not trigger YOUNG/NOT_CREDITED
+        y_minor = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), main_pool_source="coingecko_top",
+                             pool_age_days=3.0, main_pool_token_side_usd=100000.0, token_side_reserve_all_pools_usd=1000000.0)
+        self.assertEqual((tm.score_for(p, y_minor)["score"], ded(y_minor)), (100, {}))
+        self.assertTrue(ok(y_minor), "non-material young pool USDT refused")
+        # Negative cases: NOT_CREDITED / YOUNG without a qualifying young pool, wrong detail, or missing YOUNG
+        y_items = tm.score_for(p, yc)["items"]
+        self.assertFalse(ok(clean, y_items), "NOT_CREDITED+YOUNG on a mature pool accepted")
+        self.assertFalse(ok(y_minor, y_items), "NOT_CREDITED+YOUNG on a <50%-share young pool accepted")
+        self.assertFalse(ok(yc, [i for i in y_items if i["key"] != "YOUNG"]), "NOT_CREDITED without YOUNG accepted")
+        wrong_detail = [dict(i, detail=tm.REASONS["circular"]) if i["key"] == "NOT_CREDITED" else i for i in y_items]
+        self.assertFalse(ok(yc, wrong_detail), "NOT_CREDITED with non-young reason accepted")
+        y_thin = with_flags(drop=("CONCENTRATED", "SUSPECT TOP POOL"), add=("THIN POOL",), main_pool_source="coingecko_top", **young_kw)
+        self.assertFalse(ok(y_thin), "THIN POOL on young USDT accepted")
 
 
 if __name__ == "__main__":
