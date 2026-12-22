@@ -86,8 +86,47 @@
   {
    "generated": "2026-12-10 11:42",
    "first_commit": "f192291",
-   "last_commit": "f192291",
+   "last_commit": "67c8233",
    "lookalikes": []
+  },
+  {
+   "generated": "2026-12-11 07:12",
+   "first_commit": "4045be2",
+   "last_commit": "4045be2",
+   "lookalikes": []
+  },
+  {
+   "generated": "2026-12-13 07:26",
+   "first_commit": "e216dee",
+   "last_commit": "e216dee",
+   "lookalikes": []
+  },
+  {
+   "generated": "2026-12-15 07:15",
+   "first_commit": "0928046",
+   "last_commit": "0928046",
+   "lookalikes": []
+  },
+  {
+   "generated": "2026-12-17 06:14",
+   "first_commit": "75080a1",
+   "last_commit": "4f6b837",
+   "lookalikes": []
+  },
+  {
+   "generated": "2026-12-19 06:04",
+   "first_commit": "96f3c14",
+   "last_commit": "96f3c14",
+   "lookalikes": []
+  },
+  {
+   "generated": "2026-12-20 06:03",
+   "first_commit": "b51ed4b",
+   "last_commit": "b51ed4b",
+   "lookalikes": [
+    "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
+    "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
+   ]
   }
  ],
  "other_sources": {
@@ -113,7 +152,22 @@
     "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
     "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
    ],
-   "history/2026-12-10.csv": []
+   "history/2026-12-10.csv": [],
+   "history/2026-12-11.csv": [
+    "7kQYsVapG3NeTxxz64QS9JfKuG29MbURYDkPK7G8diDw"
+   ],
+   "history/2026-12-13.csv": [
+    "1ZzopBVSZzoNZZXUxvzPsa1vznPLWQrkWmV1FuKkq7t",
+    "AsaHiHGqJPhkDYvNuAS9qeiV2RjL5DPsajKB5hKBYqm",
+    "B6ahqu7SiKDS4tbhAJRLtpGBMhT7VZB5UUHw98qPfMj"
+   ],
+   "history/2026-12-15.csv": [],
+   "history/2026-12-17.csv": [],
+   "history/2026-12-19.csv": [],
+   "history/2026-12-20.csv": [
+    "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
+    "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
+   ]
   },
   "snapshots": [
    "snapshots/2026-12-05.json",
@@ -121,7 +175,13 @@
    "snapshots/2026-12-07.json",
    "snapshots/2026-12-08.json",
    "snapshots/2026-12-09.json",
-   "snapshots/2026-12-10.json"
+   "snapshots/2026-12-10.json",
+   "snapshots/2026-12-11.json",
+   "snapshots/2026-12-13.json",
+   "snapshots/2026-12-15.json",
+   "snapshots/2026-12-17.json",
+   "snapshots/2026-12-19.json",
+   "snapshots/2026-12-20.json"
   ],
   "note": "history/*.csv has no lookalike result, only the general UNUSUAL SYMBOL flag (non-Latin characters in the ticker), which is also set on tokens that do not read as a protected asset (e.g. the katakana ticker クマ, 'The Odyssean Bear', on 7 Dec, and the double-struck X on 8 Dec). snapshots/*.json hold only reserve and valuation. Neither records what the lookalike detection caught, so only the published pages decide the watchlist."
  },
@@ -131,23 +191,24 @@
    "added_utc": "2026-12-11",
    "first_flagged_utc": "2026-12-05 11:57",
    "first_flagged_commit": "8509a36",
-   "last_flagged_utc": "2026-12-09 17:23",
-   "last_flagged_commit": "a7e2669",
+   "last_flagged_utc": "2026-12-20 06:03",
+   "last_flagged_commit": "b51ed4b",
    "flagged_on": [
     "2026-12-05",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-20"
    ],
-   "published_runs_flagged": 9,
-   "published_runs_total": 10,
-   "in_top_runs": 9,
+   "published_runs_flagged": 10,
+   "published_runs_total": 16,
+   "in_top_runs": 10,
    "outside_top_runs": [],
    "top_sizes": [
     56,
     60
    ],
-   "dropped_out": "2026-12-10 11:42 UTC (f192291): not among the top 60 tokens by 24h volume on that page, and not in its lookalike list",
+   "dropped_out": null,
    "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
    "reason": {
     "symbol": "ՍЅᎠТ",
@@ -165,51 +226,52 @@
     "main_dex": "meteora-damm-v2",
     "main_pool": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
     "main_pool_other_mint": "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
-    "valuation_usd": 99372700000.0,
+    "valuation_usd": 85561200000.0,
     "valuation_basis": "fdv",
-    "token_side_reserve_all_pools_usd": 6637.3,
-    "gap_ratio": 14971800.0,
-    "volume_24h_usd": 951630000.0,
-    "sell_10k_loss_pct_main": 60.1059,
+    "token_side_reserve_all_pools_usd": 7308.77,
+    "gap_ratio": 11706600.0,
+    "volume_24h_usd": 178571000.0,
+    "sell_10k_loss_pct_main": 57.7742,
     "flags": "GAP>100x | EXIT10k>10% | UNUSUAL SYMBOL | SUSPECT TOP POOL | UNSTABLE",
-    "days_seen": 5,
+    "days_seen": 6,
     "reserve_min": 6587.99,
     "reserve_max": 769200000.0,
     "unstable_reasons": [
-     "token-side liquidity ranged $6.6k to $769.2M (116.8k×) over 5 daily runs"
+     "token-side liquidity ranged $6.6k to $769.2M (116.8k×) over 6 daily runs"
     ],
     "circular_reasons": [],
-    "as_of_utc": "2026-12-09 17:23",
+    "as_of_utc": "2026-12-20 06:03",
     "trust_score": 0,
     "trust_band": "Very high concern",
     "red_flags": [
-     "Top 10 holders own 99.0% of supply across 151 holders (one of them may be a pool)."
+     "Top 10 holders own 97.7% of supply across 676 holders (one of them may be a pool)."
     ]
    },
-   "source": "fixtures/snapshots/published_2026-12-09_index.html (copy of the page published at a7e2669)"
+   "source": "docs/index.html as published at b51ed4b"
   },
   {
    "address": "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
    "added_utc": "2026-12-11",
    "first_flagged_utc": "2026-12-05 11:57",
    "first_flagged_commit": "8509a36",
-   "last_flagged_utc": "2026-12-09 17:23",
-   "last_flagged_commit": "a7e2669",
+   "last_flagged_utc": "2026-12-20 06:03",
+   "last_flagged_commit": "b51ed4b",
    "flagged_on": [
     "2026-12-05",
     "2026-12-07",
     "2026-12-08",
-    "2026-12-09"
+    "2026-12-09",
+    "2026-12-20"
    ],
-   "published_runs_flagged": 9,
-   "published_runs_total": 10,
-   "in_top_runs": 9,
+   "published_runs_flagged": 10,
+   "published_runs_total": 16,
+   "in_top_runs": 10,
    "outside_top_runs": [],
    "top_sizes": [
     56,
     60
    ],
-   "dropped_out": "2026-12-10 11:42 UTC (f192291): not among the top 60 tokens by 24h volume on that page, and not in its lookalike list",
+   "dropped_out": null,
    "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
    "reason": {
     "symbol": "ՍЅᎠТ",
@@ -227,30 +289,30 @@
     "main_dex": "meteora-damm-v2",
     "main_pool": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
     "main_pool_other_mint": "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv",
-    "valuation_usd": 99001900000.0,
+    "valuation_usd": 84976100000.0,
     "valuation_basis": "fdv",
-    "token_side_reserve_all_pools_usd": 5.50275,
-    "gap_ratio": 17991400000.0,
-    "volume_24h_usd": 951630000.0,
-    "sell_10k_loss_pct_main": 99.945,
-    "flags": "GAP>100x | EXIT10k>10% | UNUSUAL SYMBOL | LIQ DOWN | UNSTABLE | CIRCULAR TVL",
-    "days_seen": 5,
+    "token_side_reserve_all_pools_usd": 6677.98,
+    "gap_ratio": 12724800.0,
+    "volume_24h_usd": 178571000.0,
+    "sell_10k_loss_pct_main": 59.9593,
+    "flags": "GAP>100x | EXIT10k>10% | UNUSUAL SYMBOL | UNSTABLE | CIRCULAR TVL",
+    "days_seen": 6,
     "reserve_min": 5.50274,
     "reserve_max": 1220400000.0,
     "unstable_reasons": [
-     "token-side liquidity ranged $5.50 to $1.2B (221.8M×) over 5 daily runs"
+     "token-side liquidity ranged $5.50 to $1.2B (221.8M×) over 6 daily runs"
     ],
     "circular_reasons": [
-     "its main pool's $1.1B TVL is almost all the token itself (other side $1.36), so that TVL is priced by the token's own price"
+     "its main pool's $1.5B TVL is almost all the token itself (other side $1.7k), so that TVL is priced by the token's own price"
     ],
-    "as_of_utc": "2026-12-09 17:23",
+    "as_of_utc": "2026-12-20 06:03",
     "trust_score": 0,
     "trust_band": "Very high concern",
     "red_flags": [
-     "Top 10 holders own 96.1% of supply across 158 holders (one of them may be a pool)."
+     "Top 10 holders own 96.3% of supply across 173 holders (one of them may be a pool)."
     ]
    },
-   "source": "fixtures/snapshots/published_2026-12-09_index.html (copy of the page published at a7e2669)"
+   "source": "docs/index.html as published at b51ed4b"
   },
   {
    "address": "8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz",
@@ -263,7 +325,7 @@
     "2026-12-05"
    ],
    "published_runs_flagged": 1,
-   "published_runs_total": 10,
+   "published_runs_total": 16,
    "in_top_runs": 0,
    "outside_top_runs": [
     "2026-12-05 11:57"
