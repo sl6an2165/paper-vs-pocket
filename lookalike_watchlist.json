@@ -127,6 +127,21 @@
     "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
     "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
    ]
+  },
+  {
+   "generated": "2026-12-22 06:20",
+   "first_commit": "cf23ac1",
+   "last_commit": "cf23ac1",
+   "lookalikes": []
+  },
+  {
+   "generated": "2026-12-23 06:20",
+   "first_commit": "6d84500",
+   "last_commit": "6d84500",
+   "lookalikes": [
+    "AdCMMNc5LkQHWu3jUroKdSkSTstLxarUXHMUiuQ1KM2L",
+    "EHDoPiKcsmwT6Q1NT2AqTgDFfvAsqHY4TLkLFZBA5aQa"
+   ]
   }
  ],
  "other_sources": {
@@ -167,6 +182,11 @@
    "history/2026-12-20.csv": [
     "6FUsoDDeG9gUY5taoYoMdhU8hDR2BdDS6oy5GogAuJjD",
     "8dusxw3ypZFFQ8Cv5eSY7QqrcyN3JtyEeeQKS5y3DzFv"
+   ],
+   "history/2026-12-22.csv": [],
+   "history/2026-12-23.csv": [
+    "AdCMMNc5LkQHWu3jUroKdSkSTstLxarUXHMUiuQ1KM2L",
+    "EHDoPiKcsmwT6Q1NT2AqTgDFfvAsqHY4TLkLFZBA5aQa"
    ]
   },
   "snapshots": [
@@ -181,7 +201,9 @@
    "snapshots/2026-12-15.json",
    "snapshots/2026-12-17.json",
    "snapshots/2026-12-19.json",
-   "snapshots/2026-12-20.json"
+   "snapshots/2026-12-20.json",
+   "snapshots/2026-12-22.json",
+   "snapshots/2026-12-23.json"
   ],
   "note": "history/*.csv has no lookalike result, only the general UNUSUAL SYMBOL flag (non-Latin characters in the ticker), which is also set on tokens that do not read as a protected asset (e.g. the katakana ticker クマ, 'The Odyssean Bear', on 7 Dec, and the double-struck X on 8 Dec). snapshots/*.json hold only reserve and valuation. Neither records what the lookalike detection caught, so only the published pages decide the watchlist."
  },
@@ -201,14 +223,14 @@
     "2026-12-20"
    ],
    "published_runs_flagged": 10,
-   "published_runs_total": 16,
+   "published_runs_total": 18,
    "in_top_runs": 10,
    "outside_top_runs": [],
    "top_sizes": [
     56,
     60
    ],
-   "dropped_out": null,
+   "dropped_out": "2026-12-22 06:20 UTC (cf23ac1): not among the top 60 tokens by 24h volume on that page, and not in its lookalike list",
    "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
    "reason": {
     "symbol": "ՍЅᎠТ",
@@ -264,14 +286,14 @@
     "2026-12-20"
    ],
    "published_runs_flagged": 10,
-   "published_runs_total": 16,
+   "published_runs_total": 18,
    "in_top_runs": 10,
    "outside_top_runs": [],
    "top_sizes": [
     56,
     60
    ],
-   "dropped_out": null,
+   "dropped_out": "2026-12-22 06:20 UTC (cf23ac1): not among the top 60 tokens by 24h volume on that page, and not in its lookalike list",
    "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
    "reason": {
     "symbol": "ՍЅᎠТ",
@@ -315,6 +337,120 @@
    "source": "docs/index.html as published at b51ed4b"
   },
   {
+   "address": "AdCMMNc5LkQHWu3jUroKdSkSTstLxarUXHMUiuQ1KM2L",
+   "added_utc": "2026-12-24",
+   "first_flagged_utc": "2026-12-23 06:20",
+   "first_flagged_commit": "6d84500",
+   "last_flagged_utc": "2026-12-23 06:20",
+   "last_flagged_commit": "6d84500",
+   "flagged_on": [
+    "2026-12-23"
+   ],
+   "published_runs_flagged": 1,
+   "published_runs_total": 18,
+   "in_top_runs": 1,
+   "outside_top_runs": [],
+   "top_sizes": [
+    56,
+    60
+   ],
+   "dropped_out": null,
+   "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
+   "reason": {
+    "symbol": "ՍЅᎠТ",
+    "looks_like": "USDT",
+    "canonical_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "level": "lookalike letters, not the canonical mint",
+    "letters": [
+     "Ս U+054D ARMENIAN CAPITAL LETTER SEH",
+     "Ѕ U+0405 CYRILLIC CAPITAL LETTER DZE",
+     "Ꭰ U+13A0 CHEROKEE LETTER A",
+     "Т U+0422 CYRILLIC CAPITAL LETTER TE"
+    ]
+   },
+   "case": {
+    "main_dex": "meteora",
+    "main_pool": "9LVsTV6km78TX32p5N47oo1er38dww49ZA4YWXa3cx4g",
+    "main_pool_other_mint": "EHDoPiKcsmwT6Q1NT2AqTgDFfvAsqHY4TLkLFZBA5aQa",
+    "valuation_usd": 1000770000.0,
+    "valuation_basis": "fdv",
+    "token_side_reserve_all_pools_usd": 24463400.0,
+    "gap_ratio": 40.9089,
+    "volume_24h_usd": 2077930.0,
+    "sell_10k_loss_pct_main": 0.0408607,
+    "flags": "UNUSUAL SYMBOL",
+    "days_seen": 1,
+    "reserve_min": 24463400.0,
+    "reserve_max": 24463400.0,
+    "unstable_reasons": [],
+    "circular_reasons": [],
+    "as_of_utc": "2026-12-23 06:20",
+    "trust_score": 0,
+    "trust_band": "Very high concern",
+    "red_flags": [
+     "Top 10 holders own 100.0% of supply across 19 holders (one of them may be a pool)."
+    ]
+   },
+   "source": "docs/index.html as published at 6d84500"
+  },
+  {
+   "address": "EHDoPiKcsmwT6Q1NT2AqTgDFfvAsqHY4TLkLFZBA5aQa",
+   "added_utc": "2026-12-24",
+   "first_flagged_utc": "2026-12-23 06:20",
+   "first_flagged_commit": "6d84500",
+   "last_flagged_utc": "2026-12-23 06:20",
+   "last_flagged_commit": "6d84500",
+   "flagged_on": [
+    "2026-12-23"
+   ],
+   "published_runs_flagged": 1,
+   "published_runs_total": 18,
+   "in_top_runs": 1,
+   "outside_top_runs": [],
+   "top_sizes": [
+    56,
+    60
+   ],
+   "dropped_out": null,
+   "why": "The ticker ՍЅᎠТ reads as USDT once its lookalike letters (U+054D, U+0405, U+13A0, U+0422) are folded to Latin, but its mint is not the one CoinGecko lists for USDT (Es9vMF…).",
+   "reason": {
+    "symbol": "ՍЅᎠТ",
+    "looks_like": "USDT",
+    "canonical_mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "level": "lookalike letters, not the canonical mint",
+    "letters": [
+     "Ս U+054D ARMENIAN CAPITAL LETTER SEH",
+     "Ѕ U+0405 CYRILLIC CAPITAL LETTER DZE",
+     "Ꭰ U+13A0 CHEROKEE LETTER A",
+     "Т U+0422 CYRILLIC CAPITAL LETTER TE"
+    ]
+   },
+   "case": {
+    "main_dex": "meteora",
+    "main_pool": "9LVsTV6km78TX32p5N47oo1er38dww49ZA4YWXa3cx4g",
+    "main_pool_other_mint": "AdCMMNc5LkQHWu3jUroKdSkSTstLxarUXHMUiuQ1KM2L",
+    "valuation_usd": 99017900.0,
+    "valuation_basis": "fdv",
+    "token_side_reserve_all_pools_usd": 19634600.0,
+    "gap_ratio": 5.04304,
+    "volume_24h_usd": 1680380.0,
+    "sell_10k_loss_pct_main": 0.0509047,
+    "flags": "UNUSUAL SYMBOL",
+    "days_seen": 1,
+    "reserve_min": 19634600.0,
+    "reserve_max": 19634600.0,
+    "unstable_reasons": [],
+    "circular_reasons": [],
+    "as_of_utc": "2026-12-23 06:20",
+    "trust_score": 0,
+    "trust_band": "Very high concern",
+    "red_flags": [
+     "Top 10 holders own 100.0% of supply across 15 holders (one of them may be a pool)."
+    ]
+   },
+   "source": "docs/index.html as published at 6d84500"
+  },
+  {
    "address": "8ru8EnAh6g8S2rQWji5xtvbGzh7p8v66hrtkAa85Cvxz",
    "added_utc": "2026-12-10",
    "first_flagged_utc": "2026-12-05 11:57",
@@ -325,7 +461,7 @@
     "2026-12-05"
    ],
    "published_runs_flagged": 1,
-   "published_runs_total": 16,
+   "published_runs_total": 18,
    "in_top_runs": 0,
    "outside_top_runs": [
     "2026-12-05 11:57"
