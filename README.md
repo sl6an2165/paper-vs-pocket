@@ -14,28 +14,29 @@ Wallets and screeners show *price × balance* and *FDV*. Neither tells you what 
 
 <!-- AUTO:FINDINGS START (rewritten by `make live` from the published page data; do not edit by hand) -->
 
-## 30-second tour (figures from the live page, snapshot 24 Dec 2026, 10:21 Dubai time (UTC+4) / 06:21 UTC)
+## 30-second tour (figures from the live page, snapshot 25 Dec 2026, 10:22 Dubai time (UTC+4) / 06:22 UTC)
 
-1. **ERC20: $999.70M on paper, $120.5k in its pools:** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=GR8RiEc69uStdQ7NgvQUUeW4Mzmnb3TUjDd2fKpbUSdt).
+1. **ENA: $3.48B on paper, $28.1k in its pools:** [open the card](https://sl6an2165.github.io/paper-vs-pocket/#token=ENzREZntJnjDeUeKmz3KTDuf6eiNCvnA812LZeTE2vTq).
 2. **A real wallet, paper vs pocket:** [toly.sol](https://sl6an2165.github.io/paper-vs-pocket/#wallet=86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY) holds $1.09M on paper, with about $167.0k estimated if it sold into the pools (saved check, 9 Dec 2026, 21:29 Dubai time (UTC+4)). Tick "Exclude native SOL" to see the rest.
 3. **Fake "USDT" tickers:** none among this run's top 60 tokens by volume; [the lookalike alert](https://sl6an2165.github.io/paper-vs-pocket/#lookalike) keeps a watchlist of 5 mints detected as lookalikes on earlier runs, with when and why.
 
-## What it found (live page snapshot 24 Dec 2026, 10:21 Dubai time (UTC+4) / 06:21 UTC)
+## What it found (live page snapshot 25 Dec 2026, 10:22 Dubai time (UTC+4) / 06:22 UTC)
 
 The page is rebuilt from a live CoinGecko run each day, and this block is rewritten from the same data. Every number on the page links to GeckoTerminal so you can check it.
 
 | Case | On paper | Token held in all its pools | What else the data shows |
 |---|---|---|---|
-| ERC20 `GR8RiE…bUSdt` | **$999.70M** (FDV) | **$120.5k** | **Liquidity trust 15/100 (Very high concern)**: pool liquidity not counted −50; pool value is circular −20; top 10 holders own 90%+ −10; concentrated-liquidity pool −5. **CIRCULAR TVL**: Its main pool's $1.0B TVL is almost all the token itself (other side $30.1k), so that TVL is priced by the token's own price. Its pool liquidity ranged $120.5k to $212.4k over 2 daily runs (1.8×). |
-| MONERO `8TJdc7…n7By7` (an unrelated Solana token that shares the name); 1 other mint shares this name | **$1.97B** (FDV) | **$431.6k** | **Liquidity trust 15/100 (Very high concern)**: pool liquidity not counted −50; pool value is circular −20; top 10 holders own 90%+ −10; concentrated-liquidity pool −5. **CIRCULAR TVL**: Its main pool's $1.1B TVL is almost all the token itself (other side $108.2k), so that TVL is priced by the token's own price. Its pool liquidity ranged $412.1k to $431.6k over 3 daily runs (1.0×). |
+| ENA `ENzREZ…E2vTq` | **$3.48B** (FDV) | **$28.1k** | **Liquidity trust 15/100 (Very high concern)**: pool liquidity not counted −50; pool value is circular −20; top 10 holders own 90%+ −10; concentrated-liquidity pool −5. **CIRCULAR TVL**: Its main pool's $961.1M TVL is almost all the token itself (other side $7.0k), so that TVL is priced by the token's own price. Its pool liquidity ranged $28.1k to $29.4k over 2 daily runs (1.0×). |
+| Stellar `4TcovB…vHXLM` | **$1.80B** (FDV) | **$39.8k** | **Liquidity trust 15/100 (Very high concern)**: pool liquidity not counted −50; pool value is circular −20; top 10 holders own 90%+ −10; concentrated-liquidity pool −5. **CIRCULAR TVL**: Its main pool's $1.8B TVL is almost all the token itself (other side $50.0k), so that TVL is priced by the token's own price. |
+| TRC20 `8GCUKf…t1USD` | **$1.50B** (FDV) | **$39.8k** | **Liquidity trust 15/100 (Very high concern)**: pool liquidity not counted −50; pool value is circular −20; top 10 holders own 90%+ −10; concentrated-liquidity pool −5. **CIRCULAR TVL**: Its main pool's $1.5B TVL is almost all the token itself (other side $150.1k), so that TVL is priced by the token's own price. |
 
 Liquidity trust is a rule-based 0–100 data-quality score (100 minus listed deductions). Lookalike mints are capped at 24 (red band). Liquidity earns no credit next to another lookalike, a circular TVL, a thin or under-7-day-old pool, or an unknown asset. On-chain checks (mint/freeze authority, top holders) ran on 15 of 60 tokens this run; the rest are marked unchecked and cannot score above 79 (Mixed), except SOL, USDC and USDT. Only 12 canonical tickers are checked for lookalikes. The points table is in [METHODOLOGY.md](METHODOLOGY.md#liquidity-trust-meter). Educational, not investment advice.
 
-On-chain trust signals: 15 lookalike and case-file tokens were checked. **13 show at least one red flag**. Mint authority still set: 0. Freeze authority still set: 0. Holder concentration comes from Solana RPC or, when it rate-limits, CoinGecko's onchain token info.
+On-chain trust signals: 15 lookalike and case-file tokens were checked. **9 show at least one red flag**. Mint authority still set: 0. Freeze authority still set: 0. Holder concentration comes from Solana RPC or, when it rate-limits, CoinGecko's onchain token info.
 
 Wallet check on **toly.sol** (`86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY`, saved check 9 Dec 2026, 21:29 Dubai time (UTC+4)): **$1.09M on paper vs about $167.0k estimated if each holding were sold into its pools (15%)**. Leave out its native SOL and it's $978.7k on paper vs about $60.1k. 965 of its 1,114 tokens have no CoinGecko price.
 
-**An honest note on unstable numbers.** CIRCULAR TVL, a separate label (the main pool's TVL is priced by the token's own price): ERC20 `GR8RiE…bUSdt`, MONERO `8TJdc7…n7By7`, MONERO `Fizs9s…eMqNE`. CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value can swing by orders of magnitude from one day to the next. We do not hide those days: we show the range and rank the case file by gaps that held on two or more days.
+**An honest note on unstable numbers.** CIRCULAR TVL, a separate label (the main pool's TVL is priced by the token's own price): ENA `ENzREZ…E2vTq`, Stellar `4TcovB…vHXLM`, TRC20 `8GCUKf…t1USD`. CoinGecko reports pool liquidity in dollars, and for thin or self-paired pools that dollar value can swing by orders of magnitude from one day to the next. We do not hide those days: we show the range and rank the case file by gaps that held on two or more days.
 
 These numbers describe public data at one moment. A gap or a red flag is a reason to look closer, not proof that anyone did anything wrong.
 
